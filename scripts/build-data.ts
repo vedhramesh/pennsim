@@ -107,9 +107,11 @@ const registry = readJson<{ buildings: { slug: string; match: string; preset?: P
   'data/hero/registry.json',
 );
 const overrides = readJson<Record<string, any>>('data/overrides/buildings.json');
+/** data/paths.json: footways that are brick in photos whatever OSM's surface says */
+const brickWays = new Set<string>(existsSync(join(ROOT, 'data', 'paths.json')) ? readJson<{ brick: string[] }>('data/paths.json').brick : []);
 const facadeCfg = existsSync(join(ROOT, 'data', 'facades.json')) ? readJson<{ facades: Record<string, FacadeSpec> }>('data/facades.json').facades : {};
 const placementsCfg = readJson<{
-  items: { slug: string; kind: string; label?: string; lat: number; lon: number; osm?: string; radius?: number; rotDeg?: number; cross?: string[] }[];
+  items: { slug: string; kind: string; label?: string; lat: number; lon: number; osm?: string; radius?: number; rotDeg?: number; cross?: string[]; fixed?: boolean }[];
   spawn: { lat: number; lon: number; headingDeg: number; at?: string; toward?: number };
 }>('data/placements.json');
 
@@ -337,6 +339,8 @@ interface FacadeSpec {
   tint?: string;
   /** bands for LiDAR height tiers above the main roof */
   upper?: FacadeBand[];
+  /** bands (and lines) for a round tower from data/roofs.json (its own photo) */
+  drum?: { src?: string; bands: FacadeBand[]; lines?: { at: number; h: number; color: string }[] };
 }
 const FAC_W = 25;
 /** bearing (deg) of each photo-facade building's front wall, from its first photo door */
@@ -403,7 +407,13 @@ interface RoofSpec {
   match: string;
   brick?: string;
   split?: Pt[];
-  drum?: { cx: number; cz: number; r: number; bands?: number };
+  /**
+   * tiers: [outer r, inner r] of each stepped band, outside in (from a photo); the last inner r is
+   * the crown. The roof starts inside a flat ledge at the wall (with a railing `rail` m tall), and
+   * each band starts `step` m above the last one ends. Every height is read off the LiDAR.
+   * bays: window bays round the tower (from a photo): the wall is built with one face per bay.
+   */
+  drum?: { cx: number; cz: number; r: number; bands?: number; tiers?: [number, number][]; step?: number; rail?: number; bays?: number };
   wings?: RoofWing[];
 }
 const roofFile = existsSync(join(ROOT, 'data/roofs.json'))
@@ -826,6 +836,26 @@ if (lidar) {
   log(`terrain: LiDAR ${lidar.w}x${lidar.h} @ ${lidar.cell} m, y=0 is NAVD88 ${lidar.ref.toFixed(1)} m; campus spans ${lo.toFixed(1)}..${hi.toFixed(1)} m`);
 } else log('terrain: no data/raw/lidar.bin.gz, world stays flat');
 
+// ---------------------------------------------------------------- cuts (data/cuts.json)
+// pieces of footprints that a hero / placement draws itself (e.g. the Penn Museum's entrance pavilion)
+{
+  const cuts = existsSync(join(ROOT, 'data', 'cuts.json')) ? readJson<{ cuts: { match: string; poly: Pt[] }[] }>('data/cuts.json').cuts : [];
+  for (const c of cuts) {
+    const re = new RegExp(c.match, 'i');
+    let hits = 0;
+    for (const b of buildings) {
+      if (!b.name || !re.test(b.name) || b.id.includes('~')) continue;
+      const parts = difference(b.parts, [[c.poly]]).filter((p) => Math.abs(signedArea(p[0]!)) > 2);
+      if (!parts.length) continue;
+      b.parts = parts;
+      b.bbox = bboxOf(parts.flatMap((p) => p));
+      b.area = parts.reduce((s2, p) => s2 + multiArea([p]), 0);
+      hits++;
+    }
+    log(`cut: ${c.match}: ${hits ? `${hits} building(s)` : 'nothing matched'}`);
+  }
+}
+
 // ---------------------------------------------------------------- roofs from LiDAR (height tiers)
 if (lidar) {
   // same as the client's baseUnder(): lowest ground along the footprint edges + centre
@@ -967,7 +997,10 @@ if (lidar) {
     if (sp.drum) {
       const d = sp.drum;
       const ring: Ring = [];
-      for (let k = 0; k < 48; k++) ring.push([d.cx + Math.cos((k / 48) * Math.PI * 2) * d.r, d.cz + Math.sin((k / 48) * Math.PI * 2) * d.r]);
+      // one wall face per window bay when the photo gives the bay count (the facade shader puts a
+      // whole number of window columns on each face)
+      const NB = d.bays ?? 48;
+      for (let k = 0; k < NB; k++) ring.push([d.cx + Math.cos((k / NB) * Math.PI * 2) * d.r, d.cz + Math.sin((k / NB) * Math.PI * 2) * d.r]);
       const base = baseOf(ring);
       // radial profile: median over every direction at each radius
       const prof: number[] = [];
@@ -986,8 +1019,30 @@ if (lidar) {
       for (let r = 2; r < rC; r++) if (prof[r]! - base < yI + (yC - yI) * 0.5) rI = r;
       if (!(yE > mainEave + 2 && yC > yE + 1)) throw new Error(`roofs.json: ${b.name} drum: LiDAR eave ${yE.toFixed(1)} / crown ${yC.toFixed(1)} make no roof`);
       // the centre: flat at the height where the inner slope levels off
-      const yIn = Math.min(yC, Math.max(yI, prof[rI]! - base));
-      const roofs = [[2, d.cx, d.cz, d.r, yE, rC, yC, rI, yIn, d.bands ?? 3].map((v) => +v.toFixed(3))];
+      let yIn = Math.min(yC, Math.max(yI, prof[rI]! - base));
+      let roofs = [[2, d.cx, d.cz, d.r, yE, rC, yC, rI, yIn, d.bands ?? 3].map((v) => +v.toFixed(3))];
+      if (d.tiers?.length) {
+        // the profile at a fractional radius (the medians are at whole metres)
+        const P = (r: number) => {
+          const i = Math.floor(r);
+          const f = r - i;
+          return (prof[i]! * (1 - f) + (prof[i + 1] ?? prof[i]!) * f) - base;
+        };
+        const step = d.step ?? 0.5;
+        const pts: number[] = [];
+        let prev = yE;
+        d.tiers.forEach(([ro, ri], k) => {
+          const yo = k === 0 ? yE : Math.max(P(ro), prev + step);
+          const yi = Math.max(P(ri), yo + 0.3);
+          pts.push(ro, yo, ri, yi);
+          prev = yi;
+        });
+        const rCt = d.tiers[d.tiers.length - 1]![1];
+        const rIt = Math.min(rI, rCt - 2);
+        yIn = Math.min(prev, Math.max(yI, P(rIt)));
+        roofs = [[3, d.cx, d.cz, d.r, yE, d.rail ?? 0, rIt, yIn, pts.length / 2, ...pts].map((v) => +v.toFixed(3))];
+        report2.push(`drum tiers: ${d.tiers.map((_, k) => `${pts[k * 4 + 1]!.toFixed(1)}-${pts[k * 4 + 3]!.toFixed(1)} m`).join(', ')}`);
+      }
       // the tower stands on the main piece's eave and goes up to its own
       const minH = mainEave + mainBase - base;
       roofExtra.push({ ...b, id: `${b.id}~d`, parts: [[ring]], height: yE, minHeight: minH, flags: b.flags | BFLAG.customRoof, bbox: bboxOf([ring]), area: Math.abs(signedArea(ring)), centroid: [d.cx, d.cz], roofs, roof: 0, roofH: 0 });
@@ -1128,7 +1183,7 @@ if (osm) {
       // the sunken brick ground layer is Locust only; other walks get their paving from the ribbon on top
       const brick = /Locust Walk/i.test(t.name ?? '');
       const isBridge = !!t.bridge && t.bridge !== 'no';
-      const brickWalk = /Walk$/i.test(t.name ?? '') || /^(brick|paving_stones|sett)$/.test(t.surface ?? '') || t.highway === 'pedestrian';
+      const brickWalk = /Walk$/i.test(t.name ?? '') || /^(brick|paving_stones|sett)$/.test(t.surface ?? '') || t.highway === 'pedestrian' || brickWays.has(l.id);
       if (brickWalk && !isBridge && t.highway !== 'steps' && t.highway !== 'cycleway') {
         const locust = /Locust Walk/i.test(t.name ?? '');
         const w = widthOf(t, locust ? 10 : t.highway === 'pedestrian' ? 7 : /Walk$/i.test(t.name ?? '') ? 6 : 3.2);
@@ -1566,7 +1621,7 @@ for (const it of placementsCfg.items) {
         }
       }
   }
-  const free = it.kind === 'compass' ? p : freeSpot(p, 2.5);
+  const free = it.kind === 'compass' || it.fixed ? p : freeSpot(p, 2.5);
   if (free !== p) how += `, nudged ${Math.hypot(free[0] - p[0], free[1] - p[1]).toFixed(1)} m out of a building`;
   p = free;
   log(`placement ${it.slug}: ${how}`);
@@ -1781,6 +1836,7 @@ const blockedForTrees = (p: Pt) => {
     if (!f) continue;
     // upper height tiers can have their own look (e.g. Gutmann's pale spine above red wings)
     if (b.id.includes('~t') && f.spec.upper) f = { key: f.key + '#upper', spec: { ...f.spec, bands: f.spec.upper, lines: [], pilasters: undefined, doors: [] } };
+    else if (b.id.endsWith('~d') && f.spec.drum) f = { key: f.key + '#drum', spec: { ...f.spec, bands: f.spec.drum.bands, lines: f.spec.drum.lines ?? [], pilasters: undefined, doors: [] } };
     b.facade = f;
     const p0 = f.spec.preset ?? f.spec.bands[0]?.mat;
     if (p0 && MAT[p0]) b.preset = MAT[p0]!;
@@ -3186,6 +3242,24 @@ if (osm) {
   trafficGz = gzipSync(Buffer.from(JSON.stringify(traffic)), { level: 9 });
   trafficInfo = { url: 'data/traffic.json.gz', bytes: trafficGz.length };
   log(`traffic: ${nodes.length} junction/end nodes, ${edges.length} street pieces, ${nSig} signals, ${nodes.filter((n) => n.stop).length} stop signs, ${traffic.walks.length} walking lines, ${nPark} parked cars`);
+}
+
+// ---------------------------------------------------------------- cuts: clear what the map put there
+// (stairs from OSM steps, generated doors) where a cut is marked `clear`: the hero draws its own
+{
+  const cuts = existsSync(join(ROOT, 'data', 'cuts.json')) ? readJson<{ cuts: { poly: Pt[]; clear?: boolean }[] }>('data/cuts.json').cuts.filter((c) => c.clear) : [];
+  let nS = 0;
+  let nD = 0;
+  const inCut = (p: Pt) => cuts.some((c) => pointInRing(p, c.poly));
+  for (const ch of chunks.values()) {
+    const s0 = ch.stairs.length;
+    ch.stairs = ch.stairs.filter((st) => !st.pts.some((p) => inCut(p as Pt)));
+    nS += s0 - ch.stairs.length;
+    const d0 = ch.doors.length;
+    ch.doors = ch.doors.filter((d) => !inCut([d.x, d.z]));
+    nD += d0 - ch.doors.length;
+  }
+  if (cuts.length) log(`cuts: cleared ${nS} stairs, ${nD} doors`);
 }
 
 // ---------------------------------------------------------------- encode

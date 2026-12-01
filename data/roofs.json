@@ -1,9 +1,9 @@
 {
-  "comment": "Real roofs for buildings whose footprint-extruded tiers looked wrong, from photos plus the LiDAR. Plan geometry (game x, z metres) is read off the building's footprint; every height (eaves, ridges, chimneys, the crown of a drum) is measured from the LiDAR at build time, so nothing vertical is guessed. 'split' cuts the footprint so a lower wing gets its own wall height. wing: a pitched roof along axis a -> b, halfWidth to the wall lines, in 'bands' sloped bands with small steps between them (as in the photo); ends 'gable' (a brick end wall carried above the roof, with the chimney / pier the LiDAR shows at the ridge, if any) or 'abut' (runs into a taller part, here the tower: the 38th St wing's roof stops at the tower's widest point, as the LiDAR shows its west slope running along the tower's side). drum: a round tower carried up to its LiDAR eave with a stepped conical roof to the LiDAR crown, then the LiDAR's lower centre. 'brick': the colour of the end walls and piers (from the photo facade, data/facades.json).",
+  "comment": "Real roofs for buildings whose footprint-extruded tiers looked wrong, from photos plus the LiDAR. Plan geometry (game x, z metres) is read off the building's footprint; every height (eaves, ridges, chimneys, the crown of a drum) is measured from the LiDAR at build time, so nothing vertical is guessed. 'split' cuts the footprint so a lower wing gets its own wall height. wing: a pitched roof along axis a -> b, halfWidth to the wall lines, in 'bands' sloped bands with small steps between them (as in the photo); ends 'gable' (a brick end wall carried above the roof, with the chimney / pier the LiDAR shows at the ridge, if any) or 'abut' (runs into a taller part, here the tower: the 38th St wing's roof stops at the tower's widest point, as the LiDAR shows its west slope running along the tower's side). drum: a round tower carried up to its LiDAR eave with a stepped conical roof to the LiDAR crown, then the LiDAR's lower centre. 'brick': the colour of the end walls and piers (from the photo facade, data/facades.json). drum tiers: [outer r, inner r] per band from a photo, heights from the LiDAR (see scripts/build-data.ts).",
   "buildings": [
     {
       "match": "Huntsman Hall$",
-      "photo": "aerial photo supplied by Vedh (from over 38th St looking east): the round tower with a three-tier stepped grey metal roof, and the 38th St wing with a three-band stepped metal roof between brick end walls, a brick pier at the Locust end",
+      "photo": "aerial photo supplied by Vedh (from over 38th St looking east): the round tower with a three-tier stepped grey metal roof, and the 38th St wing with a three-band stepped metal roof between brick end walls, a brick pier at the Locust end; drum from Vedh's sunset photo (from the west, high up): a flat ledge with a railing at the wall, then three steep stepped bands of standing-seam metal (breaks at about 0.94, 0.8 and 0.68 of the radius, matching the LiDAR's slope changes) to a broad flat-looking crown",
       "split": [
         [
           -392.62,
@@ -26,7 +26,24 @@
         "cx": -382.76,
         "cz": -199.66,
         "r": 23.76,
-        "bands": 3
+        "bands": 3,
+        "tiers": [
+          [
+            22.4,
+            19.3
+          ],
+          [
+            19.3,
+            16.2
+          ],
+          [
+            16.2,
+            13.0
+          ]
+        ],
+        "step": 0.4,
+        "rail": 1.1,
+        "bays": 33
       },
       "wings": [
         {

@@ -8,6 +8,10 @@
 //  drum  [2, cx, cz, r, eave, rCrown, crown, rCentre, centre, bands]
 //        a stepped conical metal roof from the tower's eave up to the crown ring at rCrown, then
 //        down to the lower centre (a flat disc inside rCentre).
+//  drum3 [3, cx, cz, r, eave, rail, rCentre, centre, n, r0, y0, r1, y1, ...]
+//        a stepped drum roof from an explicit profile: a flat ledge from the wall to r0 at the
+//        eave (with a railing `rail` m tall at the wall edge, if > 0), then the n profile points
+//        (bands with vertical risers between them) to the crown, then down to the centre disc.
 //
 // Heights are above the part's base (the mesher lifts everything onto the terrain afterwards).
 import * as THREE from 'three';
@@ -266,10 +270,72 @@ function meshDrum(r: number[], s: WallStyle, geo: GeoBuilder | null, col: ColBui
   }
 }
 
+function meshDrum3(r: number[], s: WallStyle, geo: GeoBuilder | null, col: ColBuilder | null): void {
+  const [, cx, cz, R, yE, rail, rI, yI, nF] = r as number[];
+  const n = Math.round(nF!);
+  const prof: [number, number][] = [[R!, yE!]];
+  for (let i = 0; i < n; i++) prof.push([r[9 + i * 2]!, r[10 + i * 2]!]);
+  const [rC, yC] = prof[prof.length - 1]!;
+  if (yI! < yC - 0.3) prof.push([rI!, yI!]);
+  const N = 72;
+  const at = (k: number, rr: number, yy: number) => {
+    const a = (k / N) * Math.PI * 2;
+    return V(cx! + Math.cos(a) * rr, yy, cz! + Math.sin(a) * rr);
+  };
+  const metal = KIND.roofMetal;
+  for (let k = 0; k < N; k++) {
+    const am = ((k + 0.5) / N) * Math.PI * 2;
+    const rx = Math.cos(am);
+    const rz = Math.sin(am);
+    for (let i = 0; i + 1 < prof.length; i++) {
+      const [r0, y0] = prof[i]!;
+      const [r1, y1] = prof[i + 1]!;
+      if (Math.abs(r1 - r0) < 1e-6 && Math.abs(y1 - y0) < 1e-6) continue;
+      const [nr, ny] = segNormal(r0, y0, r1, y1);
+      const a = at(k, r0, y0);
+      const b = at(k + 1, r0, y0);
+      const c = at(k + 1, r1, y1);
+      const d = at(k, r1, y1);
+      // the ledge is roofing felt (a flat roof), the bands and risers metal
+      const kind = i === 0 && Math.abs(y1 - y0) < 0.05 ? KIND.roof : metal;
+      if (geo) geo.freeQuad(a, b, c, d, V(rx * nr, ny, rz * nr), s, kind);
+      if (col) {
+        col.tri(a, b, c);
+        col.tri(a, c, d);
+      }
+    }
+    const [rl, yl] = prof[prof.length - 1]!;
+    const a = at(k, rl, yl);
+    const b = at(k + 1, rl, yl);
+    const c = V(cx!, yl, cz!);
+    if (geo) geo.freeTri(a, b, c, s, KIND.roof, true);
+    if (col) col.tri(a, b, c);
+    // the railing round the ledge: a top rail and a post every other segment (~2 m)
+    if (geo && rail! > 0) {
+      const rr = R! - 0.12;
+      const y0 = yE! + rail! - 0.06;
+      const y1 = yE! + rail!;
+      const out = V(rx, 0, rz);
+      geo.freeQuad(at(k, rr, y0), at(k + 1, rr, y0), at(k + 1, rr, y1), at(k, rr, y1), out, s, KIND.trim);
+      geo.freeQuad(at(k, rr, y0), at(k + 1, rr, y0), at(k + 1, rr, y1), at(k, rr, y1), out.clone().negate(), s, KIND.trim);
+      geo.freeQuad(at(k, rr, yE! + rail! * 0.5 - 0.03), at(k + 1, rr, yE! + rail! * 0.5 - 0.03), at(k + 1, rr, yE! + rail! * 0.5), at(k, rr, yE! + rail! * 0.5), out, s, KIND.trim);
+      if (k % 2 === 0) {
+        const w = 0.05 / rr;
+        const a0 = (k / N) * Math.PI * 2;
+        const p = (da: number, dr: number, yy: number) => V(cx! + Math.cos(a0 + da) * (rr + dr), yy, cz! + Math.sin(a0 + da) * (rr + dr));
+        geo.freeQuad(p(-w, 0.05, yE!), p(w, 0.05, yE!), p(w, 0.05, y1), p(-w, 0.05, y1), out, s, KIND.trim);
+        geo.freeQuad(p(-w, -0.05, yE!), p(-w, 0.05, yE!), p(-w, 0.05, y1), p(-w, -0.05, y1), V(-rz, 0, rx), s, KIND.trim);
+        geo.freeQuad(p(w, -0.05, yE!), p(w, 0.05, yE!), p(w, 0.05, y1), p(w, -0.05, y1), V(rz, 0, -rx), s, KIND.trim);
+      }
+    }
+  }
+}
+
 /** Draw a part's real roofs (meta.roofs) into the building mesh and collision. */
 export function meshRoofs(roofs: number[][], style: WallStyle, geo: GeoBuilder | null, col: ColBuilder | null): void {
   for (const r of roofs) {
     if (r[0] === 1) meshWing(r, style, geo, col);
     else if (r[0] === 2) meshDrum(r, style, geo, col);
+    else if (r[0] === 3) meshDrum3(r, style, geo, col);
   }
 }

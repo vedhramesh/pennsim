@@ -1,0 +1,44 @@
+{
+  "comment": "Pieces cut out of building footprints before the LiDAR height tiers (the hero or placement that stands there draws them instead). poly: game x, z. match: regex on the building's name. clear: also drop the OSM stairs and generated doors inside it.",
+  "cuts": [
+    {
+      "match": "^Penn Museum$",
+      "note": "The Warden Garden front (src/hero/museumGarden.ts): the city footprint's low block under the terrace and the entrance pavilion, which otherwise go up as a full-height box in front of the pavilion's gable. Cleared: OSM's two diagonal flights at the pavilion's corners (the photo has the flights at the terrace wall, which the garden draws) and the doors the build would put on the cut walls.",
+      "poly": [
+        [
+          167.72,
+          202.2
+        ],
+        [
+          170.43,
+          199.26
+        ],
+        [
+          167.56,
+          196.62
+        ],
+        [
+          174.63,
+          188.93
+        ],
+        [
+          191.93,
+          204.84
+        ],
+        [
+          184.85,
+          212.53
+        ],
+        [
+          182.2,
+          210.09
+        ],
+        [
+          179.49,
+          213.04
+        ]
+      ],
+      "clear": true
+    }
+  ]
+}

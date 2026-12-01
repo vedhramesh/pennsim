@@ -1,5 +1,5 @@
 {
-  "comment": "Statues and props placed by hand. lat/lon are fallbacks; if OSM has a tourism=artwork / historic node matching 'osm' (regex on name) within 'radius' m, its position wins. rotDeg: 0 = facing north, 90 = facing east.",
+  "comment": "Statues and props placed by hand. lat/lon are fallbacks; if OSM has a tourism=artwork / historic node matching 'osm' (regex on name) within 'radius' m, its position wins. rotDeg: 0 = facing north, 90 = facing east. fixed: true keeps the spot exactly (no nudging out of buildings).",
   "items": [
     {
       "slug": "heart",
@@ -58,6 +58,15 @@
       "lat": 39.9526624,
       "lon": -75.2006736,
       "note": "Covenant (Alexander Liberman, 1975), position from OSM node 5515173162. Empty on purpose: drop a model you have rights to at assets/statues/covenant.glb and it loads here."
+    },
+    {
+      "slug": "museum-garden",
+      "kind": "museumGarden",
+      "lat": 39.9496639,
+      "lon": -75.1916022,
+      "rotDeg": 42.6,
+      "note": "Penn Museum's Warden Garden from Vedh's photo (src/hero/museumGarden.ts). Origin: the middle of the garden's path along the terrace (OSM); rotDeg: the garden's axis toward South Street. fixed: the garden is laid out from this point, so it isn't nudged away from the museum.",
+      "fixed": true
     }
   ],
   "spawn": {

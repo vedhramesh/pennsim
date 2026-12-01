@@ -386,7 +386,7 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
         vec2 fg = f;
         float onGlass = 1.0;
         if (wt == 1 || wt == 4) {
-          fg = f + recessShift(fr == 1 ? 0.08 : 0.2) / vec2(colW, fh) * (1.0 - far);
+          fg = f + recessShift(fr == 1 ? 0.08 : fr == 3 ? 0.6 : 0.2) / vec2(colW, fh) * (1.0 - far);
           vec2 dg0 = abs(fg - c);
           onGlass = step(dg0.x, halfSz.x) * step(dg0.y, halfSz.y);
         }
@@ -475,7 +475,9 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
           vec2 across = normalize(vec2(-nn.z, nn.x) + 1e-5);
           float sm = abs(fract(dot(vWorld.xz, across) / 0.55) - 0.5);
           float seam = 1.0 - 0.18 * smoothstep(0.44, 0.5, sm) * step(0.2, nn.y) * step(nn.y, 0.98);
-          col = vec3(0.47, 0.49, 0.5) * (0.82 + 0.3 * t) * seam;
+          // dark weathered grey (Huntsman, from Vedh's photo); the risers between bands are rust brown
+          col = vec3(0.29, 0.295, 0.3) * (0.82 + 0.3 * t) * seam;
+          if (abs(nn.y) < 0.25) col = vec3(0.33, 0.2, 0.15) * (0.85 + 0.25 * t);
         } else if (kind > 0.5 && kind < 1.5) {
           float t = texture(uWallTex, vec3(vWorld.xz / 3.0, 7.0)).r;
           col = uRoof[pi] * (0.7 + 0.6 * t) * (0.92 + 0.16 * seed);

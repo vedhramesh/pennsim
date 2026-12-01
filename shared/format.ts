@@ -168,7 +168,7 @@ export interface ChunkMeta {
     hero?: string;
     /** carved porches: [Ax, Az, Bx, Bz, depth, ceiling, floor, arch, front thickness, (from, to, top)...] */
     porch?: number[][];
-    /** real roofs: [1 wing, ax, az, bx, bz, halfWidth, eave, ridge, bands, endA, endB, pierA, pierB, brick 0xRRGGBB or -1] or [2 drum, cx, cz, r, eave, rCrown, crown, rCentre, centre, bands] */
+    /** real roofs: [1 wing, ax, az, bx, bz, halfWidth, eave, ridge, bands, endA, endB, pierA, pierB, brick 0xRRGGBB or -1] or [2 drum, cx, cz, r, eave, rCrown, crown, rCentre, centre, bands] or [3 drum, cx, cz, r, eave, rail, rCentre, centre, n, r0, y0, ...] (src/world/roofs.ts) */
     roofs?: number[][];
   }[];
 }

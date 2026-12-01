@@ -1026,7 +1026,70 @@
      ]
     }
    ],
-   "doorStyle": "glass"
+   "doorStyle": "glass",
+   "drum": {
+    "src": "Vedh's sunset photo of the tower from the west, high up: under the eave a plain brick parapet about 3.9 m tall; then the top floor, ~7 m of deep-set openings between broad brick piers (glass in the lower part, a shaded recess above); then floors of ~4.3 m with one window per ~4.5 m bay, lined up with the openings above",
+    "bands": [
+     {
+      "to": -19.6,
+      "mat": "brick",
+      "color": "#b56450",
+      "win": {
+       "type": "none"
+      }
+     },
+     {
+      "to": -11.0,
+      "mat": "brick",
+      "color": "#b56450",
+      "floorH": 4.3,
+      "win": {
+       "type": "punched",
+       "col": 4.5,
+       "w": 0.55,
+       "h": 0.7,
+       "sill": 0.12,
+       "frame": "light",
+       "panes": 2
+      }
+     },
+     {
+      "to": -3.9,
+      "mat": "brick",
+      "color": "#b56450",
+      "floorH": 7.1,
+      "win": {
+       "type": "punched",
+       "col": 4.5,
+       "w": 0.58,
+       "h": 0.94,
+       "sill": 0.03,
+       "frame": "recessed",
+       "panes": 2
+      }
+     },
+     {
+      "to": 0,
+      "mat": "brick",
+      "color": "#b56450",
+      "win": {
+       "type": "none"
+      }
+     }
+    ],
+    "lines": [
+     {
+      "at": -11.05,
+      "h": 0.3,
+      "color": "#c07a62"
+     },
+     {
+      "at": -0.35,
+      "h": 0.35,
+      "color": "#c07a62"
+     }
+    ]
+   }
   },
   "re:^Jerome Fisher Program": {
    "src": "Commons 'Jerome Fisher Program Management & Technology - UPenn (53590621005)' (Locust Walk): limestone front, panelled wood door up five steps",

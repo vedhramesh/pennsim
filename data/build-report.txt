@@ -13,7 +13,7 @@ boundary University & Baltimore: snapped to intersection (-507.7, 207.4), moved 
 boundary 40th & Baltimore: snapped to intersection (-832.6, 169.5), moved 0.6 m
 playable area: 1.25 km², buffer box 2181 x 1383 m
 OSM reconciliation: split 21 merged city footprints into 46 OSM buildings; added 28 buildings the city data lacks
-pitched roofs: 26
+pitched roofs: 24
 buildings kept: 711 (core 403, buffer 308); dropped tiny 2, outside 3357, flat 11, override 0; skywalks floated 15
 hero college-hall: 1385695
 hero cohen-hall: 1385696
@@ -27,8 +27,9 @@ hero rodin: 1382021
 hero franklin-field: 1466955
 presets: collegiate=211, furness=12, concrete=59, glass=11, rowhouse=404, generic=0, stone=14
 terrain: LiDAR 2260x1400 @ 1 m, y=0 is NAVD88 17.7 m; campus spans -18.8..15.2 m
-roofs: LiDAR re-measured 249 building heights; 193 buildings split into height tiers (+432 tier parts)
-roof: John M. Huntsman Hall: 38th St wing: eave 24.4 m, ridge 32.8 m, pier at the gable end to 37.0 m; Locust Walk wing: eave 16.7 m, ridge 23.4 m, pier at the gable end to 27.4 m; drum: walls 24.4-44.9 m, crown 54.6 m at r 13 m, centre 51.0 m inside r 11 m
+cut: ^Penn Museum$: 1 building(s)
+roofs: LiDAR re-measured 250 building heights; 194 buildings split into height tiers (+434 tier parts)
+roof: John M. Huntsman Hall: 38th St wing: eave 24.4 m, ridge 32.8 m, pier at the gable end to 37.0 m; Locust Walk wing: eave 16.7 m, ridge 23.4 m, pier at the gable end to 27.4 m; drum tiers: 44.9-47.3 m, 47.7-52.0 m, 52.4-54.6 m; drum: walls 24.4-44.9 m, crown 54.6 m at r 13 m, centre 51.0 m inside r 11 m
 ground sources: water=4, grass=193, parking=112, path=8999, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=38, mulch=38
 Locust serpentine paving: from its west end (40th St) to x -112 (36th St)
 walk paving stops at car roads: 0 crossings
@@ -41,13 +42,14 @@ placement compass: crossing of ^Locust Walk$ and 37th Street
 placement franklin-statue: OSM "Benjamin Franklin" (8 m from estimate)
 placement covenant: fallback estimate
 placement covenant: centred on Locust Walk 5.1 m from the OSM node
+placement museum-garden: fallback estimate
 bridge: LiDAR deck profile from top surface: 57/57 samples, 9.4..14.4 m
 placement locust-bridge: OSM bridge way (1949 Bridge)
 placement franklin-field-turf: 16091 m² inside the horseshoe
 photo facades: 34 buildings; no building matched: re:^(Claudia )?Cohen Hall$|^Logan Hall$
 facade ledges: 19 belt courses / cornices from photo facades
 shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground floor
-paths: levelled 3028 roads, paths and walks (smoothed along their length, flat across)
+paths: levelled 3032 roads, paths and walks (smoothed along their length, flat across)
 Locust avenue: 94 trees from the LiDAR canopy, trunks in the beds
 furniture: bench=133, bin=59, bikeRack=108, bollard=12, hydrant=192, bluePhone=4, picnic=2, bikeShare=10, flagpole=3, fountain=1
 barriers: 108 from OSM, 22 green railing runs along Locust (1041 m of its 1238 m of edges)
@@ -86,11 +88,12 @@ doors: 24 from photos + 147 where a mapped entrance, path, walk or stair meets a
 porches: 8 carved from photos (data/porches.json)
 door paths to Locust Walk: 10
 road markings: 4367 pieces
-props: osmTrees=291, rowTrees=0, parkTrees=933, streetTrees=1888, osmLamps=101, pathLamps=1058, roadLamps=1082
+props: osmTrees=291, rowTrees=0, parkTrees=933, streetTrees=1888, osmLamps=101, pathLamps=1059, roadLamps=1082
 spawn: on the compass, looking down Locust Walk at 279°
 stop signs: 2 all-way junctions, 10 single approaches
 scooters: 344 at 107 racks
 traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 1995 walking lines, 2500 parked cars
-contact shadows: 1942x1144 @ 1 m, 95.5 KB
+cuts: cleared 2 stairs, 0 doors
+contact shadows: 1942x1144 @ 1 m, 95.4 KB
 skyline: 697 tall buildings outside the modelled area, 18861 triangles, 123.1 KB
 chunks: 68 (50 core), total 2.7 MB gzipped; polygon-clipping fallbacks: 1

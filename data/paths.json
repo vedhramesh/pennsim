@@ -1,0 +1,9 @@
+{
+  "comment": "Footways to draw as brick paving whatever OSM's surface tag says, from photos. The Penn Museum's Warden Garden paths are tagged cobblestone but are brick herringbone in Vedh's photo (they are the only cobblestone footways on the map).",
+  "brick": [
+    "w190322366",
+    "w190322374",
+    "w190322380",
+    "w190509928"
+  ]
+}

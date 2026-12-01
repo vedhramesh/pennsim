@@ -2,3 +2,4 @@
 import './landmarks';
 import './photoLandmarks';
 import './statues';
+import './museumGarden';

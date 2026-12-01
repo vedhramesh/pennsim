@@ -564,3 +564,31 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      drops you in the jump clip's air pose. The follow camera hangs 70% further back while flying.
      Touch: a Fly button; holding ⤒ climbs. Not done: Vedh's Huntsman and Penn Museum photos as
      textures (facades are shader specs, and the photos are angled, sunset-lit and tree-blocked).
+112. **Huntsman's tower, from Vedh's sunset photo**: the drum roof is now a flat ledge at the wall
+     (with a railing) and three steep bands of standing-seam metal with short rust-brown risers
+     between them, to a broad crown. The band radii are read off the photo (they match where the
+     LiDAR's slope changes); every height still comes from the LiDAR (`drum.tiers` in
+     data/roofs.json, roof kind 3 in src/world/roofs.ts). The old mesh blended this into one cone
+     with an overhang, which read as a dome. Real metal roofs are darker (they read light grey in
+     the shader). The tower's walls get their own facade (`drum` in data/facades.json): a plain
+     3.9 m parapet, a 7.1 m top floor of deep-set openings (frame "recessed" now sits 0.6 m back)
+     between brick piers, and floors of 4.3 m below on the same 4.5 m bays. The tower is built
+     with one wall face per bay (`drum.bays`: 33), since the shader puts a whole number of window
+     columns on each face.
+113. **The Penn Museum's Warden Garden, from Vedh's photo** (src/hero/museumGarden.ts, a placement
+     laid out from the OSM path along the terrace, `fixed` so it isn't nudged off the museum):
+     the entrance pavilion's brick gable (eaves and apex from the LiDAR) with ornamental diamond
+     bands, a round window with a six-pointed star, a white marble arch and cartouche over a tall
+     wooden door, and a vestibule with an arched door and lanterns below; a terrace 0.85 m up
+     (LiDAR) with an urn-topped brick wall and short flights where the paths meet it; a long pool
+     with a fountain and dry grasses at its far end; clipped hedges, cafe tables, a mulch strip
+     with a granite bench; and the flights down to South Street either side of the gatehouse (OSM;
+     the garden is ~2.8 m above the sidewalk, Vedh's "10 ft"). Left out: the bronze statue at the
+     lower door (an artwork) and the lettering above it (not legible).
+     To make room, two small general features: data/cuts.json cuts a piece out of a footprint
+     before the LiDAR height tiers (`clear` also drops OSM stairs and generated doors in it), here
+     the city footprint's full-height box in front of the pavilion; data/paths.json marks footways
+     as brick whatever OSM says (the garden's paths are tagged cobblestone, brick in the photo).
+     The museum's "hip roof" override is gone: it skipped the LiDAR height tiers, so every part
+     stood at one height and the two-storey wings round the garden were as tall as the pavilion.
+     They now stand at their LiDAR heights, with the hospital behind, as in the photo.

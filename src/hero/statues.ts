@@ -19,7 +19,7 @@ import { BI } from '../player/skeleton';
 import { Human, M, type Look, type RideTargets } from '../player/Human';
 
 /** Local frame: rotation about Y by `theta` (local +z -> world (sin θ, cos θ)), then translate. */
-class Frame {
+export class Frame {
   private c: number;
   private s: number;
   constructor(readonly lit: LitBuilder, readonly col: ColBuilder, readonly x: number, readonly z: number, readonly theta: number) {
@@ -100,7 +100,7 @@ class Frame {
 }
 
 // local +z faces compass `rot`: world dir = (sin rot, -cos rot) = (sin θ, cos θ) -> θ = π - rot
-const frameFor = (ctx: { lit: LitBuilder; col: ColBuilder; x: number; z: number; rot: number }) => new Frame(ctx.lit, ctx.col, ctx.x, ctx.z, Math.PI - ctx.rot);
+export const frameFor = (ctx: { lit: LitBuilder; col: ColBuilder; x: number; z: number; rot: number }) => new Frame(ctx.lit, ctx.col, ctx.x, ctx.z, Math.PI - ctx.rot);
 
 // ------------------------------------------------------------------ heart ("love")
 const GLYPHS: Record<string, string[]> = {

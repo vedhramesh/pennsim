@@ -1170,6 +1170,11 @@ export class Human {
   private outfit: OutfitId;
   private skin: number;
   readonly material = makeHumanMaterial();
+  /** 0 invisible .. 1 solid (people fading in far off) */
+  setFade(f: number): void {
+    (this.material.uniforms.uFade as { value: number }).value = f;
+    if (this.phone) this.phone.visible = f > 0.5;
+  }
   private phase = 0;
   private idleT = 0;
   private wMove = 0;

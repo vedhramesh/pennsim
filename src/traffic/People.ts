@@ -89,6 +89,8 @@ interface Walker {
   /** stagger after a bump: time left, and which way they were knocked */
   bump: number;
   bumpDir: number;
+  /** 0..1 fading in (spawned in view, far off) */
+  fade: number;
 }
 
 const GRID = 6;
@@ -110,6 +112,11 @@ export class People {
   /** segments within reach of where you were last measured, with running area (for weighted picks) */
   private near: { idx: number[]; cum: number[]; area: number; x: number; z: number } = { idx: [], cum: [], area: 0, x: 1e9, z: 1e9 };
   private target = 0;
+  /** your heading while moving (unit), for keeping the crowd ahead of you as you go */
+  private headX = 0;
+  private headZ = 0;
+  private camX = 0;
+  private camZ = 0;
   private readonly radius: number;
   private readonly cap: number;
   private filled = false;
@@ -192,7 +199,7 @@ export class People {
   private spawn(px: number, pz: number, visible: (x: number, z: number) => boolean): void {
     const nr = this.near;
     if (!nr.idx.length) return;
-    for (let tries = 0; tries < 12; tries++) {
+    for (let tries = 0; tries < 40; tries++) {
       // a walkway segment picked by its area, so every square metre is as likely as any other
       const r = Math.random() * nr.area;
       let lo = 0;
@@ -213,9 +220,11 @@ export class People {
       const p: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const d = Math.hypot(p[0] - px, p[1] - pz);
       // first fill: anywhere but on top of you; after that, out of the way where they won't pop in
-      if (d > this.radius || d < (this.filled ? 30 : 4)) continue;
-      // never appear where you can see: only behind you, off to the side, or out past the haze
-      if (this.filled && visible(p[0], p[1])) continue;
+      if (Math.hypot(p[0] - this.near.x, p[1] - this.near.z) > this.radius || d < (this.filled ? 30 : 4)) continue;
+      // never pop in where you can see it up close: behind you, off to the side, round a corner,
+      // or 50 m+ down the walk, where they fade in over half a second
+      const inView = this.filled && visible(p[0], p[1]);
+      if (inView && Math.hypot(p[0] - this.camX, p[1] - this.camZ) < 50) continue;
       const room = this.room(li);
       const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
       // spread across the width (most keep right on narrow paths)
@@ -231,7 +240,7 @@ export class People {
       h.setPhone(phone);
       castShadows(h.root);
       this.group.add(h.root);
-      const w: Walker = { h, kind, line: li, seg, t, dir, lat, latWant: lat, latV: 0, speed: (1.15 + Math.random() * 0.45) * (phone ? 0.85 : 1), v: 1.1, x: p[0], z: p[1], y: 0, yaw: 0, locust, phone, bump: 0, bumpDir: 0 };
+      const w: Walker = { h, kind, line: li, seg, t, dir, lat, latWant: lat, latV: 0, speed: (1.15 + Math.random() * 0.45) * (phone ? 0.85 : 1), v: 1.1, x: p[0], z: p[1], y: 0, yaw: 0, locust, phone, bump: 0, bumpDir: 0, fade: inView ? 0 : 1 };
       const q = this.pos(w);
       w.x = q[0];
       w.z = q[1];
@@ -293,20 +302,33 @@ export class People {
       this.filled = false;
       this.fillT = 0;
     }
+    if (moved > 0.01 && moved < 40) {
+      this.headX += ((player.x - this.last.x) / moved - this.headX) * Math.min(1, dt * 3);
+      this.headZ += ((player.z - this.last.z) / moved - this.headZ) * Math.min(1, dt * 3);
+    }
     this.last.set(player.x, 0, player.z);
+    this.camX = player.x;
+    this.camZ = player.z;
+    // the bubble of people leans the way you're going (up to 35 m ahead on a scooter), so the walk
+    // in front of you is already full by the time you get there
+    const lead = Math.min(35, this.youV * 3);
+    const hl = Math.hypot(this.headX, this.headZ) || 1;
+    const cx = player.x + (this.headX / hl) * lead;
+    const cz = player.z + (this.headZ / hl) * lead;
     for (let i = this.walkers.length - 1; i >= 0; i--) {
       const w = this.walkers[i]!;
       const d = Math.hypot(w.x - player.x, w.z - player.z);
-      if ((d > this.radius + 20 && (!this.filled || !visible(w.x, w.z))) || d > this.radius + 90) {
+      const dc = Math.hypot(w.x - cx, w.z - cz);
+      if ((dc > this.radius + 20 && d > 30 && (!this.filled || !visible(w.x, w.z))) || d > this.radius + 90) {
         this.group.remove(w.h.root);
         w.h.setPhone(false);
         this.walkers.splice(i, 1);
       }
     }
     // how many the walkways round here hold (re-measured every 10 m you move)
-    if (Math.hypot(player.x - this.near.x, player.z - this.near.z) > 10) this.measure(player.x, player.z);
+    if (Math.hypot(cx - this.near.x, cz - this.near.z) > 10) this.measure(cx, cz);
     // fill up a few a frame (all at once would stall the frame building bodies)
-    for (let k = 0; k < (this.filled ? 3 : 10) && this.walkers.length < this.target; k++) this.spawn(player.x, player.z, visible);
+    for (let k = 0; k < (this.filled ? 6 : 10) && this.walkers.length < this.target; k++) this.spawn(player.x, player.z, visible);
     if (!this.filled && this.walkers.length >= this.target * 0.95) this.filled = true;
     // (or a few seconds in, if there's not enough walkway to fill)
     if (this.lines.length && !this.filled && (this.fillT += dt) > 4) this.filled = true;
@@ -412,6 +434,10 @@ export class People {
       const turn = dy * Math.min(1, dt * 6);
       w.yaw += turn;
       w.y = surfaceAt(w.x, w.z, w.y + 0.05);
+      if (w.fade < 1) {
+        w.fade = Math.min(1, w.fade + dt / 0.5);
+        w.h.setFade(w.fade);
+      }
       w.h.root.position.set(w.x, w.y, w.z);
       // a stagger twists them toward the knock for a moment
       w.h.root.rotation.y = w.yaw + (w.bump > 0 ? w.bumpDir * 0.35 * Math.sin((w.bump / 0.7) * Math.PI) : 0);

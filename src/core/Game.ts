@@ -54,6 +54,7 @@ export class Game {
     lean: 0.15,
   };
   private rideLean = 0;
+  private seeTo = new THREE.Vector3();
   private lastFacing = 0;
   private lookHold = 0;
   private readonly frustum = new THREE.Frustum();
@@ -561,7 +562,15 @@ export class Game {
         this.viewS.radius = 3;
         return this.frustum.intersectsSphere(this.viewS);
       };
-      this.people.update(dt, c.position, (x, z) => this.traffic.canCross(x, z), (x, z) => groundTypeAt(x, z) === GROUND.road, visible);
+      // could you see someone standing there? (in view, and not behind a building)
+      const seen = (x: number, z: number): boolean => {
+        if (!visible(x, z)) return false;
+        const cp = this.camera.position;
+        this.seeTo.set(x - cp.x, surfaceAt(x, z, heightAt(x, z)) + 1.2 - cp.y, z - cp.z);
+        const L = this.seeTo.length();
+        return this.collision.raycast(cp, this.seeTo.normalize(), L) >= L - 1.5;
+      };
+      this.people.update(dt, c.position, (x, z) => this.traffic.canCross(x, z), (x, z) => groundTypeAt(x, z) === GROUND.road, seen);
       this.traffic.update(dt, c.position, this.people.spots, (x, z) => visible(x, z, 330));
       this.leaves.update(dt, c.position.x, c.position.z, this.chunks);
     }

@@ -46,6 +46,7 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - [x] 22. Round 16: cars under the Locust bridge (level-aware surfaces), photo-textured Camry / CR-V / F-150, porches carved into five buildings from photos (DECISIONS 90-92). To do: porches for the buildings in data/porches.json needPhotos once Vedh has photos.
 - [x] 23. Round 17: no invisible cars on the Locust bridge, snappier scooter with full-speed reverse, black overcoat out of the outfit menu (DECISIONS 93-95)
 - [x] 24. Round 18: people on every walkway at 2 per 100 m² around you (DECISIONS 96)
+- [x] 25. Round 19: people keep coming on Locust as you ride (appear behind buildings or fade in 50 m+ off; crowd leans ahead) (DECISIONS 97)
 
 ## Notes
 - Screenshot harness: `npx vite build && npx vite preview --port 4173` then `python3 tools/shot.py "?query" out.png`. Params: debug=top, hour=H, pos=x,z,deg[,y], cam=yawDeg,pitchDeg,dist, hud=0, fps=1, crisp=1.

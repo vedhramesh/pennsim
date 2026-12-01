@@ -5,7 +5,7 @@ import { COMMON, SHADOW, U } from './materials';
 
 export function makeHumanMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U },
+    uniforms: { ...U, uFade: { value: 1 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <skinning_pars_vertex>
@@ -55,6 +55,7 @@ export function makeHumanMaterial(): THREE.ShaderMaterial {
         float fw = max(length(fwidth(p)), 1e-4);
         return 1.0 - smoothstep(r - fw, r + fw, length(p));
       }
+      uniform float uFade;
       void main() {
         int m = int(vMat.x + 0.5);
         int part = int(vMat.w + 0.5);
@@ -238,6 +239,12 @@ export function makeHumanMaterial(): THREE.ShaderMaterial {
         float rim = pow(1.0 - max(dot(n, vdir), 0.0), 3.0) * 0.18;
         vec3 c = col * (amb + uSunColor * ndl * sh) + uSunColor * sp + (uSkyAmb + uSunColor * 0.3) * rim * col;
         c = mix(c, fogTint(vWorld), fogAt(vWorld));
+        // fading in (someone who's just come into view far off): an ordered dither, no sorting
+        if (uFade < 0.999) {
+          vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+          float th = (mod(q.x + q.y * 2.0, 4.0) * 4.0 + mod(q.x * 2.0 + q.y * 3.0, 4.0) + 0.5) / 16.0;
+          if (th > uFade) discard;
+        }
         gl_FragColor = vec4(c, 1.0);
       }
     `,

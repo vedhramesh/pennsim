@@ -478,3 +478,10 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
     campus at that density would be ~6,700 people, which no laptop renders, so it's a bubble
     that moves with you, filled and emptied out of sight. People wander freely now (the Locust
     crowd used to stick to Locust); on Locust about half are on their phones.
+97. **Locust stays full while you move.** People only appeared out of sight, so ahead of you down
+    Locust's long straight view nobody could appear, and riding a scooter you used them up
+    faster than they came back: an empty walk. Now people can also appear (a) where you can't
+    see them because a building is in the way (a ray from the camera checks), and (b) in plain
+    view 50 m or more away, fading in over half a second with a dither (no hard pop). The
+    bubble of people also leans up to 35 m ahead of you as you move. Riding the length of
+    Locust at full speed now keeps roughly 10-20 people on the walk ahead of you.

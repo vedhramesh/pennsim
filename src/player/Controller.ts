@@ -127,7 +127,7 @@ export class Controller {
       }
     }
     // the ground (terrain, or a bridge deck)
-    const gy = surfaceAt(this.position.x, this.position.z);
+    const gy = surfaceAt(this.position.x, this.position.z, this.position.y + 0.05);
     if (this.position.y <= gy) {
       this.position.y = gy;
       if (this.velocity.y < 0) this.velocity.y = 0;

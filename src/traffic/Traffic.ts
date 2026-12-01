@@ -7,11 +7,11 @@
 // instanced mesh pair per model.
 import * as THREE from 'three';
 import { GROUND, type Manifest } from '../../shared/format';
-import { makeLitMaterial } from '../render/materials';
+import { makeCarPhotoMaterial, makeLitMaterial } from '../render/materials';
 import type { ChunkData } from '../world/chunkData';
 import { LitBuilder } from '../world/LitBuilder';
-import { fetchGzJson } from '../world/loader';
-import { groundTypeAt, surfaceAt } from '../world/terrain';
+import { assetUrl, fetchGzJson } from '../world/loader';
+import { groundAt, groundTypeAt } from '../world/terrain';
 import { CAR_SPECS, carModels, parkedPick, pickCar } from './carModels';
 
 interface TData {
@@ -261,11 +261,28 @@ export class Traffic {
   private buildMeshes(): void {
     const models = carModels();
     const mat = makeLitMaterial();
+    const loader = new THREE.TextureLoader();
     models.forEach((g, i) => {
       const cap = 700;
-      const p = new THREE.InstancedMesh(g.paint, mat, cap);
+      let pm: THREE.Material = mat;
+      let tm: THREE.Material = mat;
+      if (g.photo) {
+        // photo-textured model: the flat colours until the atlas arrives
+        const ranges = { side: new THREE.Vector4(...g.photo.side), face: new THREE.Vector4(g.photo.face[0], g.photo.face[1], g.photo.face[2], 0) };
+        const tex = loader.load(assetUrl(`cars/${g.photo.file}.webp`), () => {
+          for (const m of [pmat, tmat]) m.uniforms.uReady!.value = 1;
+        });
+        tex.flipY = false;
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = 4;
+        const pmat = makeCarPhotoMaterial(tex, ranges, g.photo.bodyLum, true);
+        const tmat = makeCarPhotoMaterial(tex, ranges, g.photo.bodyLum, false);
+        pm = pmat;
+        tm = tmat;
+      }
+      const p = new THREE.InstancedMesh(g.paint, pm, cap);
       p.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      const t = new THREE.InstancedMesh(g.trim, mat, cap);
+      const t = new THREE.InstancedMesh(g.trim, tm, cap);
       for (const im of [p, t]) {
         im.count = 0;
         im.frustumCulled = false;
@@ -484,7 +501,7 @@ export class Traffic {
     return false;
   }
 
-  update(dt: number, player: THREE.Vector3, people: { x: number; z: number }[], visible: (x: number, z: number) => boolean = () => false): void {
+  update(dt: number, player: THREE.Vector3, people: { x: number; z: number; y: number }[], visible: (x: number, z: number) => boolean = () => false): void {
     if (!this.ready) return;
     dt = Math.min(dt, 0.1);
     this.time += dt;
@@ -502,7 +519,8 @@ export class Traffic {
     for (let k = 0; k < (this.fresh > 0 ? 4 : 2) && this.cars.length < this.target; k++) this.spawn(px, pz, visible, this.fresh > 0);
     const o = { x: 0, z: 0, dx: 0, dz: 0 };
     const byId = new Map(this.cars.map((c) => [c.id, c]));
-    const onRoad = [{ x: px, z: pz }, ...people].filter((b) => groundTypeAt(b.x, b.z) === GROUND.road);
+    // only people down on the street (not up on the Locust bridge over 38th) are in the way
+    const onRoad = [{ x: px, z: pz, y: player.y }, ...people].filter((b) => groundTypeAt(b.x, b.z) === GROUND.road && b.y < groundAt(b.x, b.z) + 1.5);
     for (const c of this.cars) {
       const sp = CAR_SPECS[c.model]!;
       const fx = Math.sin(c.yaw);
@@ -789,7 +807,7 @@ export class Traffic {
           const pick = parkedPick(x, z);
           const i = this.parkedCount[pick.model]!;
           if (i >= 640) continue;
-          this.pos.set(x, surfaceAt(x, z), z);
+          this.pos.set(x, groundAt(x, z), z);
           this.q.setFromAxisAngle(this.up, pk[k + 2]!);
           this.m.compose(this.pos, this.q, this.one);
           this.paint[pick.model]!.setMatrixAt(i, this.m);
@@ -803,7 +821,7 @@ export class Traffic {
     for (const c of this.cars) {
       const i = counts[c.model]!;
       if (i >= 700) continue;
-      this.pos.set(c.x, surfaceAt(c.x, c.z), c.z);
+      this.pos.set(c.x, groundAt(c.x, c.z), c.z);
       this.q.setFromAxisAngle(this.up, c.yaw);
       this.m.compose(this.pos, this.q, this.one);
       this.paint[c.model]!.setMatrixAt(i, this.m);
@@ -844,7 +862,7 @@ export class Traffic {
         // where this street meets the stop circle, then out to its right-hand curb
         const x = J.x - dx * (J.r - 0.5) - dz * (e.half + 0.9);
         const z = J.z - dz * (J.r - 0.5) + dx * (e.half + 0.9);
-        const y = surfaceAt(x, z);
+        const y = groundAt(x, z);
         lit.cylinder(x, z, 0.08, 0.07, y, y + 4.6, 6, pole);
         const yaw = Math.atan2(-dx, -dz);
         const head = new THREE.Matrix4().makeRotationY(yaw);

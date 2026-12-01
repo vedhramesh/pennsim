@@ -117,6 +117,8 @@ export interface ParkedScooter {
   z: number;
   h: number;
   colour: number;
+  /** the level it was left on (under or on the Locust bridge); rack scooters sit on the highest surface */
+  y?: number;
 }
 
 /** All the parked scooters; the ones within 140 m of you are drawn (two instanced meshes). */
@@ -189,7 +191,7 @@ export class ParkedScooters {
     let n = 0;
     for (const b of this.list) {
       if (Math.abs(b.x - px) > 140 || Math.abs(b.z - pz) > 140 || n >= 700) continue;
-      this.p.set(b.x, surfaceAt(b.x, b.z), b.z);
+      this.p.set(b.x, surfaceAt(b.x, b.z, b.y), b.z);
       // standing on its kickstand, leaning a little to its left
       this.q.setFromEuler(this.e.set(0, b.h, 0.09, 'YXZ'));
       this.m.compose(this.p, this.q, this.one);

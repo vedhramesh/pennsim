@@ -415,3 +415,39 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
 89. **Running is back**: Shift runs (push the stick all the way on phones), as before; only
     Shift+W+E turbo stays gone. A scooter stands just to your right where you start.
 
+
+## Round 16 (2026-12-01, overnight): the bridge, car photos, porches
+
+90. **Cars go under the Locust bridge, not over it.** Everything stood on `surfaceAt`, which took
+    the highest surface at a point, so anything under the bridge was lifted onto the deck: cars
+    on 38th drove over the top, and parked cars, signals and people did too. Now `groundAt` is
+    the ground alone (cars, parked cars, signals, the traffic's idea of who's in the street), and
+    `surfaceAt(x, z, from)` takes the height you're at: you're on the deck only if you're already
+    within 0.6 m of it (the ramps meet the ground, so walking onto it from Locust works), otherwise
+    you're on the street underneath. The player, the camera, walkers and parked scooters each
+    keep their own level. Walkers on Locust's lines start on the deck, everyone else on the
+    ground; people up on the deck don't stop cars or wait for the 38th St lights.
+91. **Photo textures on three car models** (`tools/car-photos.py`, `public/cars/`): the midsize
+    sedan is now a 2018-24 Toyota Camry, the compact SUV a 2017-22 Honda CR-V, the pickup a
+    2018-20 Ford F-150 SuperCrew, each from a front-left and a rear-left Commons photo (credits,
+    licences and changes in `public/cars/CREDITS.md`; all CC BY-SA, so the atlases are CC BY-SA
+    too). Each photo is perspective-warped onto the model's side by its tyres (the one part whose
+    size is certain: pinned at the model's wheelbase and wheel diameter), the front and rear
+    from the near half of the nose / tail, mirrored. Badges and plates are painted out. The
+    models' beltline, hood, deck and pillars were re-measured off the rectified photos so the
+    windows line up. A paint mask (in the atlas's bottom half) lets every car keep its own colour:
+    the photo's light and reflections, re-tinted. Roofs, hoods and tops stay flat colour. The
+    other seven models are unchanged. The F-150 photo is a Sport with a black hood and side
+    graphics; they stay, because that's the photo.
+92. **Porches carved out of the walls** (`data/porches.json`, `src/world/porches.ts`): five
+    buildings whose Commons photos show a covered entrance: Weitzman Hall's arched loggia (three
+    round arches in the projecting centre bay; its door moves there, it had been on the wall
+    beside it), Steinberg-Dietrich's entrance set 2 m back under the glass bay, Meyerson's glass
+    ground floor 2.2 m back under the upper floors, Van Pelt's ground floor 2.4 m back behind its
+    piers (the entrance with its steps stays forward), and the ARCH's doors 0.9 m deep in a
+    pointed-arch portal. The wall is rebuilt with real openings (piers, arches, jambs, soffits),
+    a back wall with the doors and ground-floor windows, sides, a ceiling, a floor that follows
+    the ground in front, steps where it's raised, and collision to match (walk in, can't walk
+    through the piers or jump through the ceiling). Surfaces under the roof are lit by the sky
+    only, dimmer. The rest of the wall above is untouched. Buildings that have a porch but no
+    free photo of it are listed in `needPhotos` in the same file, not built.

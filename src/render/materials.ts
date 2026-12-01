@@ -206,7 +206,7 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
       ${COMMON}
       attribute vec2 aUV;
       attribute vec4 aInfo;   // preset, seed, segLen, floorH
-      attribute vec4 aInfo2;  // kind (0 wall, 1 roof, 2 parapet inner, 3 trim), top, flags, minH
+      attribute vec4 aInfo2;  // kind (0 wall, 1 roof, 2 parapet inner, 3 trim, 4 / 5 wall / trim under a porch), top, flags, minH
       attribute vec3 aTint;   // wall color override, r < 0 = none
       attribute vec4 aMix;    // secondary preset (255 none), its share, ground floor kind, per-wall hash
       attribute float aGround; // ground beside this wall, above the building base
@@ -453,6 +453,10 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
         float segLen = vInfo.z;
         float floorH = vInfo.w;
         float kind = vInfo2.x;
+        // under a porch roof (kinds 4 = wall, 5 = trim): out of the sky's light
+        float under = kind > 3.5 ? 1.0 : 0.0;
+        if (kind > 4.5) kind = 3.0;
+        else if (kind > 3.5) kind = 0.0;
         float top = vInfo2.y;
         int flags = int(vInfo2.z + 0.5);
         float minH = vInfo2.w;
@@ -574,7 +578,8 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
         // contact shadow: walls darken toward the ground they stand in (not floating slabs)
         float aoW = 1.0;
         if (vInfo2.x < 0.5 && vInfo2.w < 0.5) aoW = mix(0.58, 1.0, smoothstep(0.0, 1.7, vUV.y - vGround));
-        vec3 c = col * shade(vLight, vSun, vWorld) * aoW + emis;
+        vec3 lightHere = under > 0.5 ? mix(shade(vLight, vSun, vWorld), vLight, 0.7) * 0.6 : shade(vLight, vSun, vWorld);
+        vec3 c = col * lightHere * aoW + emis;
         c = mix(c, fogTint(vWorld), fogAt(vWorld) * (1.0 - 0.5 * clamp(length(emis), 0.0, 1.0)));
         gl_FragColor = vec4(c, 1.0);
       }
@@ -945,6 +950,115 @@ export function makeLitMaterial(opts: { side?: THREE.Side } = {}): THREE.ShaderM
       }
     `,
     side: opts.side ?? THREE.FrontSide,
+  });
+}
+
+// ------------------------------------------------------------------ cars with a photo (Camry, CR-V, F-150)
+// The lit material plus a photo atlas (tools/car-photos.py): faces pointing sideways sample the
+// rectified side photo, faces pointing ahead / behind the nose and tail. With the photo comes a
+// paint mask: on the paint mesh paint pixels are re-tinted to the car's colour (keeping the
+// photo's light and reflections), everything else (glass, tyres, lights, trim) stays as photographed.
+// Roof, hood and anything else facing up keep the flat colour.
+
+export interface CarPhotoRanges {
+  /** side: z from front (zMax, u = 0) to rear, y from yMax (top of the region) down to 0 */
+  side: THREE.Vector4; // zMin, zMax, yMin, yMax
+  /** front: x from -W/2 (u = 0) to W/2, y 0..top of the nose; rear: x from W/2 (u = 0.5) to -W/2, y 0..top of the tail */
+  face: THREE.Vector4; // halfW, noseTop, tailTop, unused
+}
+
+export function makeCarPhotoMaterial(tex: THREE.Texture, r: CarPhotoRanges, bodyLum: number, paint: boolean): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, uPhoto: { value: tex }, uSide: { value: r.side }, uFace: { value: r.face }, uBody: { value: bodyLum }, uReady: { value: 0 } },
+    defines: paint ? { PAINT: 1 } : {},
+    vertexShader: /* glsl */ `
+      ${COMMON}
+      attribute vec3 color;
+      attribute float aEmissive;
+      varying vec3 vColor;
+      varying vec3 vLight;
+      varying vec3 vSun;
+      varying vec3 vWorld;
+      varying vec3 vPos;
+      varying vec3 vN;
+      varying float vEmis;
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = m * instanceMatrix;
+        #endif
+        vec4 wp = m * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        vPos = position;
+        vN = normal;
+        vColor = color;
+        #ifdef USE_INSTANCING_COLOR
+          vColor *= instanceColor;
+        #endif
+        vEmis = aEmissive;
+        vec3 ln = normalize(mat3(m) * normal);
+        vLight = lightAt(ln, 1.0);
+        vSun = sunAt(ln);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      ${COMMON}
+      ${SHADOW}
+      uniform sampler2D uPhoto;
+      uniform vec4 uSide;
+      uniform vec4 uFace;
+      uniform float uBody;
+      uniform float uReady;
+      varying vec3 vColor;
+      varying vec3 vLight;
+      varying vec3 vSun;
+      varying vec3 vWorld;
+      varying vec3 vPos;
+      varying vec3 vN;
+      varying float vEmis;
+      // atlas cells in texture space (flipY off: v = 0 is the top row)
+      // (atlas: photo cells in the top half, their paint mask in the bottom half)
+      vec4 sampleCell(vec2 t, vec4 cell) {
+        t = clamp(t, vec2(0.002), vec2(0.998));
+        vec2 uv = cell.xy + t * cell.zw;
+        uv.y *= 0.5;
+        return vec4(texture2D(uPhoto, uv).rgb, texture2D(uPhoto, uv + vec2(0.0, 0.5)).r);
+      }
+      void main() {
+        vec3 base = vColor;
+        vec3 n = normalize(vN);
+        vec4 ph = vec4(0.0);
+        float has = 0.0;
+        if (uReady > 0.5) {
+          if (abs(n.x) > 0.6) {
+            ph = sampleCell(vec2((uSide.y - vPos.z) / (uSide.y - uSide.x), (uSide.w - vPos.y) / (uSide.w - uSide.z)), vec4(0.0, 0.0, 1.0, 400.0 / 1024.0));
+            has = 1.0;
+          } else if (n.z > 0.6 && vPos.y < uFace.y) {
+            ph = sampleCell(vec2((vPos.x + uFace.x) / (2.0 * uFace.x), (uFace.y - vPos.y) / uFace.y), vec4(0.0, 400.0 / 1024.0, 0.5, 512.0 / 1024.0));
+            has = 1.0;
+          } else if (n.z < -0.6 && vPos.y < uFace.z) {
+            ph = sampleCell(vec2((uFace.x - vPos.x) / (2.0 * uFace.x), (uFace.z - vPos.y) / uFace.z), vec4(0.5, 400.0 / 1024.0, 0.5, 512.0 / 1024.0));
+            has = 1.0;
+          }
+        }
+        vec3 col = base;
+        if (has > 0.5) {
+          #ifdef PAINT
+            float lum = dot(ph.rgb, vec3(0.299, 0.587, 0.114));
+            col = mix(ph.rgb, base * clamp(lum / uBody, 0.35, 1.6), ph.a);
+          #else
+            // where the photo shows paint over a trim part (glass a little lower than the real
+            // car's, say) the trim keeps its own flat colour
+            col = mix(ph.rgb, base, ph.a);
+          #endif
+        }
+        vec3 c = col * shade(vLight, vSun, vWorld) + vColor * vEmis * uNight * 1.6;
+        c = mix(c, fogTint(vWorld), fogAt(vWorld) * (1.0 - 0.6 * vEmis * uNight));
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `,
   });
 }
 

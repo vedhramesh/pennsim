@@ -3,7 +3,7 @@
 import earcut from 'earcut';
 import * as THREE from 'three';
 
-export const KIND = { wall: 0, roof: 1, parapet: 2, trim: 3 } as const;
+export const KIND = { wall: 0, roof: 1, parapet: 2, trim: 3, porchWall: 4, porchTrim: 5 } as const;
 
 export interface WallStyle {
   preset: number;
@@ -76,20 +76,21 @@ export class GeoBuilder {
   }
 
   /** Vertical wall quad along a->b from y0 to y1, facing `outward` (xz). */
-  wall(ax: number, az: number, bx: number, bz: number, y0: number, y1: number, s: WallStyle, kind: number = KIND.wall, u0 = 0) {
+  wall(ax: number, az: number, bx: number, bz: number, y0: number, y1: number, s: WallStyle, kind: number = KIND.wall, u0 = 0, fullLen?: number) {
     const dx = bx - ax;
     const dz = bz - az;
-    const len = Math.hypot(dx, dz);
-    if (len < 1e-4 || y1 - y0 < 1e-4) return;
+    const len0 = Math.hypot(dx, dz);
+    const len = fullLen ?? len0;
+    if (len0 < 1e-4 || y1 - y0 < 1e-4) return;
     // outward normal for positive-area (x->z CCW) rings is (dz, -dx)
-    tmpN.set(dz / len, 0, -dx / len);
+    tmpN.set(dz / len0, 0, -dx / len0);
     if (kind === KIND.parapet) tmpN.negate();
     const n = tmpN.clone();
     this.segHash = wallHash(ax, az, bx);
     this.wallStarts.push(this.pos.length / 3);
     const a0 = this.vert(ax, y0, az, n, u0, y0, s, kind, len);
-    const b0 = this.vert(bx, y0, bz, n, u0 + len, y0, s, kind, len);
-    const b1 = this.vert(bx, y1, bz, n, u0 + len, y1, s, kind, len);
+    const b0 = this.vert(bx, y0, bz, n, u0 + len0, y0, s, kind, len);
+    const b1 = this.vert(bx, y1, bz, n, u0 + len0, y1, s, kind, len);
     const a1 = this.vert(ax, y1, az, n, u0, y1, s, kind, len);
     this.tri(a0, b0, b1, n);
     this.tri(a0, b1, a1, n);
@@ -99,10 +100,11 @@ export class GeoBuilder {
    * Planar wall face along a->b, given as a polygon with holes in (u = metres along the wall, y)
    * space: real window and door openings cut through the wall (hero buildings).
    */
-  facePoly(ax: number, az: number, bx: number, bz: number, outer: [number, number][], holes: [number, number][][], s: WallStyle, kind: number = KIND.wall) {
+  facePoly(ax: number, az: number, bx: number, bz: number, outer: [number, number][], holes: [number, number][][], s: WallStyle, kind: number = KIND.wall, uOff = 0, fullLen?: number) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.hypot(dx, dz);
+    const segLen = fullLen ?? len;
     if (len < 1e-4 || outer.length < 3) return;
     const tx = dx / len;
     const tz = dz / len;
@@ -117,7 +119,7 @@ export class GeoBuilder {
     }
     const tris = earcut(flat, hs, 2);
     const base = this.pos.length / 3;
-    for (let k = 0; k < flat.length; k += 2) this.vert(ax + tx * flat[k]!, flat[k + 1]!, az + tz * flat[k]!, n, flat[k]!, flat[k + 1]!, s, kind, len);
+    for (let k = 0; k < flat.length; k += 2) this.vert(ax + tx * flat[k]!, flat[k + 1]!, az + tz * flat[k]!, n, uOff + flat[k]!, flat[k + 1]!, s, kind, segLen);
     for (let k = 0; k < tris.length; k += 3) this.tri(base + tris[k]!, base + tris[k + 1]!, base + tris[k + 2]!, n);
   }
 
@@ -134,6 +136,15 @@ export class GeoBuilder {
     const base = this.pos.length / 3;
     for (let k = 0; k < flat.length; k += 2) this.vert(flat[k]!, y, flat[k + 1]!, n, flat[k]!, flat[k + 1]!, s, kind, 1);
     for (let k = 0; k < tris.length; k += 3) this.tri(base + tris[k]!, base + tris[k + 1]!, base + tris[k + 2]!, n);
+  }
+
+  /** Arbitrary planar quad a-b-c-d, wound to face `want`. */
+  freeQuad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, want: THREE.Vector3, s: WallStyle, kind: number) {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    if (n.lengthSq() < 1e-12) n.subVectors(c, a).cross(new THREE.Vector3().subVectors(d, a));
+    if (n.dot(want) < 0) [b, d] = [d, b];
+    this.freeTri(a, b, c, s, kind);
+    this.freeTri(a, c, d, s, kind);
   }
 
   /** Arbitrary triangle (roof slopes). If `upward`, the winding is flipped so it faces up. */
@@ -193,6 +204,13 @@ export class ColBuilder {
     const base = this.pos.length / 3;
     for (let k = 0; k < flat.length; k += 2) this.pos.push(flat[k]!, y, flat[k + 1]!);
     for (const t of tris) this.idx.push(base + t);
+  }
+
+  /** One triangle (ramps). */
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) {
+    const i = this.pos.length / 3;
+    this.pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    this.idx.push(i, i + 1, i + 2);
   }
 
   /** Axis-aligned-ish prism around a point (trunks, poles). */

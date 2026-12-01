@@ -77,6 +77,12 @@ stairs: 164 of 171 OSM steps (6 indoor skipped)
   photo door: Vance Hall @ -354.7,26.5 facing 189°
   photo door: Annenberg School of Communication @ -169.0,-187.7 facing 10°
 doors: 24 from photos + 147 where a mapped entrance, path, walk or stair meets a building wall
+  porch: The ARCH: 1 carved, 1 openings
+  porch: Van Pelt Library: 2 carved, 5 openings
+  porch: Meyerson Hall: 3 carved, 3 openings
+  porch: Steinberg-Dietrich Hall: 1 carved, 1 openings
+  porch: Morgan: 1 carved, 3 openings
+porches: 8 carved from photos (data/porches.json)
 door paths to Locust Walk: 10
 road markings: 4367 pieces
 props: osmTrees=291, rowTrees=0, parkTrees=933, streetTrees=1888, osmLamps=101, pathLamps=1058, roadLamps=1082

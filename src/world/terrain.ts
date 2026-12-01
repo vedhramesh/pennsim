@@ -215,18 +215,31 @@ export function registerDeck(fn: (x: number, z: number) => number | null): void 
   decks.push(fn);
 }
 
-/** Walkable surface: terrain (+ the paving's offset: asphalt 15 cm down, Locust ~4 cm), or a bridge deck. */
 /** True where a registered deck (the Locust Walk bridge) covers this point. */
 export function onDeck(x: number, z: number): boolean {
   for (const f of decks) if (f(x, z) !== null) return true;
   return false;
 }
 
-export function surfaceAt(x: number, z: number): number {
-  let y = heightAt(x, z) + surfaceOffset(x, z);
+/** Ground surface, ignoring bridge decks: terrain plus the paving's offset. What cars drive on. */
+export function groundAt(x: number, z: number): number {
+  return heightAt(x, z) + surfaceOffset(x, z);
+}
+
+/** How far up onto a deck you can step from below it (the ramps meet the ground, so walking on is smooth). */
+const DECK_STEP = 0.6;
+
+/**
+ * Walkable surface: terrain (+ the paving's offset: asphalt 15 cm down, Locust ~4 cm), or a bridge deck.
+ * Pass `from` (the height you're at now) to pick the right level where a deck crosses over something:
+ * you're on the deck only if you're already near or above it, otherwise you're underneath on the ground.
+ * Without `from` the highest surface wins (spawns, teleports).
+ */
+export function surfaceAt(x: number, z: number, from?: number): number {
+  let y = groundAt(x, z);
   for (const f of decks) {
     const d = f(x, z);
-    if (d !== null && d > y) y = d;
+    if (d !== null && d > y && (from === undefined || from >= d - DECK_STEP)) y = d;
   }
   return y;
 }

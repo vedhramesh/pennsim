@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { Human, M, SKINS, type HairStyle, type Look, type OutfitId, type Shape } from '../player/Human';
 import { castShadows } from '../render/shadows';
-import { surfaceAt } from '../world/terrain';
+import { groundAt, surfaceAt } from '../world/terrain';
 
 type C = number[];
 interface Kind {
@@ -80,6 +80,8 @@ interface Walker {
   v: number;
   x: number;
   z: number;
+  /** height of the level they're walking on (the Locust bridge deck, or the street under it) */
+  y: number;
   yaw: number;
   locust: boolean;
   phone: boolean;
@@ -106,7 +108,7 @@ export class People {
   private last = new THREE.Vector3(1e9, 0, 1e9);
   private youV = 0;
   /** positions for the cars to give way to */
-  readonly spots: { x: number; z: number }[] = [];
+  readonly spots: { x: number; z: number; y: number }[] = [];
 
   constructor(mobile: boolean) {
     this.target = mobile ? 10 : 22;
@@ -175,11 +177,13 @@ export class People {
       h.setPhone(phone);
       castShadows(h.root);
       this.group.add(h.root);
-      const w: Walker = { h, kind, line: li, seg, t, dir, lat, latWant: lat, latV: 0, speed: (1.15 + Math.random() * 0.45) * (phone ? 0.85 : 1), v: 1.1, x: p[0], z: p[1], yaw: 0, locust, phone, bump: 0, bumpDir: 0 };
+      const w: Walker = { h, kind, line: li, seg, t, dir, lat, latWant: lat, latV: 0, speed: (1.15 + Math.random() * 0.45) * (phone ? 0.85 : 1), v: 1.1, x: p[0], z: p[1], y: 0, yaw: 0, locust, phone, bump: 0, bumpDir: 0 };
       const q = this.pos(w);
       w.x = q[0];
       w.z = q[1];
       w.yaw = Math.atan2(q[2], q[3]);
+      // Locust walkers may start up on the bridge; everyone else starts on the ground (under it, on 38th)
+      w.y = l.locust ? surfaceAt(w.x, w.z) : groundAt(w.x, w.z);
       this.walkers.push(w);
       return;
     }
@@ -312,7 +316,8 @@ export class People {
       }
       const nx = x + ux * 2;
       const nz = z + uz * 2;
-      if (!crossing(x, z) && crossing(nx, nz) && !canCross(nx, nz)) want = 0;
+      // (up on the Locust bridge the street is underneath you, not in front of you)
+      if (w.y < groundAt(x, z) + 1.5 && !crossing(x, z) && crossing(nx, nz) && !canCross(nx, nz)) want = 0;
       // bumped: lurch, slow, then on their way
       if (w.bump > 0) {
         w.bump -= dt;
@@ -344,7 +349,7 @@ export class People {
       const bz = player.z - w.z;
       const bd = Math.hypot(bx, bz);
       const minD = BODY_R + YOU_R;
-      if (bd < minD && Math.abs(player.y - surfaceAt(w.x, w.z)) < 1.6) {
+      if (bd < minD && Math.abs(player.y - w.y) < 1.6) {
         const nxp = bd > 1e-4 ? bx / bd : -uz;
         const nzp = bd > 1e-4 ? bz / bd : ux;
         player.x = w.x + nxp * minD;
@@ -364,13 +369,14 @@ export class People {
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       const turn = dy * Math.min(1, dt * 6);
       w.yaw += turn;
-      w.h.root.position.set(w.x, surfaceAt(w.x, w.z), w.z);
+      w.y = surfaceAt(w.x, w.z, w.y + 0.05);
+      w.h.root.position.set(w.x, w.y, w.z);
       // a stagger twists them toward the knock for a moment
       w.h.root.rotation.y = w.yaw + (w.bump > 0 ? w.bumpDir * 0.35 * Math.sin((w.bump / 0.7) * Math.PI) : 0);
       const sc = KINDS[w.kind]!.height / 1.78;
       const yr = turn / Math.max(dt, 1e-3) + (w.bump > 0 ? w.bumpDir * 4 * (w.bump / 0.7) : 0);
       w.h.animate(dt, Math.max(w.v, Math.abs(w.latV) * 0.8) / sc, true, 0, yr);
-      this.spots.push({ x: w.x, z: w.z });
+      this.spots.push({ x: w.x, z: w.z, y: w.y });
     }
   }
 }

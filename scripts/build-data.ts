@@ -286,6 +286,8 @@ interface Bldg {
   mix?: number[];
   /** photo facade spec (data/facades.json) */
   facade?: { key: string; spec: FacadeSpec };
+  /** carved porches (data/porches.json), resolved onto the footprint: see the client's meshPart */
+  porches?: number[][];
 }
 
 // ---------------------------------------------------------------- photo facades
@@ -363,6 +365,26 @@ interface DoorSpec {
 /** data/doors.json: doors read off photos for buildings along Locust Walk (overrides a facade's doors) */
 const doorFile = existsSync(join(ROOT, 'data/doors.json'))
   ? readJson<{ buildings: { match: string; doors: DoorSpec[]; photo?: string }[] }>('data/doors.json').buildings.map((e) => ({ re: new RegExp(e.match, 'i'), doors: e.doors, hits: 0 }))
+  : [];
+/** data/porches.json: covered porches / loggias / recessed entrances from photos, carved out of the ground floor */
+interface PorchSpec {
+  at?: 'door';
+  span?: 'face';
+  w?: number | 'edge';
+  d: number;
+  h: number;
+  floor?: number;
+  arch?: 'round' | 'pointed' | 'flat';
+  openings?: [number, number, number][];
+  every?: number;
+  pierW?: number;
+  minEdge?: number;
+  doors?: 'recess' | 'keep';
+  /** put it on the outermost stretch of wall facing the door's way (a projecting centre bay) */
+  bay?: boolean;
+}
+const porchFile = existsSync(join(ROOT, 'data/porches.json'))
+  ? readJson<{ buildings: { match: string; porches: PorchSpec[]; photo?: string }[] }>('data/porches.json').buildings.map((e) => ({ re: new RegExp(e.match, 'i'), porches: e.porches, hits: 0 }))
   : [];
 const doorsFor = (name?: string): DoorSpec[] | undefined => {
   const e = name ? doorFile.find((d) => d.re.test(name)) : undefined;
@@ -2271,6 +2293,8 @@ if (osm) {
     const bearing = (n: Pt) => ((Math.atan2(n[0], -n[1]) * 180) / Math.PI + 360) % 360;
     const angDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
     const covered = new Map<string, number[]>();
+    /** doors placed from photos, per building: the record, its wall and any signs on it (porches move them) */
+    const photoDoors = new Map<string, { rec: { x: number; z: number; y: number; rise: number; w: number; sw: number; a: number }; q: Pt; n: Pt; a: Pt; e: Pt; L: number; right: Pt; signs: (typeof signs)[number][] }[]>();
     const doorPaths: { a: Pt; b: Pt; half: number; kind: string; name: string }[] = [];
     for (const b of buildings) {
       if (b.id.includes('~')) continue;
@@ -2354,7 +2378,10 @@ if (osm) {
           const q: Pt = nearestOn(best.run, [L0[0] + (L1[0] - L0[0]) * t, L0[1] + (L1[1] - L0[1]) * t]).q;
           const y = terrain.at(q[0] + best.n[0] * 0.8, q[1] + best.n[1] * 0.8);
           const rise = d.rise ?? 0;
-          chunks.get(chunkKey(...chunkOf(q)))?.doors.push({ x: q[0], z: q[1], a: Math.atan2(best.n[0], best.n[1]), w: d.w ?? 1.8, y, style: DOOR[d.style ?? 'wood'] ?? 0, h: d.h ?? 0, rise, sw: d.stepW ?? 0 });
+          const rec = { x: q[0], z: q[1], a: Math.atan2(best.n[0], best.n[1]), w: d.w ?? 1.8, y, style: DOOR[d.style ?? 'wood'] ?? 0, h: d.h ?? 0, rise, sw: d.stepW ?? 0 };
+          chunks.get(chunkKey(...chunkOf(q)))?.doors.push(rec);
+          const pd = { rec, q, n: best.n, a: best.a, e: best.e, L: best.L, right, signs: [] as (typeof signs)[number][] };
+          photoDoors.set(b.id, [...(photoDoors.get(b.id) ?? []), pd]);
           if (d.path && d.path !== 'none') {
             // from the foot of the steps (landing 1 m, 0.3 m treads) to the middle of Locust Walk
             const run = rise > 0.05 ? 1.0 + Math.ceil(rise / 0.17) * 0.3 : 0;
@@ -2412,6 +2439,7 @@ if (osm) {
               const pz = q[1] + right[1] * sx + best.n[1] * off;
               const gy = sg.kind === 'stand' || sg.kind === 'arch' ? terrain.at(px, pz) : y;
               signs.push({ ...sg, px, pz, py: gy, a: Math.atan2(best.n[0], best.n[1]) });
+              pd.signs.push(signs[signs.length - 1]!);
             }
           report.push(`  photo door: ${b.name} @ ${q[0].toFixed(1)},${q[1].toFixed(1)} facing ${bearing(best.n).toFixed(0)}°`);
         }
@@ -2460,6 +2488,145 @@ if (osm) {
     }
     log(`doors: ${ns} from photos + ${nd} where a mapped entrance, path, walk or stair meets a building wall`);
     for (const e of doorFile) if (!e.hits) log(`  doors.json: nothing matches ${e.re.source}`);
+    // ---- porches (data/porches.json): carve the photo's porch / loggia / recess out of the wall the
+    // photo door is on. Each becomes [Ax, Az, Bx, Bz, depth, ceiling, floor, arch (0 flat, 1 round,
+    // 2 pointed), front thickness, then (from, to, top) per opening in metres along A->B]; A->B runs
+    // the same way as the footprint edge it sits on.
+    {
+      let nP = 0;
+      const ARCH = { flat: 0, round: 1, pointed: 2 } as const;
+      for (const b of buildings) {
+        if (b.hero || b.id.includes('~') || !b.name) continue;
+        const entry = porchFile.find((e) => e.re.test(b.name!));
+        if (!entry) continue;
+        entry.hits++;
+        const doorsHere = photoDoors.get(b.id) ?? [];
+        if (!doorsHere.length) {
+          log(`  porch: ${b.name}: no photo door to hang it on, skipped`);
+          continue;
+        }
+        const part = b.parts.reduce((a, c) => (Math.abs(signedArea(c[0]!)) > Math.abs(signedArea(a[0]!)) ? c : a));
+        const r = part[0]!;
+        const out: number[][] = [];
+        for (const sp of entry.porches) {
+          const door = doorsHere[0]!;
+          const floor = sp.floor ?? 0.05;
+          const T = sp.d <= 1.2 ? sp.d : 0.5;
+          // the stretches of wall (edge a->e, outward n) and the bit of each [u0, u1] to carve
+          const spans: { a: Pt; e: Pt; L: number; n: Pt; u0: number; u1: number }[] = [];
+          if (sp.span === 'face') {
+            for (let i = 0; i < r.length; i++) {
+              const a = r[i]!;
+              const e = r[(i + 1) % r.length]!;
+              const L = Math.hypot(e[0] - a[0], e[1] - a[1]);
+              if (L < (sp.minEdge ?? 4)) continue;
+              let n: Pt = [(e[1] - a[1]) / L, -(e[0] - a[0]) / L];
+              const mid: Pt = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
+              if (pointInPoly([mid[0] + n[0] * 0.3, mid[1] + n[1] * 0.3], part)) n = [-n[0], -n[1]];
+              if (n[0] * door.n[0] + n[1] * door.n[1] < Math.cos((25 * Math.PI) / 180)) continue;
+              if (Math.abs((mid[0] - door.q[0]) * door.n[0] + (mid[1] - door.q[1]) * door.n[1]) > 2.5) continue;
+              let inner = false;
+              for (let s2 = 2; s2 <= 60 && !inner; s2 += 2) if (pointInPoly([mid[0] + n[0] * s2, mid[1] + n[1] * s2], part)) inner = true;
+              if (inner) continue;
+              spans.push({ a, e, L, n, u0: 0, u1: L });
+            }
+          } else {
+            let wall = { a: door.a, e: door.e, L: door.L, n: door.n };
+            if (sp.bay) {
+              // the photo shows it in the bay that projects furthest on this side
+              let bestOut = -Infinity;
+              for (let i = 0; i < r.length; i++) {
+                const a = r[i]!;
+                const e = r[(i + 1) % r.length]!;
+                const L = Math.hypot(e[0] - a[0], e[1] - a[1]);
+                if (L < 4) continue;
+                let n: Pt = [(e[1] - a[1]) / L, -(e[0] - a[0]) / L];
+                const mid: Pt = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
+                if (pointInPoly([mid[0] + n[0] * 0.3, mid[1] + n[1] * 0.3], part)) n = [-n[0], -n[1]];
+                if (n[0] * door.n[0] + n[1] * door.n[1] < Math.cos((25 * Math.PI) / 180)) continue;
+                const outBy = (mid[0] - b.centroid[0]) * door.n[0] + (mid[1] - b.centroid[1]) * door.n[1];
+                if (outBy > bestOut) {
+                  bestOut = outBy;
+                  wall = { a, e, L, n };
+                }
+              }
+              // and the door goes in the middle of it
+              const mid: Pt = [(wall.a[0] + wall.e[0]) / 2, (wall.a[1] + wall.e[1]) / 2];
+              door.rec.x = mid[0];
+              door.rec.z = mid[1];
+              door.rec.a = Math.atan2(wall.n[0], wall.n[1]);
+              door.q = mid;
+              door.n = wall.n;
+            }
+            const t: Pt = [(wall.e[0] - wall.a[0]) / wall.L, (wall.e[1] - wall.a[1]) / wall.L];
+            const uq = (door.q[0] - wall.a[0]) * t[0] + (door.q[1] - wall.a[1]) * t[1];
+            const W = sp.w === 'edge' || sp.w === undefined ? wall.L : Math.min(sp.w, wall.L - 0.2);
+            const u0 = sp.w === 'edge' || sp.w === undefined ? 0 : Math.max(0.1, Math.min(wall.L - W - 0.1, uq - W / 2));
+            spans.push({ a: wall.a, e: wall.e, L: wall.L, n: wall.n, u0, u1: u0 + W });
+          }
+          for (const s0 of spans) {
+            const t: Pt = [(s0.e[0] - s0.a[0]) / s0.L, (s0.e[1] - s0.a[1]) / s0.L];
+            const W = s0.u1 - s0.u0;
+            const A: Pt = [s0.a[0] + t[0] * s0.u0, s0.a[1] + t[1] * s0.u0];
+            const B: Pt = [s0.a[0] + t[0] * s0.u1, s0.a[1] + t[1] * s0.u1];
+            // does A->B run left to right as seen from outside? (photo fractions are read that way)
+            const ltr = t[0] * s0.n[1] - t[1] * s0.n[0] > 0;
+            let ops: [number, number, number][] = [];
+            if (sp.openings) {
+              for (const [f0, f1, top] of sp.openings) ops.push(ltr ? [f0 * W, f1 * W, top] : [(1 - f1) * W, (1 - f0) * W, top]);
+            } else {
+              const pw = sp.pierW ?? 0;
+              const nb = sp.every ? Math.max(1, Math.round((W - pw) / sp.every)) : 1;
+              for (let k = 0; k < nb; k++) {
+                const c0 = pw / 2 + (k * (W - pw)) / nb;
+                const c1 = pw / 2 + ((k + 1) * (W - pw)) / nb;
+                ops.push([c0 + pw / 2, c1 - pw / 2, sp.h]);
+              }
+            }
+            // doors on this stretch of wall
+            for (const dr of doorsHere) {
+              const along = (dr.q[0] - A[0]) * t[0] + (dr.q[1] - A[1]) * t[1];
+              const off = (dr.q[0] - A[0]) * s0.n[0] + (dr.q[1] - A[1]) * s0.n[1];
+              if (Math.abs(off) > 0.3 || along < -0.5 || along > W + 0.5) continue;
+              if (sp.doors === 'keep') {
+                // solid wall around the entrance (and its flight of steps)
+                const half = Math.max(dr.rec.w, dr.rec.sw) / 2 + 1.0;
+                const z0 = along - half;
+                const z1 = along + half;
+                ops = ops.flatMap(([o0, o1, tp]): [number, number, number][] => {
+                  const keep: [number, number, number][] = [];
+                  if (o0 < z0 - 0.8) keep.push([o0, Math.min(o1, z0), tp]);
+                  if (o1 > z1 + 0.8) keep.push([Math.max(o0, z1), o1, tp]);
+                  return o1 <= z0 || o0 >= z1 ? [[o0, o1, tp]] : keep;
+                });
+              } else if (ops.some(([o0, o1]) => along > o0 - 0.3 && along < o1 + 0.3)) {
+                // the entrance sits at the back of the porch
+                const dx = -s0.n[0] * sp.d;
+                const dz = -s0.n[1] * sp.d;
+                dr.rec.x += dx;
+                dr.rec.z += dz;
+                dr.rec.y += floor;
+                dr.rec.rise = 0;
+                for (const sg of dr.signs) {
+                  if ((sg.up ?? 0) >= floor + sp.h - 0.1) continue;
+                  sg.px += dx;
+                  sg.pz += dz;
+                  sg.py += floor;
+                }
+              }
+            }
+            ops = ops.filter(([o0, o1]) => o1 - o0 > 0.4).sort((x, y) => x[0] - y[0]);
+            if (!ops.length) continue;
+            out.push([A[0], A[1], B[0], B[1], sp.d, sp.h, floor, ARCH[sp.arch ?? 'flat'], T, ...ops.flat()].map((v) => +v.toFixed(3)));
+            nP++;
+          }
+        }
+        if (out.length) b.porches = out;
+        report.push(`  porch: ${b.name}: ${out.length} carved, ${out.reduce((a, o) => a + (o.length - 9) / 3, 0)} openings`);
+      }
+      log(`porches: ${nP} carved from photos (data/porches.json)`);
+      for (const e of porchFile) if (!e.hits) log(`  porches.json: nothing matches ${e.re.source}`);
+    }
     // the little paths from those doors to Locust Walk: paved ground, and no curb where they meet it
     for (const dp of doorPaths) {
       for (const pc of bufferPolylinePieces([dp.a, dp.b], dp.half)) stampGround(dp.kind === 'brick' ? GROUND.brick : GROUND.path, pc);
@@ -2907,7 +3074,7 @@ for (const ch of chunks.values()) {
   const pFac: number[] = [];
   let ringCount = 0;
   ch.buildings.forEach((b, bi) => {
-    meta.buildings.push({ id: b.id, ...(b.name ? { name: b.name } : {}), ...(b.hero ? { hero: b.hero } : {}) });
+    meta.buildings.push({ id: b.id, ...(b.name ? { name: b.name } : {}), ...(b.hero ? { hero: b.hero } : {}), ...(b.porches ? { porch: b.porches } : {}) });
     if (b.hero)
       heroes.push({ slug: b.hero, name: b.name ?? b.hero, chunk: key, index: bi, x: b.centroid[0], z: b.centroid[1], height: b.height });
     for (const part of b.parts) {

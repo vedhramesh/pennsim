@@ -43,6 +43,7 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - [x] 19. Round 13: Locust crowd cut to 24, no pop-in for people or cars, one-side parking on narrow streets with lanes in the free space, bikes at OSM racks and Indego docks (T to ride, 12 m/s) replacing sprint/turbo (DECISIONS 84-87)
 - [x] 20. Round 14: e-scooters replace the bikes, at the OSM bike racks (DECISIONS 88)
 - [x] 21. Shift run restored, a scooter at the spawn (DECISIONS 89)
+- [x] 22. Round 16: cars under the Locust bridge (level-aware surfaces), photo-textured Camry / CR-V / F-150, porches carved into five buildings from photos (DECISIONS 90-92). To do: porches for the buildings in data/porches.json needPhotos once Vedh has photos.
 
 ## Notes
 - Screenshot harness: `npx vite build && npx vite preview --port 4173` then `python3 tools/shot.py "?query" out.png`. Params: debug=top, hour=H, pos=x,z,deg[,y], cam=yawDeg,pitchDeg,dist, hud=0, fps=1, crisp=1.
@@ -50,6 +51,7 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - Fallback river edge estimated from bank addresses.
 - View a building's wall: `npx tsx tools/viewpos.ts "<name regex>" N|E|S|W [dist] [pitch]` prints a URL query.
 - Invisible-wall scan: preview running, then `python3 tools/colscan.py 4` (writes /tmp/colscan.json).
+- Car photo atlases: `python3 tools/car-photos.py [--debug]` (needs opencv-python, numpy, pillow) rewrites public/cars/*.webp from data/carphotos/.
 
 ## Status: DONE (pending real OSM data from Vedh; drop data/raw/osm.json.gz in and run npm run build:data)
 

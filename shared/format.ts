@@ -160,7 +160,13 @@ export interface ChunkMeta {
   i: number;
   j: number;
   /** One entry per building (parts index into this) */
-  buildings: { id: string; name?: string; hero?: string }[];
+  buildings: {
+    id: string;
+    name?: string;
+    hero?: string;
+    /** carved porches: [Ax, Az, Bx, Bz, depth, ceiling, floor, arch, front thickness, (from, to, top)...] */
+    porch?: number[][];
+  }[];
 }
 
 export interface ManifestChunk {

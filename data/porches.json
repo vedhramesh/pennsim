@@ -1,0 +1,158 @@
+{
+  "comment": "Covered porches, loggias, recessed entrances and overhangs, each read off a free-licensed Wikimedia Commons photo (named in 'photo'). The building's walls are extruded from its footprint, so without this the space under the overhang is solid. Each entry carves a porch out of the ground floor of the wall the building's photo door is on: at 'door' = centred on that door, w wide (m; 'edge' = the whole stretch of wall the door is on); bay = on the stretch of wall that projects furthest on the door's side (the door moves there too); span 'face' = every stretch of wall on that side of the building (same facing within 25 degrees, within 2.5 m of the door's wall line, at least 'minEdge' m long). d = depth back from the wall (m), h = ceiling height above the porch floor (m), floor = porch floor above the ground (m; steps up to it if > 0.15). Openings in the front: 'openings' as [from, to, top] fractions of the porch width and the opening's top (m above the floor), or piers 'every' m along a long span, pierW wide; 'arch' round | pointed | flat. doors: 'recess' moves the photo door (and any sign on it below the ceiling) back to the porch's back wall; 'keep' leaves the door where it is and keeps a solid bit of wall around it. Buildings with a porch but no free photo of it are listed in 'needPhotos' (not built).",
+  "buildings": [
+    {
+      "match": "^Morgan$|^Morgan Building$|^Weitzman Hall$",
+      "photo": "Commons 'Weitzman Hall - UPenn (53589300662).jpg' (34th St front): the projecting centre bay (8.5 m in the footprint) opens at ground level as an arched loggia: a wide round arch over the entrance between two narrow round-arched side openings, ~0.8 m piers, entrance doors set back ~2.4 m, string course over the arches at ~4 m",
+      "porches": [
+        {
+          "at": "door",
+          "w": "edge",
+          "d": 2.4,
+          "h": 4.0,
+          "arch": "round",
+          "openings": [
+            [
+              0.094,
+              0.206,
+              2.9
+            ],
+            [
+              0.3,
+              0.7,
+              3.2
+            ],
+            [
+              0.794,
+              0.906,
+              2.9
+            ]
+          ],
+          "doors": "recess",
+          "bay": true
+        }
+      ]
+    },
+    {
+      "match": "^Steinberg[- ]Dietrich Hall$|^Steinberg Hall[- ]Dietrich Hall$",
+      "photo": "Commons 'The Wharton School - UPenn 20240528.jpg' (Locust Walk front): the glass doors sit about 2 m back under the centre glass bay, between brick cheek walls, up a few steps",
+      "porches": [
+        {
+          "at": "door",
+          "w": 6.5,
+          "d": 2.0,
+          "h": 3.2,
+          "floor": 0.5,
+          "arch": "flat",
+          "openings": [
+            [
+              0.0,
+              1.0,
+              3.2
+            ]
+          ],
+          "doors": "recess"
+        }
+      ]
+    },
+    {
+      "match": "^Meyerson Hall$",
+      "photo": "Commons 'Stuart Weitzman School of Design - UPenn (53590493544).jpg' (south side, on the plaza): the glass ground floor with the doors and the school's name sits back under the concrete upper floors; the fins between bays come down to the ground",
+      "porches": [
+        {
+          "span": "face",
+          "minEdge": 8,
+          "d": 2.2,
+          "h": 4.2,
+          "arch": "flat",
+          "pierW": 0.5,
+          "doors": "recess"
+        }
+      ]
+    },
+    {
+      "match": "^Van Pelt(-Dietrich)? Library( Center)?$",
+      "photo": "Commons 'Van Pelt Library - UPenn (53590176501).jpg' (College Green front): the glass ground floor sits back behind the full-height concrete piers (8 across the front); the entrance with its canopy and steps comes forward between them",
+      "porches": [
+        {
+          "span": "face",
+          "minEdge": 6,
+          "d": 2.4,
+          "h": 4.5,
+          "arch": "flat",
+          "every": 9.0,
+          "pierW": 0.9,
+          "doors": "keep"
+        }
+      ]
+    },
+    {
+      "match": "^The ARCH$|^Christian Association",
+      "photo": "Commons 'Gothic portal of the ARCH, University of Pennsylvania, Philadelphia.jpg' (Locust Walk front): the wooden doors sit about 0.9 m deep inside a pointed-arch limestone portal, two steps up",
+      "porches": [
+        {
+          "at": "door",
+          "w": 3.0,
+          "d": 0.9,
+          "h": 3.9,
+          "floor": 0.3,
+          "arch": "pointed",
+          "openings": [
+            [
+              0.13,
+              0.87,
+              3.5
+            ]
+          ],
+          "doors": "recess"
+        }
+      ]
+    }
+  ],
+  "needPhotos": [
+    {
+      "building": "Kelly Writers House",
+      "what": "the green wooden corner porch with the balcony on top (Commons 'Kelly Writers House.jpg' shows it, but not well enough to tell where it sits on the footprint or whether the footprint includes it): a photo straight at the Locust Walk front and one from the east side"
+    },
+    {
+      "building": "Saint Anthony Hall (the Castle)",
+      "what": "the arched stone entrance porch at the foot of the tower (Commons 'UPenn Castle blizzard.jpg' shows it in snow): a photo square-on to the porch and one from the side to get its depth"
+    },
+    {
+      "building": "Class of 1920 Commons",
+      "what": "the entrance under the overhang by the 38th St bridge (Commons 'Walking bridge along locust walk...' shows a column and recessed doors, but not how far the recess runs): the whole Locust Walk front"
+    },
+    {
+      "building": "Stiteler Hall",
+      "what": "recessed glass ground floor (only a Penn facilities photo, which we don't use): the Locust Walk side"
+    },
+    {
+      "building": "McNeil Building",
+      "what": "recessed glass ground floor behind the concrete frame (Penn facilities photo only)"
+    },
+    {
+      "building": "Skirkanich Hall",
+      "what": "the recessed base under the projecting glass bay on 33rd St (Penn facilities photo only)"
+    },
+    {
+      "building": "Singh Center for Nanotechnology",
+      "what": "the open space under the cantilevered glass box on Walnut St (Commons 'Singh Center for Nanotechnology - UPenn' shows it from across the street; need the underside and how far it reaches)"
+    },
+    {
+      "building": "Annenberg Center for the Performing Arts",
+      "what": "the entrance under the flat canopy on the south plaza: a photo from the plaza showing the canopy's depth and columns"
+    },
+    {
+      "building": "Penn Museum",
+      "what": "the arched entrance under the terrace at the Warden Garden front: a closer photo of the arch and the passage behind it"
+    },
+    {
+      "building": "Perry World House",
+      "what": "the glass entry under the long canopy on Locust Walk (Penn facilities photo only)"
+    },
+    {
+      "building": "Huntsman Hall",
+      "what": "the brick pergola along 38th St (Commons photo shows it; it's open-topped, so it'd be a pergola, not a porch) and whether the ground floor is set back behind it"
+    }
+  ]
+}

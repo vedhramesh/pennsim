@@ -6,6 +6,7 @@ import { BFLAG } from '../../shared/format';
 import { insetRing, pointInRing, simplifyRing, type Ring } from '../hero/kit';
 import type { BuildingPart, ChunkData } from './chunkData';
 import { ColBuilder, GeoBuilder, KIND, type WallStyle } from './GeoBuilder';
+import { meshPorchEdge, parsePorches, porchesOnEdge } from './porches';
 
 export function seedOf(id: string): number {
   let h = 2166136261;
@@ -97,13 +98,34 @@ function meshPart(part: ChunkData['parts'][number], b: ChunkData['meta']['buildi
     const pitched = part.roof === 1 && part.roofH > 0.5 && part.height - part.roofH > 2.5;
     const eave = pitched ? part.height - part.roofH : part.height;
 
+    // porches carved out of the ground floor (data/porches.json)
+    const porches = heroHandled || mode === 'glb' ? [] : parsePorches(b.porch);
+    if (porches.length) {
+      // the porch floor follows the ground in front of it, not the lowest corner of the building
+      const base = baseUnder(part.rings[0]!);
+      for (const p of porches) {
+        const mx = (p.A[0] + p.B[0]) / 2;
+        const mz = (p.A[1] + p.B[1]) / 2;
+        const L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;
+        const nx = (p.B[1] - p.A[1]) / L;
+        const nz = -(p.B[0] - p.A[0]) / L;
+        p.g = Math.max(0, rawHeightAt(mx + nx * 1.0, mz + nz * 1.0) - base);
+      }
+    }
+    const onEdge = (a: [number, number], c: [number, number]) => porchesOnEdge(porches, a, c);
+    const outward = (a: [number, number], c: [number, number]): [number, number] => {
+      const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      return [(c[1] - a[1]) / L, -(c[0] - a[0]) / L];
+    };
     // collision: the footprint prism (to the eave for pitched roofs)
     if (!heroHandled) {
       for (const ring of part.rings)
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i]!;
           const c = ring[(i + 1) % ring.length]!;
-          col.quad(a[0], a[1], c[0], c[1], part.minH, eave);
+          const pe = onEdge(a, c);
+          if (pe.length) meshPorchEdge(a, c, outward(a, c), pe, part.minH, eave, null as unknown as WallStyle, null, col);
+          else col.quad(a[0], a[1], c[0], c[1], part.minH, eave);
         }
       col.cap(part.rings, eave);
       if (skywalk) col.cap(part.rings, part.minH);
@@ -126,7 +148,9 @@ function meshPart(part: ChunkData['parts'][number], b: ChunkData['meta']['buildi
       for (let i = 0; i < ring.length; i++) {
         const a = ring[i]!;
         const c = ring[(i + 1) % ring.length]!;
-        geo.wall(a[0], a[1], c[0], c[1], part.minH, eave + parapet, style, KIND.wall);
+        const pe = onEdge(a, c);
+        if (pe.length) meshPorchEdge(a, c, outward(a, c), pe, part.minH, eave + parapet, style, geo, null);
+        else geo.wall(a[0], a[1], c[0], c[1], part.minH, eave + parapet, style, KIND.wall);
         if (parapet) geo.wall(a[0], a[1], c[0], c[1], eave, eave + parapet, style, KIND.parapet);
       }
     }

@@ -38,7 +38,7 @@ export class FollowCamera {
     // snap in fast, ease out slowly
     this.cur = allowed < this.cur ? allowed : this.cur + (allowed - this.cur) * (1 - Math.exp(-3 * dt));
     const p = this.camera.position.copy(this.target).addScaledVector(this.dir, this.cur);
-    const gy = surfaceAt(p.x, p.z) + 0.35;
+    const gy = surfaceAt(p.x, p.z, feet.y + 0.1) + 0.35;
     if (p.y < gy) p.y = gy;
     this.camera.lookAt(this.target);
   }

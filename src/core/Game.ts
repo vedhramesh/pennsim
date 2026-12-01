@@ -177,7 +177,7 @@ export class Game {
         this.scooters.load(this.traffic.bikes);
         // one waiting for you where you start: just off to your right, pointing the way you face
         const c = this.controller;
-        this.scooters.put({ x: c.position.x - Math.cos(c.facing) * 1.2, z: c.position.z + Math.sin(c.facing) * 1.2, h: c.facing, colour: Math.floor(Math.random() * 7) });
+        this.scooters.put({ x: c.position.x - Math.cos(c.facing) * 1.2, z: c.position.z + Math.sin(c.facing) * 1.2, h: c.facing, colour: Math.floor(Math.random() * 7), y: c.position.y + 0.05 });
         this.traffic.group.traverse((o) => o.userData.caster && castShadows(o));
         this.scooters.group.traverse((o) => o.userData.caster && castShadows(o));
       },
@@ -418,7 +418,7 @@ export class Game {
     const c = this.controller;
     const h = this.character.human;
     if (this.onScooter) {
-      this.scooters.put({ x: c.position.x, z: c.position.z, h: c.facing, colour: this.onScooter.colour });
+      this.scooters.put({ x: c.position.x, z: c.position.z, h: c.facing, colour: this.onScooter.colour, y: c.position.y + 0.05 });
       this.onScooter = null;
       this.rideScooter.root.visible = false;
       h.setRide(null);
@@ -441,7 +441,7 @@ export class Game {
     c.bikeV = 0;
     c.velocity.set(0, 0, 0);
     c.facing = b.h;
-    c.position.set(b.x, Math.max(c.position.y, surfaceAt(b.x, b.z)), b.z);
+    c.position.set(b.x, Math.max(c.position.y, surfaceAt(b.x, b.z, c.position.y + 0.05)), b.z);
     this.lastFacing = b.h;
     this.rideLean = 0;
     h.setRide(this.rideT);

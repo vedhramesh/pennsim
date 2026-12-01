@@ -15,11 +15,18 @@ export class Input {
   readonly state: InputState = { moveX: 0, moveY: 0, sprint: false, bike: false, jump: false, lookDX: 0, lookDY: 0, zoom: 0 };
   readonly isTouch: boolean;
   enabled = true;
+  /** photo mode: Space freezes time instead of jumping, Q / E fly down / up */
+  photo = false;
+  /** photo mode up / down (-1..1) */
+  rise = 0;
   sensitivity = 1;
   invertY = false;
   onMenu: (() => void) | null = null;
   onMap: (() => void) | null = null;
   onFilter: (() => void) | null = null;
+  onPhoto: (() => void) | null = null;
+  onShutter: (() => void) | null = null;
+  onHide: (() => void) | null = null;
 
   private keys = new Set<string>();
   private joyId: number | null = null;
@@ -48,11 +55,15 @@ export class Input {
 
   private onKey(e: KeyboardEvent, down: boolean) {
     if (!this.enabled && e.code !== 'Escape' && e.code !== 'KeyM') return;
+    if (e.code === 'Space' && this.photo) e.preventDefault();
     const k = e.code;
     if (down && !e.repeat) {
       if (k === 'Space') this.state.jump = true;
       if (k === 'KeyT') this.state.bike = true;
-      if (k === 'Escape' || k === 'KeyP') this.onMenu?.();
+      if (k === 'Escape') this.onMenu?.();
+      if (k === 'KeyP') this.onPhoto?.();
+      if (k === 'Enter' || k === 'KeyC') this.onShutter?.();
+      if (k === 'KeyH') this.onHide?.();
       if (k === 'KeyM') this.onMap?.();
       if (k === 'KeyF') this.onFilter?.();
     }
@@ -181,6 +192,7 @@ export class Input {
     this.state.moveX = this.enabled ? x : 0;
     this.state.moveY = this.enabled ? y : 0;
     this.state.sprint = this.enabled && sprint;
+    this.rise = this.enabled ? (k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0) : 0;
   }
 
   consumeLook(): [number, number] {

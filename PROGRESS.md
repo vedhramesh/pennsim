@@ -48,6 +48,7 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - [x] 24. Round 18: people on every walkway at 2 per 100 m² around you (DECISIONS 96)
 - [x] 25. Round 19: people keep coming on Locust as you ride (appear behind buildings or fade in 50 m+ off; crowd leans ahead) (DECISIONS 97)
 - [x] 26. Round 20: intro screen with the controls (waits for a click / tap), PS3 look removed, F / phone switch toggles the PS2 filter (DECISIONS 98)
+- [x] 27. Round 23: synthesized sound (footsteps by surface, scooter, positioned cars, crowd, city, wind, birds) and photo mode (DECISIONS 100-101)
 
 ## Notes
 - Screenshot harness: `npx vite build && npx vite preview --port 4173` then `python3 tools/shot.py "?query" out.png`. Params: debug=top, hour=H, pos=x,z,deg[,y], cam=yawDeg,pitchDeg,dist, hud=0, fps=1, crisp=1.

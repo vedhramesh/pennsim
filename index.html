@@ -26,6 +26,7 @@
             <div><b>Space</b><span>jump</span></div>
             <div><b>T</b><span>hop on / off a scooter (W go, S brake &amp; reverse)</span></div>
             <div><b>F</b><span>PS2 filter on / off</span></div>
+            <div><b>P</b><span>photo mode (fly the camera, Enter to snap)</span></div>
             <div><b>M</b><span>map (drag the arrow to teleport)</span></div>
             <div><b>Esc</b><span>menu</span></div>
           </div>
@@ -35,6 +36,7 @@
             <div><b>⤒</b><span>jump</span></div>
             <div><b>Ride</b><span>shows up next to a scooter</span></div>
             <div><b>PS2 switch</b><span>top left: filter on / off</span></div>
+            <div><b>📷</b><span>photo mode</span></div>
             <div><b>Map</b><span>tap it (drag the arrow to teleport)</span></div>
             <div><b>☰</b><span>menu</span></div>
           </div>
@@ -56,13 +58,14 @@
     <div id="hud" class="hidden">
       <canvas id="minimap" title="Map (M)"></canvas>
       <button id="btn-settings" class="hud-btn" aria-label="Settings">☰</button>
+      <button id="btn-photo" class="hud-btn" aria-label="Photo mode" title="Photo mode (P)">📷</button>
       <div id="place-label"></div>
       <div id="stats" class="hidden"></div>
       <div id="attribution">© OpenStreetMap contributors · City of Philadelphia data</div>
       <div id="placard" class="hidden"></div>
       <div id="prompt" class="hidden"></div>
       <div id="help" class="hidden">
-        <b>WASD</b> move · <b>Shift</b> run · <b>T</b> get on / off a scooter · <b>Space</b> jump · <b>F</b> PS2 filter · <b>Click</b> to look · <b>M</b> map · <b>Esc</b> menu
+        <b>WASD</b> move · <b>Shift</b> run · <b>T</b> get on / off a scooter · <b>Space</b> jump · <b>F</b> PS2 filter · <b>P</b> photo mode · <b>Click</b> to look · <b>M</b> map · <b>Esc</b> menu
       </div>
     </div>
 
@@ -72,6 +75,19 @@
       <button id="btn-bike" class="touch-btn hidden" aria-label="Get on or off a scooter">Ride</button>
       <label id="filter-switch"><input type="checkbox" id="filter-check" /><span class="knob"></span><span class="lbl">PS2</span></label>
     </div>
+
+    <div id="photo-ui" class="hidden">
+      <div id="photo-help">PHOTO MODE · <b>WASD</b> fly · <b>Q</b>/<b>E</b> down / up · <b>Shift</b> faster · <b>mouse</b> look · <b>wheel</b> zoom · <b>Space</b> freeze · <b>H</b> hide you · <b>F</b> filter · <b>Enter</b> take photo · <b>P</b> leave</div>
+      <div id="photo-bar">
+        <button id="ph-exit" aria-label="Leave photo mode">✕</button>
+        <button id="ph-freeze" class="ph-toggle">Freeze</button>
+        <button id="ph-hide" class="ph-toggle">Hide me</button>
+        <label class="ph-slider"><span>Time</span><input type="range" id="ph-time" min="0" max="24" step="0.05" /></label>
+        <label class="ph-slider"><span>Zoom</span><input type="range" id="ph-fov" min="15" max="90" step="1" /></label>
+        <button id="ph-shutter" aria-label="Take photo"></button>
+      </div>
+    </div>
+    <div id="photo-flash"></div>
 
     <div id="bigmap" class="screen hidden">
       <button id="btn-close-map" class="hud-btn" aria-label="Close map">✕</button>
@@ -90,6 +106,7 @@
           </select>
         </div>
         <label class="row"><span>Sun shadows</span><input type="checkbox" id="set-shadows" /></label>
+        <label class="row"><span>Sound</span><input type="range" id="set-volume" min="0" max="1" step="0.05" /></label>
         <div class="row"><span>Outfit</span><select id="set-outfit"></select></div>
         <div class="row"><span>Skin tone</span><select id="set-skin"></select></div>
         <div class="row">

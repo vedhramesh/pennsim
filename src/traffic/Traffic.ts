@@ -114,6 +114,10 @@ export class Traffic {
   private edges: Edge[] = [];
   private junctions: Junction[] = [];
   private cars: Car[] = [];
+  /** moving cars for the sound: id, where, how fast */
+  carsForSound(): { id: number; x: number; y: number; z: number; v: number }[] {
+    return this.cars.map((c) => ({ id: c.id, x: c.x, y: groundAt(c.x, c.z), z: c.z, v: c.v }));
+  }
   /** exit lanes claimed by a car crossing a junction: key → car id */
   private claims = new Map<string, number>();
   private nextId = 1;

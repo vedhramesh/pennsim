@@ -494,3 +494,21 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
 99. **Intro in Penn's colours**: the loading / intro screen is Penn Blue (#011F5B) with a white
     title shadowed in Penn Red (#990000), a red loading bar and a red "start" button; subtitle
     "a PS2-style sim of Penn".
+100. **Sound** (`src/audio/Sound.ts`), all synthesized with Web Audio: no sample files to license
+     or download. Your footsteps change with the ground (brick, the bridge deck, concrete,
+     asphalt, grass and mulch with a dry-leaf crunch), one per stride, with a thump when you land
+     a jump. The scooter has a motor whine that climbs with speed and works harder on the
+     throttle, tyre rumble (rougher on brick) and a kickstand clunk. The six nearest cars each get
+     a positioned voice (engine note that rises and shifts gear with speed, tyre hiss), heard
+     from the camera. A crowd murmur swells with the people within 18 m; the city hum is louder
+     near streets; wind gusts; birds in the daytime away from traffic. It starts on the intro
+     click (browsers only allow sound after one), goes quiet in the menu, map or another tab,
+     and has a volume slider in the settings.
+101. **Photo mode** (P, or 📷 next to the menu button): the HUD goes, and the camera flies free
+     (WASD along where you look, Q / E down / up, Shift faster, mouse or right thumb to look,
+     wheel or the slider to zoom 15-90°). Space (or Freeze) stops people, cars, leaves and
+     trees mid-motion; H (or Hide me) hides you; a Time slider sets the hour (put back when you
+     leave); F still toggles the PS2 filter. Enter, C or the shutter saves the frame as a PNG
+     (penn-simulator-date-time.png), with a flash and a shutter click, and without any of the
+     on-screen buttons in it. The camera stays within 150 m of where you're standing, since
+     that's where the world is loaded and alive. P or Esc leaves.

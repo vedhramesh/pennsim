@@ -172,6 +172,16 @@ export class TimeOfDay {
     }
   }
 
+  /** The hour it is in the game (golden hour counts as ~5:30 PM), for photo mode's slider. */
+  hourNow(): number {
+    if (this.mode === 'manual') return this.manualHour;
+    if (this.mode === 'golden') return 17.5;
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+    const h = Number(p.find((x) => x.type === 'hour')?.value ?? 12);
+    const m = Number(p.find((x) => x.type === 'minute')?.value ?? 0);
+    return h + m / 60;
+  }
+
   /** Label for the HUD/settings, e.g. "6:42 PM" */
   static formatHour(h: number): string {
     const hh = Math.floor(h) % 24;

@@ -1,4 +1,5 @@
-import { baseUnder, groundTypeAt, heightAt, liftRange, loadTerrain, surfaceAt, terrainMin } from '../world/terrain';
+import { baseUnder, groundAt, groundTypeAt, heightAt, liftRange, loadTerrain, onDeck, surfaceAt, terrainMin } from '../world/terrain';
+import { Sound, surfaceOf } from '../audio/Sound';
 import { setFacadeTable } from '../render/materials';
 import { setNoExtend } from '../world/walks';
 import { buildSigns } from '../world/signs';
@@ -54,6 +55,18 @@ export class Game {
     lean: 0.15,
   };
   private rideLean = 0;
+  readonly sound = new Sound();
+  private streetT = 0;
+  private streetDist = 100;
+  /** photo mode: a free camera, the world can be frozen, you can be hidden */
+  photo = false;
+  private photoFreeze = false;
+  private photoHide = false;
+  private photoYaw = 0;
+  private photoPitch = 0;
+  private readonly photoPos = new THREE.Vector3();
+  private photoTime: { mode: TimeOfDay['mode']; hour: number } | null = null;
+  private shotPending = false;
   private seeTo = new THREE.Vector3();
   private lastFacing = 0;
   private lookHold = 0;
@@ -219,9 +232,17 @@ export class Game {
     }
     progress(1, 'Done');
 
-    this.input.onMenu = () => (this.bigMapOpen ? this.toggleBigMap(false) : this.toggleMenu());
+    this.input.onMenu = () => (this.photo ? this.togglePhoto(false) : this.bigMapOpen ? this.toggleBigMap(false) : this.toggleMenu());
     this.input.onMap = () => this.toggleBigMap();
     this.input.onFilter = () => this.toggleFilter();
+    this.input.onPhoto = () => this.togglePhoto();
+    this.input.onShutter = () => {
+      if (this.photo) this.snap();
+    };
+    this.input.onHide = () => {
+      if (this.photo) this.setPhotoHide(!this.photoHide);
+    };
+    document.addEventListener('visibilitychange', () => this.sound.setActive(!document.hidden && !this.paused));
     this.timer.connect(document);
     this.loop();
   }
@@ -400,12 +421,134 @@ export class Game {
     else this.shadows.configure(touch ? 1024 : 2048, m === 'hd' ? 90 : 75, 1);
   }
 
+  // ---------------------------------------------------------------- photo mode
+  /** P (or the camera button): a free camera for screenshots. Esc / P again to leave. */
+  togglePhoto(force?: boolean): void {
+    const on = force ?? !this.photo;
+    if (on === this.photo || this.paused) return;
+    this.photo = on;
+    this.input.photo = on;
+    document.body.classList.toggle('photo', on);
+    document.getElementById('photo-ui')!.classList.toggle('hidden', !on);
+    if (on) {
+      this.photoPos.copy(this.camera.position);
+      const e = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ');
+      this.photoYaw = e.y;
+      this.photoPitch = e.x;
+      this.photoTime = { mode: this.time.mode, hour: this.time.manualHour };
+      const hour = document.getElementById('ph-time') as HTMLInputElement;
+      hour.value = String(this.time.hourNow());
+      (document.getElementById('ph-fov') as HTMLInputElement).value = String(this.camera.fov);
+    } else {
+      this.setPhotoFreeze(false);
+      this.setPhotoHide(false);
+      this.camera.fov = 62;
+      this.camera.updateProjectionMatrix();
+      if (this.photoTime) {
+        this.time.mode = this.photoTime.mode;
+        this.time.manualHour = this.photoTime.hour;
+      }
+      this.photoTime = null;
+    }
+  }
+
+  setPhotoFreeze(on: boolean): void {
+    this.photoFreeze = on;
+    document.getElementById('ph-freeze')?.classList.toggle('on', on);
+  }
+
+  setPhotoHide(on: boolean): void {
+    this.photoHide = on;
+    this.character.root.visible = !on;
+    this.character.shadowMesh.visible = !on;
+    document.getElementById('ph-hide')?.classList.toggle('on', on);
+  }
+
+  /** photo mode's time of day (back to what it was when you leave) */
+  setPhotoHour(h: number): void {
+    this.time.mode = 'manual';
+    this.time.manualHour = h;
+  }
+
+  setPhotoFov(f: number): void {
+    this.camera.fov = Math.max(15, Math.min(90, f));
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Take the picture: saved as a PNG straight from the next frame. */
+  snap(): void {
+    if (!this.photo) return;
+    this.shotPending = true;
+    this.sound.shutter();
+    const fl = document.getElementById('photo-flash')!;
+    fl.classList.remove('go');
+    void fl.offsetWidth;
+    fl.classList.add('go');
+  }
+
+  private savePhoto(): void {
+    const canvas = this.pipeline.renderer.domElement;
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const name = `penn-simulator-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.png`;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, 'image/png');
+  }
+
+  /** Fly the photo camera: W / S along where you look, A / D sideways, Q / E down / up, Shift faster. */
+  private photoStep(dt: number): void {
+    const s = this.input.state;
+    const [lx, ly] = this.input.consumeLook();
+    const k = this.camera.fov / 62; // slower turning zoomed in
+    this.photoYaw -= lx * 0.0042 * k;
+    this.photoPitch = Math.max(-1.5, Math.min(1.5, this.photoPitch - ly * 0.0035 * k));
+    if (s.zoom) {
+      this.setPhotoFov(this.camera.fov * Math.pow(1.1, s.zoom));
+      (document.getElementById('ph-fov') as HTMLInputElement).value = String(this.camera.fov);
+      s.zoom = 0;
+    }
+    if (s.jump) {
+      s.jump = false;
+      this.setPhotoFreeze(!this.photoFreeze);
+    }
+    s.bike = false;
+    const cp = Math.cos(this.photoPitch);
+    const fw = new THREE.Vector3(-Math.sin(this.photoYaw) * cp, Math.sin(this.photoPitch), -Math.cos(this.photoYaw) * cp);
+    const rt = new THREE.Vector3(Math.cos(this.photoYaw), 0, -Math.sin(this.photoYaw));
+    const v = s.sprint ? 22 : 6;
+    this.photoPos.addScaledVector(fw, s.moveY * v * dt).addScaledVector(rt, s.moveX * v * dt);
+    this.photoPos.y += this.input.rise * v * dt;
+    // stay within 150 m of where you're standing (that's where the world is loaded and alive)
+    const c = this.controller.position;
+    const dx = this.photoPos.x - c.x;
+    const dz = this.photoPos.z - c.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 150) {
+      this.photoPos.x = c.x + (dx / d) * 150;
+      this.photoPos.z = c.z + (dz / d) * 150;
+    }
+    const gy = surfaceAt(this.photoPos.x, this.photoPos.z, this.photoPos.y) + 0.25;
+    this.photoPos.y = Math.max(gy, Math.min(c.y + 220, this.photoPos.y));
+    this.camera.position.copy(this.photoPos);
+    this.camera.rotation.set(this.photoPitch, this.photoYaw, 0, 'YXZ');
+  }
+
   toggleMenu(force?: boolean): void {
     const el = document.getElementById('settings')!;
     const open = force ?? el.classList.contains('hidden');
     el.classList.toggle('hidden', !open);
     this.paused = open;
     this.input.enabled = !open;
+    this.sound.setActive(!open && !document.hidden);
     if (open && document.pointerLockElement) document.exitPointerLock();
   }
 
@@ -421,6 +564,7 @@ export class Game {
     }
     this.paused = this.bigMapOpen || !document.getElementById('settings')!.classList.contains('hidden');
     this.input.enabled = !this.paused;
+    this.sound.setActive(!this.paused && !document.hidden);
   }
 
   /** Jump somewhere (from the big map). Stops you, keeps your heading, loads what's around. */
@@ -431,6 +575,7 @@ export class Game {
     if (this.onScooter) {
       this.scooters.put({ x: c.position.x, z: c.position.z, h: c.facing, colour: this.onScooter.colour, y: c.position.y + 0.05 });
       this.onScooter = null;
+      this.sound.clunk();
       this.rideScooter.root.visible = false;
       h.setRide(null);
       c.riding = false;
@@ -446,6 +591,7 @@ export class Game {
     if (i < 0) return;
     const b = this.scooters.take(i);
     this.onScooter = b;
+    this.sound.clunk();
     this.rideScooter.setColour(b.colour);
     this.rideScooter.root.visible = true;
     c.riding = true;
@@ -504,7 +650,12 @@ export class Game {
       return;
     }
 
-    if (!this.paused) {
+    const frozen = this.photo && this.photoFreeze;
+    if (frozen) U.uTime.value -= dt; // (leaves, flags and water hold still too)
+    if (!this.paused && this.photo) {
+      this.input.poll();
+      this.photoStep(dt);
+    } else if (!this.paused) {
       this.input.poll();
       const [lx, ly] = this.input.consumeLook();
       this.follow.look(lx, ly);
@@ -551,8 +702,8 @@ export class Game {
     } else this.character.root.rotation.set(0, c.facing, 0);
     this.lastFacing = c.facing;
     const groundY = c.onGround ? c.position.y : this.collision.groundBelow(c.position.x, c.position.y + 0.2, c.position.z);
-    this.character.animate(dt, c.speed, c.onGround, c.velocity.y, groundY);
-    this.follow.update(dt, c.position);
+    this.character.animate(frozen ? 0 : dt, this.photo ? 0 : c.speed, c.onGround, c.velocity.y, groundY);
+    if (!this.photo) this.follow.update(dt, c.position);
     const far = U.uFogFar.value + 60;
     if (Math.abs(this.camera.far - far) > 5) {
       this.camera.far = far;
@@ -560,7 +711,7 @@ export class Game {
     }
     this.chunks.update(c.position.x, c.position.z);
     this.grass.update(c.position.x, c.position.z, this.chunks.stats.loaded);
-    if (!this.paused) {
+    if (!this.paused && !frozen) {
       // what the camera can see (in its view, within ~170 m); things only appear and vanish outside it
       this.camera.updateMatrixWorld();
       this.viewM.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
@@ -594,7 +745,45 @@ export class Game {
     this.pipeline.renderer.info.reset();
     this.shadows.update(this.pipeline.renderer, this.scene, c.position.x, c.position.y, c.position.z, this.time.elev > -1);
     this.pipeline.render(this.scene, this.camera);
+    if (this.shotPending) {
+      this.shotPending = false;
+      this.savePhoto();
+    }
+    this.updateSound(dt);
   };
+
+  private updateSound(dt: number): void {
+    if (!this.sound.running) return;
+    const c = this.controller;
+    // how far the nearest street is, looked up twice a second
+    if ((this.streetT -= dt) <= 0) {
+      this.streetT = 0.5;
+      let best = 100;
+      for (const r of [4, 10, 20, 35, 55, 80])
+        for (let a = 0; a < 8 && best > r; a++) {
+          const ang = (a / 8) * Math.PI * 2;
+          if (groundTypeAt(c.position.x + Math.cos(ang) * r, c.position.z + Math.sin(ang) * r) === GROUND.road) best = r;
+        }
+      this.streetDist = best;
+    }
+    const up = onDeck(c.position.x, c.position.z) && c.position.y > groundAt(c.position.x, c.position.z) + 1;
+    const frozen = this.photo && this.photoFreeze;
+    this.sound.update({
+      dt,
+      listener: this.camera,
+      speed: this.photo ? 0 : c.speed,
+      onGround: c.onGround,
+      vy: c.velocity.y,
+      riding: !!this.onScooter && !this.photo,
+      scooterV: c.bikeV,
+      throttle: this.onScooter ? this.input.state.moveY : 0,
+      surface: surfaceOf(groundTypeAt(c.position.x, c.position.z), up),
+      cars: frozen ? [] : this.traffic.carsForSound(),
+      crowd: frozen ? 0 : this.people.countNear(this.camera.position.x, this.camera.position.z, 18),
+      streetDist: this.streetDist,
+      day: Math.max(0, Math.min(1, (this.time.elev + 4) / 10)),
+    });
+  }
 
   private updateLabels(dt: number): void {
     this.labelTimer -= dt;

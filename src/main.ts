@@ -80,6 +80,8 @@ async function boot(): Promise<void> {
       window.addEventListener('keydown', start);
     });
     game.input.enabled = true;
+    // sound can only start from a click / tap / key: this one
+    game.sound.start(game.settings.volume ?? 0.7);
   }
   $('loading').classList.add('hidden');
   if (params.get('hud') !== '0') $('hud').classList.remove('hidden');
@@ -107,6 +109,13 @@ function wireSettings(game: Game): void {
   const sens = $<HTMLInputElement>('set-sens');
   const invert = $<HTMLInputElement>('set-invert');
   const fps = $<HTMLInputElement>('set-fps');
+  const vol = $<HTMLInputElement>('set-volume');
+  vol.value = String(s.volume ?? 0.7);
+  vol.oninput = () => {
+    s.volume = Number(vol.value);
+    game.sound.setVolume(s.volume);
+    saveSettings(s);
+  };
   look.value = game.pipeline.mode;
   shadows.checked = game.shadows.enabled;
   outfit.value = s.outfit;
@@ -160,6 +169,17 @@ function wireSettings(game: Game): void {
     saveSettings(s);
   };
   $('btn-settings').onclick = () => game.toggleMenu(true);
+  // photo mode
+  $('btn-photo').onclick = () => game.togglePhoto(true);
+  $('ph-exit').onclick = () => game.togglePhoto(false);
+  $('ph-shutter').onclick = () => game.snap();
+  const phFreeze = $('ph-freeze');
+  phFreeze.onclick = () => game.setPhotoFreeze(!phFreeze.classList.contains('on'));
+  const phHide = $('ph-hide');
+  phHide.onclick = () => game.setPhotoHide(!phHide.classList.contains('on'));
+  $<HTMLInputElement>('ph-time').oninput = (e) => game.setPhotoHour(Number((e.target as HTMLInputElement).value));
+  $<HTMLInputElement>('ph-fov').oninput = (e) => game.setPhotoFov(Number((e.target as HTMLInputElement).value));
+  for (const id of ['ph-exit', 'ph-shutter', 'ph-freeze', 'ph-hide', 'btn-photo']) $(id).addEventListener('pointerdown', (e) => e.stopPropagation());
   $('btn-close-settings').onclick = () => game.toggleMenu(false);
   $('minimap').onclick = () => game.toggleBigMap(true);
   $('btn-close-map').onclick = () => game.toggleBigMap(false);

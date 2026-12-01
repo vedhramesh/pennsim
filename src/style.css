@@ -470,3 +470,126 @@ body {
   display: inline-block;
   padding: 6px 16px;
 }
+
+/* photo mode */
+#btn-photo {
+  left: calc(64px + env(safe-area-inset-left));
+  font-size: 20px;
+}
+body.photo #hud,
+body.photo #touch .touch-btn,
+body.photo #filter-switch {
+  display: none !important;
+}
+#photo-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+#photo-help {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 5px 10px;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #000;
+}
+#photo-help b {
+  color: var(--accent);
+}
+#photo-bar {
+  position: absolute;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  right: calc(16px + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 8px 10px;
+  border-radius: 40px;
+}
+#photo-bar button {
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid rgba(255, 240, 220, 0.6);
+  border-radius: 20px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+#photo-bar button.on {
+  background: var(--accent);
+  color: #000;
+}
+#photo-bar #ph-exit {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+#photo-bar #ph-shutter {
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.35);
+}
+#photo-bar #ph-shutter:active {
+  background: #fff;
+}
+.ph-slider {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  gap: 2px;
+}
+.ph-slider input {
+  width: 110px;
+}
+#photo-flash {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+#photo-flash.go {
+  animation: flash 0.35s ease-out;
+}
+@keyframes flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 700px) {
+  #photo-help {
+    display: none;
+  }
+  #photo-bar {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 18px;
+    width: max-content;
+    max-width: 94vw;
+  }
+  .ph-slider input {
+    width: 90px;
+  }
+}
+/* the joystick stays usable in photo mode (it flies the camera) */

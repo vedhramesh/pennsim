@@ -14,12 +14,14 @@ export interface Settings {
   sensitivity: number;
   invertY: boolean;
   showFps: boolean;
+  /** sound volume 0..1 */
+  volume: number;
   /** settings format: 2 = PS2 / Regular only (the PS3 look is gone, everyone starts on PS2) */
   v?: number;
 }
 
 const KEY = 'pennsim.settings.v1';
-const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false, v: 2 };
+const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false, volume: 0.7, v: 2 };
 
 export function loadSettings(): Settings {
   try {

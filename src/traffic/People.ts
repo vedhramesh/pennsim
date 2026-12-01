@@ -104,6 +104,12 @@ const YOU_R = 0.3;
 export class People {
   readonly group = new THREE.Group();
   private walkers: Walker[] = [];
+  /** how many people are within r of (x, z) (the crowd you hear) */
+  countNear(x: number, z: number, r: number): number {
+    let n = 0;
+    for (const w of this.walkers) if (Math.abs(w.x - x) < r && Math.abs(w.z - z) < r && Math.hypot(w.x - x, w.z - z) < r) n++;
+    return n;
+  }
   private lines: { pts: [number, number][]; half: number; locust: boolean }[] = [];
   private grid = new Map<string, [number, number][]>();
   /** every walkway segment (line, segment, middle, area m²), bucketed in SEG_CELL m squares */

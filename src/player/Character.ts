@@ -10,7 +10,7 @@ export class Character {
   readonly human: Human;
   private shadow: THREE.Mesh;
 
-  constructor(outfit: OutfitId = 'overcoat', skin = 2) {
+  constructor(outfit: OutfitId = 'quarterzip', skin = 2) {
     this.human = new Human(outfit, skin);
     this.root.add(this.human.root);
     castShadows(this.human.root);

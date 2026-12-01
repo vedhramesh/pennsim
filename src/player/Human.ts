@@ -16,13 +16,15 @@ import { makeLitMaterial } from '../render/materials';
 import animData from './anims.json';
 import { BI, BIND, BIND_TIP, BONE_NAMES, LANDMARK as J, PARENT, mirrorX, type BoneName, type V3 } from './skeleton';
 
+/** 'overcoat' is for the people walking about (their coats come in their own colours); the player picks from OUTFITS. */
 export type OutfitId = 'quarterzip' | 'hoodie' | 'puffer' | 'overcoat';
 export const OUTFITS: { id: OutfitId; name: string }[] = [
   { id: 'quarterzip', name: 'Quarter-zip + jeans' },
   { id: 'hoodie', name: 'Hoodie + joggers' },
   { id: 'puffer', name: 'Puffer + chinos' },
-  { id: 'overcoat', name: 'Black overcoat + cream chinos' },
 ];
+/** An outfit the player can wear (anything else, e.g. an old saved choice, falls back to the first). */
+export const playerOutfit = (id: string | null | undefined): OutfitId => (OUTFITS.some((o) => o.id === id) ? (id as OutfitId) : OUTFITS[0]!.id);
 export const SKINS: { name: string; rgb: number[] }[] = [
   { name: 'Light', rgb: [0.93, 0.76, 0.64] },
   { name: 'Light-medium', rgb: [0.85, 0.64, 0.5] },
@@ -334,17 +336,8 @@ function lookFor(id: OutfitId, skin: number[]): Look {
       };
     case 'overcoat':
     default:
-      // Vedh's: knee-length double-breasted black wool overcoat, cream shirt, cream chinos,
-      // black leather Chelsea boots, black backpack
-      return {
-        skin,
-        hair,
-        top: { kind: 'overcoat', color: [0.085, 0.085, 0.09], m: M.wool, hemY: 0.53, ease: 0.024, collar: 'coat' },
-        shirt: [0.9, 0.86, 0.76],
-        pants: { m: M.chino, color: [0.86, 0.81, 0.7], fit: 'straight' },
-        shoes: { kind: 'chelsea', color: [0.06, 0.055, 0.055], sole: [0.05, 0.045, 0.04] },
-        pack: [0.06, 0.06, 0.065],
-      };
+      // (people on the street build their own coats; a player asking for this gets the first outfit)
+      return lookFor('quarterzip', skin);
   }
 }
 

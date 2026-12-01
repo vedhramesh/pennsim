@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GROUND } from '../../shared/format';
 import { SHADOW, U } from '../render/materials';
-import { groundTypeAt, onDeck, surfaceAt } from './terrain';
+import { groundAt, groundTypeAt, onDeck, surfaceAt } from './terrain';
 
 const CELL = 4;
 const RADIUS = 16;
@@ -136,7 +136,7 @@ export class GrassField {
           if (groundTypeAt(px, pz) !== GROUND.grass) continue;
           // no lawn on top of the bridge deck or its ramps (the mask under them says grass)
           if (onDeck(px, pz)) continue;
-          p.set(px, surfaceAt(px, pz) + 0.005, pz);
+          p.set(px, surfaceAt(px, pz, groundAt(px, pz)) + 0.005, pz);
           q.setFromAxisAngle(up, rot);
           s.set(sc, sc, sc);
           this.mesh.setMatrixAt(n++, m.compose(p, q, s));

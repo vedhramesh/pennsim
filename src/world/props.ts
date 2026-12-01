@@ -7,7 +7,7 @@ import { PROP } from '../../shared/format';
 import { makeLitMaterial, makeLitterMaterial, makePoolMaterial, makeTreeMaterial } from '../render/materials';
 import type { ChunkData } from './chunkData';
 import type { ColBuilder } from './GeoBuilder';
-import { surfaceAt } from './terrain';
+import { groundAt, surfaceAt } from './terrain';
 
 interface PartSpec {
   verts: number[];
@@ -435,7 +435,8 @@ export function buildProps(chunk: ChunkData, col: ColBuilder): THREE.Object3D[] 
     const k = kind[i]!;
     const x = xz[i * 2]!;
     const z = xz[i * 2 + 1]!;
-    const y = surfaceAt(x, z);
+    // street furniture stands on the ground: under the Locust bridge, not on top of it
+    const y = surfaceAt(x, z, groundAt(x, z));
     const s = scale[i]! / 40;
     const a = (rot[i]! / 255) * Math.PI * 2;
     p.set(x, y, z);

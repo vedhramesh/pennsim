@@ -451,3 +451,30 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
     through the piers or jump through the ceiling). Surfaces under the roof are lit by the sky
     only, dimmer. The rest of the wall above is untouched. Buildings that have a porch but no
     free photo of it are listed in `needPhotos` in the same file, not built.
+93. **Nothing on the street stands on the bridge any more.** Round 16 moved the cars' drawing down
+    under the Locust bridge, but their collision stayed up top: parked cars' boxes were placed on
+    the highest surface (the deck), and moving cars shoved you out of their footprint whatever
+    height you were at, so on the bridge you walked into invisible cars and got stuck. Parked
+    cars' collision now sits on the street, moving cars only push you when you're on their
+    level, and the "what's under my feet" check the player uses when stepping down looks from
+    your height (it could otherwise snap you up onto the deck from the street). Street furniture,
+    rack scooters, mulch beds and grass that stand on the ground do the same: on the street
+    under the bridge, never floating on the deck (except on the ramps, where the deck is the
+    ground). Tested: walking the whole span over 38th with three parked cars under it, and a car
+    parked right under you on the deck vs on the street.
+94. **Snappier scooter**: 0-10 m/s in about 1.3 s (was about 4), braking 13 m/s², and S keeps
+    going into reverse at the same pull up to the full 12 m/s backwards (it used to crawl back at
+    1.2 m/s). Steering is twice as sharp: a turning circle of ~1.3 m at 3 m/s, ~2.6 m at 6, 10 m
+    at full speed (was 2.5 / 5.2 / 21 m), and you can turn on the spot. Reversing steers like a
+    car backing up, with the camera still behind you.
+95. **No black overcoat for the player**: it's gone from the outfit menu. The quarter-zip is the
+    default now, and a saved overcoat (or `?outfit=overcoat`) falls back to it. People walking
+    around still wear coats in their own colours.
+96. **People everywhere, 2 per 100 m² of walkway.** The fixed counts (22 wandering + a 24-person
+    Locust crowd) are gone. Around you, out to 95 m (60 m on phones), the walkways (paths,
+    walks, sidewalks, crossings) hold 2 people per 100 m², placed by area so a wide walk gets
+    proportionally more than a narrow sidewalk: about 100-125 people anywhere on campus (113 at
+    the spawn, 104 on west Locust, 123 by Meyerson). Capped at 220 (70 on phones). The whole
+    campus at that density would be ~6,700 people, which no laptop renders, so it's a bubble
+    that moves with you, filled and emptied out of sight. People wander freely now (the Locust
+    crowd used to stick to Locust); on Locust about half are on their phones.

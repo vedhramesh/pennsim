@@ -12,7 +12,7 @@ npm run dev          # http://localhost:5173/pennsim/
 
 The preprocessed campus (`public/data`) is committed, so this works without fetching anything.
 
-Controls: **WASD** move, **Shift** run, **T** get on / off an e-scooter when you're next to one (W throttle, S brakes, A/D steer, up to 12 m/s), **Space** jump, click to mouse-look (or drag), wheel zooms,
+Controls: **WASD** move, **Shift** run, **T** get on / off an e-scooter when you're next to one (W throttle, S brakes then reverses, A/D steer, up to 12 m/s either way), **Space** jump, click to mouse-look (or drag), wheel zooms,
 **M** map, **Esc** settings. On phones: left thumb joystick (push all the way to run), drag on the
 right side to look, ⤒ to jump, and a Ride / Off button shows up next to a scooter.
 

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GROUND } from '../../shared/format';
 import type { LitBuilder } from './LitBuilder';
-import { groundTypeAt, surfaceAt } from './terrain';
+import { groundAt, groundTypeAt, surfaceAt } from './terrain';
 
 const hash = (x: number, y: number, s: number) => {
   const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
@@ -51,7 +51,7 @@ export function buildBeds(i0: number, j0: number, size: number, lit: LitBuilder)
       const x = cx + (hash(cx + rep, cz, 2) - 0.5) * 0.85;
       const z = cz + (hash(cx, cz + rep, 3) - 0.5) * 0.85;
       if (groundTypeAt(x, z) !== GROUND.mulch) continue;
-      const y = surfaceAt(x, z) - 0.01;
+      const y = surfaceAt(x, z, groundAt(x, z)) - 0.01;
       const rot = hash(cx, cz, 4) * Math.PI * 2;
       if (r < 0.62) {
         // fern clump

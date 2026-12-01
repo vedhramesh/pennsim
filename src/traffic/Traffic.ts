@@ -761,9 +761,11 @@ export class Traffic {
       c.z += (o.z - c.z) * k;
     }
     this.bury();
-    // you can't stand inside a car
+    // you can't stand inside a car (one on the street you're on: not when you're up on the bridge over it)
     for (const c of this.cars) {
       const sp = CAR_SPECS[c.model]!;
+      const gy = groundAt(c.x, c.z);
+      if (player.y > gy + sp.H || player.y < gy - 1.0) continue;
       const rx = player.x - c.x;
       const rz = player.z - c.z;
       const sn = Math.sin(c.yaw);

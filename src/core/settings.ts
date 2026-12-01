@@ -1,6 +1,6 @@
 import type { TimeMode } from '../world/TimeOfDay';
 import type { RenderMode } from '../render/Ps2Pipeline';
-import type { OutfitId } from '../player/Human';
+import { OUTFITS, type OutfitId } from '../player/Human';
 
 export interface Settings {
   /** old toggle, read once to migrate to `look` */
@@ -17,7 +17,7 @@ export interface Settings {
 }
 
 const KEY = 'pennsim.settings.v1';
-const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'overcoat', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false };
+const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false };
 
 export function loadSettings(): Settings {
   try {
@@ -26,6 +26,8 @@ export function loadSettings(): Settings {
       const saved = JSON.parse(raw) as Partial<Settings>;
       const s = { ...DEFAULTS, ...saved };
       if (!saved.look && saved.crisp) s.look = 'hd';
+      // the black overcoat isn't a player outfit any more
+      if (!OUTFITS.some((o) => o.id === s.outfit)) s.outfit = OUTFITS[0]!.id;
       return s;
     }
   } catch {

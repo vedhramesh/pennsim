@@ -1,8 +1,9 @@
 // People walking around: ten kinds of passer-by (heights from 1.58 to 1.92 m, different builds,
 // skin tones, hair and clothes), each with the same motion-captured walk as you. They wander the
 // walking network (OSM paths, walks, sidewalks, crossings) at their own pace, and wait at signal
-// crossings until the cars on that street have a red. Locust Walk gets a crowd of its own, about
-// half of them looking at their phones. Everyone keeps their own line across the path, drifts
+// crossings until the cars on that street have a red. Wherever you are, the walkways around you
+// (out to ~95 m, ~60 m on phones) hold 2 people per 100 m² of walkway; on Locust about half of
+// them are looking at their phones. Everyone keeps their own line across the path, drifts
 // out to pass slower people, and steps round you if they see you coming; you can't walk through
 // anyone: bump into someone and they stagger a step aside and carry on.
 import * as THREE from 'three';
@@ -91,6 +92,9 @@ interface Walker {
 }
 
 const GRID = 6;
+const SEG_CELL = 16;
+/** people per m² of walkway */
+const DENSITY = 0.02;
 /** how close two people's centres can get (shoulder to shoulder) */
 const BODY_R = 0.28;
 const YOU_R = 0.3;
@@ -99,10 +103,15 @@ export class People {
   readonly group = new THREE.Group();
   private walkers: Walker[] = [];
   private lines: { pts: [number, number][]; half: number; locust: boolean }[] = [];
-  private locustLines: number[] = [];
   private grid = new Map<string, [number, number][]>();
-  private readonly target: number;
-  private readonly crowd: number;
+  /** every walkway segment (line, segment, middle, area m²), bucketed in SEG_CELL m squares */
+  private segs: { li: number; si: number; x: number; z: number; area: number }[] = [];
+  private segGrid = new Map<string, number[]>();
+  /** segments within reach of where you were last measured, with running area (for weighted picks) */
+  private near: { idx: number[]; cum: number[]; area: number; x: number; z: number } = { idx: [], cum: [], area: 0, x: 1e9, z: 1e9 };
+  private target = 0;
+  private readonly radius: number;
+  private readonly cap: number;
   private filled = false;
   private fillT = 0;
   private last = new THREE.Vector3(1e9, 0, 1e9);
@@ -111,14 +120,25 @@ export class People {
   readonly spots: { x: number; z: number; y: number }[] = [];
 
   constructor(mobile: boolean) {
-    this.target = mobile ? 10 : 22;
-    this.crowd = mobile ? 9 : 24;
+    this.radius = mobile ? 60 : 95;
+    this.cap = mobile ? 70 : 220;
   }
 
   setNetwork(lines: { pts: [number, number][]; half: number; locust?: boolean }[]): void {
     this.lines = lines.filter((l) => l.pts.length > 1).map((l) => ({ pts: l.pts, half: l.half, locust: !!l.locust }));
     this.lines.forEach((l, li) => {
-      if (l.locust) this.locustLines.push(li);
+      for (let si = 0; si + 1 < l.pts.length; si++) {
+        const a = l.pts[si]!;
+        const b = l.pts[si + 1]!;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 0.05) continue;
+        const x = (a[0] + b[0]) / 2;
+        const z = (a[1] + b[1]) / 2;
+        const k = `${Math.floor(x / SEG_CELL)},${Math.floor(z / SEG_CELL)}`;
+        if (!this.segGrid.has(k)) this.segGrid.set(k, []);
+        this.segGrid.get(k)!.push(this.segs.length);
+        this.segs.push({ li, si, x, z, area: len * 2 * l.half });
+      }
       l.pts.forEach((p, pi) => {
         const k = `${Math.floor(p[0] / GRID)},${Math.floor(p[1] / GRID)}`;
         if (!this.grid.has(k)) this.grid.set(k, []);
@@ -146,27 +166,61 @@ export class People {
     return [a[0] + dx * w.t - uz * w.lat, a[1] + dz * w.t + ux * w.lat, ux, uz];
   }
 
-  private spawn(px: number, pz: number, locust: boolean, visible: (x: number, z: number) => boolean): void {
-    const pool = locust ? this.locustLines : null;
-    if (!this.lines.length || (pool && !pool.length)) return;
+  /** The walkway around (px, pz): which segments, and how many people that much walkway holds. */
+  private measure(px: number, pz: number): void {
+    const R = this.radius;
+    const idx: number[] = [];
+    const cum: number[] = [];
+    let area = 0;
+    const c0 = Math.floor((px - R) / SEG_CELL);
+    const c1 = Math.floor((px + R) / SEG_CELL);
+    const r0 = Math.floor((pz - R) / SEG_CELL);
+    const r1 = Math.floor((pz + R) / SEG_CELL);
+    for (let i = c0; i <= c1; i++)
+      for (let j = r0; j <= r1; j++)
+        for (const k of this.segGrid.get(`${i},${j}`) ?? []) {
+          const sg = this.segs[k]!;
+          if (Math.hypot(sg.x - px, sg.z - pz) > R) continue;
+          area += sg.area;
+          idx.push(k);
+          cum.push(area);
+        }
+    this.near = { idx, cum, area, x: px, z: pz };
+    this.target = Math.min(this.cap, Math.round(area * DENSITY));
+  }
+
+  private spawn(px: number, pz: number, visible: (x: number, z: number) => boolean): void {
+    const nr = this.near;
+    if (!nr.idx.length) return;
     for (let tries = 0; tries < 12; tries++) {
-      const li = pool ? pool[Math.floor(Math.random() * pool.length)]! : Math.floor(Math.random() * this.lines.length);
+      // a walkway segment picked by its area, so every square metre is as likely as any other
+      const r = Math.random() * nr.area;
+      let lo = 0;
+      let hi = nr.cum.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (nr.cum[mid]! < r) lo = mid + 1;
+        else hi = mid;
+      }
+      const sg = this.segs[nr.idx[lo]!]!;
+      const li = sg.li;
       const l = this.lines[li]!;
-      const seg = Math.floor(Math.random() * (l.pts.length - 1));
+      const locust = l.locust;
+      const seg = sg.si;
       const t = Math.random();
       const a = l.pts[seg]!;
       const b = l.pts[seg + 1]!;
       const p: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
       const d = Math.hypot(p[0] - px, p[1] - pz);
       // first fill: anywhere but on top of you; after that, out of the way where they won't pop in
-      if (d > (locust ? 100 : 140) || d < (this.filled ? 30 : 6)) continue;
+      if (d > this.radius || d < (this.filled ? 30 : 4)) continue;
       // never appear where you can see: only behind you, off to the side, or out past the haze
       if (this.filled && visible(p[0], p[1])) continue;
       const room = this.room(li);
       const dir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
-      // most people keep right; on Locust they're spread right across
-      const lat = locust ? (Math.random() * 2 - 1) * room : (Math.random() < 0.8 ? 1 : -1) * room;
-      if (this.walkers.some((o) => Math.hypot(o.x - p[0], o.z - p[1]) < 1.2)) continue;
+      // spread across the width (most keep right on narrow paths)
+      const lat = room > 0.95 ? (Math.random() * 2 - 1) * room : (Math.random() < 0.8 ? 1 : -1) * room;
+      if (this.walkers.some((o) => Math.hypot(o.x - p[0], o.z - p[1]) < 0.9)) continue;
       const kind = Math.floor(Math.random() * KINDS.length);
       const k = KINDS[kind]!;
       const h = new Human(k.outfit, k.skin, { look: lookOf(k), key: `npc${kind}` });
@@ -203,12 +257,6 @@ export class People {
           if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.2) near.push(c);
         }
     const end = w.dir === 1 ? atIdx >= l.pts.length - 1 : atIdx <= 0;
-    // the Locust crowd mostly stays on Locust
-    if (w.locust) {
-      const on = near.filter((c) => this.lines[c[0]]!.locust);
-      if (on.length && (end || Math.random() < 0.9)) near = on;
-      else if (!end) near = [];
-    }
     if (near.length && (end || Math.random() < (w.locust ? 0.2 : 0.35))) {
       const [li, pi] = near[Math.floor(Math.random() * near.length)]!;
       const nl = this.lines[li]!;
@@ -249,24 +297,18 @@ export class People {
     for (let i = this.walkers.length - 1; i >= 0; i--) {
       const w = this.walkers[i]!;
       const d = Math.hypot(w.x - player.x, w.z - player.z);
-      if ((d > (w.locust ? 110 : 170) && (!this.filled || !visible(w.x, w.z))) || d > 240) {
+      if ((d > this.radius + 20 && (!this.filled || !visible(w.x, w.z))) || d > this.radius + 90) {
         this.group.remove(w.h.root);
         w.h.setPhone(false);
         this.walkers.splice(i, 1);
       }
     }
-    let nLocust = 0;
-    for (const w of this.walkers) if (w.locust) nLocust++;
+    // how many the walkways round here hold (re-measured every 10 m you move)
+    if (Math.hypot(player.x - this.near.x, player.z - this.near.z) > 10) this.measure(player.x, player.z);
     // fill up a few a frame (all at once would stall the frame building bodies)
-    for (let k = 0; k < (this.filled ? 2 : 6); k++) {
-      if (nLocust < this.crowd) {
-        this.spawn(player.x, player.z, true, visible);
-        nLocust++;
-      }
-      if (this.walkers.length - nLocust < this.target) this.spawn(player.x, player.z, false, visible);
-    }
-    if (!this.filled && nLocust >= this.crowd && this.walkers.length - nLocust >= this.target) this.filled = true;
-    // (or a few seconds in, if you're nowhere near Locust)
+    for (let k = 0; k < (this.filled ? 3 : 10) && this.walkers.length < this.target; k++) this.spawn(player.x, player.z, visible);
+    if (!this.filled && this.walkers.length >= this.target * 0.95) this.filled = true;
+    // (or a few seconds in, if there's not enough walkway to fill)
     if (this.lines.length && !this.filled && (this.fillT += dt) > 4) this.filled = true;
     this.spots.length = 0;
     for (const w of this.walkers) {

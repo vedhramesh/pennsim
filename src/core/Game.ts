@@ -22,7 +22,7 @@ import { Traffic } from '../traffic/Traffic';
 import { ParkedScooters, RideScooter, type ParkedScooter } from '../player/Scooter';
 import type { RideTargets } from '../player/Human';
 import { Leaves } from '../world/leaves';
-import type { OutfitId } from '../player/Human';
+import { playerOutfit, type OutfitId } from '../player/Human';
 import { Minimap } from '../ui/Minimap';
 import { ChunkManager } from '../world/ChunkManager';
 import { ColBuilder } from '../world/GeoBuilder';
@@ -84,7 +84,7 @@ export class Game {
     const look = (params.get('look') as RenderMode | null) ?? (params.get('crisp') === '1' ? 'hd' : settings.look);
     this.pipeline.mode = this.debugTop ? 'hd' : look;
     this.shadows.enabled = params.has('shadows') ? params.get('shadows') !== '0' : settings.shadows;
-    this.character = new Character((params.get('outfit') as OutfitId | null) ?? settings.outfit, params.has('skin') ? Number(params.get('skin')) : settings.skin);
+    this.character = new Character(playerOutfit(params.get('outfit') ?? settings.outfit), params.has('skin') ? Number(params.get('skin')) : settings.skin);
     this.configureShadows();
     this.collision.setBoundary(manifest.playable);
     this.chunks = new ChunkManager(manifest, this.collision);
@@ -529,7 +529,7 @@ export class Game {
       // lean into turns (tan(lean) = v * turn rate / g)
       let yr = c.facing - this.lastFacing;
       yr = Math.atan2(Math.sin(yr), Math.cos(yr)) / Math.max(dt, 1e-3);
-      const want = Math.max(-0.4, Math.min(0.4, -Math.atan((c.bikeV * yr) / 9.81)));
+      const want = Math.max(-0.45, Math.min(0.45, -Math.atan((c.bikeV * yr) / 9.81)));
       this.rideLean += (want - this.rideLean) * Math.min(1, dt * 6);
       this.character.root.rotation.set(0, c.facing, this.rideLean);
       this.rideScooter.update(dt, c.bikeV, c.steer);

@@ -56,26 +56,29 @@ export class Controller {
   }
 
   /**
-   * Riding: W is the throttle (strong at first, easing off toward 12 m/s), S brakes (then rolls
-   * back slowly), A/D steer: tighter at walking pace, gentler at speed. Coasting slows a little.
+   * Riding: W is the throttle, S the brake and then reverse, both pulling hard right up to 12 m/s
+   * either way. A/D steer, sharp: about a 1.3 m turning circle at walking pace, 10 m at full speed,
+   * and you can turn on the spot. Off the throttle you roll on and slowly slow down.
    */
   private bikeStep(dt: number, intent: MoveIntent): void {
     const v = this.bikeV;
-    let a = 0;
-    if (intent.fwd > 0.05) a = intent.fwd * 3.6 * Math.max(0, 1 - (v / this.bikeTop) ** 4);
-    else if (intent.fwd < -0.05) a = v > 0.2 ? intent.fwd * 7 : intent.fwd * 1.5;
-    // off the throttle: air and tyres slow you a little
-    else a = -(0.06 * v + 0.08 * Math.sign(v));
-    this.bikeV = Math.max(-1.2, Math.min(this.bikeTop, v + a * dt));
-    if (intent.fwd < -0.05 && v > 0 && this.bikeV < 0) this.bikeV = 0;
-    if (Math.abs(intent.fwd) < 0.05 && Math.abs(this.bikeV) < 0.05) this.bikeV = 0;
-    // steering: the turn radius can't be tighter than ~2.5 m, nor lean past ~35 degrees
+    const u = intent.fwd;
+    let a: number;
+    if (Math.abs(u) > 0.05) {
+      if (v * u < 0 && Math.abs(v) > 0.2) a = u * 13; // pushing against the way you're going: brake hard
+      else a = u * 8.5 * Math.max(0, 1 - (Math.abs(v) / this.bikeTop) ** 6); // throttle, forward or back
+    } else a = -(0.08 * v + 0.12 * Math.sign(v)); // coasting
+    this.bikeV = Math.max(-this.bikeTop, Math.min(this.bikeTop, v + a * dt));
+    // braking stops you at zero for a moment instead of bouncing straight past it
+    if (v * u < 0 && Math.abs(v) > 0.2 && v * this.bikeV < 0) this.bikeV = 0;
+    if (Math.abs(u) < 0.05 && Math.abs(this.bikeV) < 0.15) this.bikeV = 0;
+    // steering: turning circle at least ~1.3 m, sideways grip up to ~1.4 g, at most ~3 rad/s
     const sv = Math.abs(this.bikeV);
-    const maxRate = Math.min(sv / 2.5, (9.81 * 0.7) / Math.max(sv, 0.1), 1.6);
-    const rate = sv < 0.3 ? 0.9 : maxRate;
+    const maxRate = Math.min(sv / 1.3, 14 / Math.max(sv, 0.1), 3.0);
+    const rate = sv < 0.3 ? 1.8 : Math.max(1.2, maxRate);
     const yawRate = -intent.side * rate * Math.sign(this.bikeV || 1);
     this.facing += yawRate * dt;
-    this.steer = sv > 0.3 ? Math.atan((yawRate * 1.05) / Math.max(sv, 0.5)) : -intent.side * 0.5;
+    this.steer = sv > 0.3 ? Math.max(-0.7, Math.min(0.7, Math.atan((yawRate * 1.05) / Math.max(sv, 0.5)))) : -intent.side * 0.6;
     this.horiz.set(Math.sin(this.facing), 0, Math.cos(this.facing)).multiplyScalar(this.bikeV);
     this.velocity.x = this.horiz.x;
     this.velocity.z = this.horiz.z;

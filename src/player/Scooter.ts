@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeLitMaterial } from '../render/materials';
-import { surfaceAt } from '../world/terrain';
+import { groundAt, surfaceAt } from '../world/terrain';
 
 type V3 = [number, number, number];
 type RGB = [number, number, number];
@@ -191,7 +191,7 @@ export class ParkedScooters {
     let n = 0;
     for (const b of this.list) {
       if (Math.abs(b.x - px) > 140 || Math.abs(b.z - pz) > 140 || n >= 700) continue;
-      this.p.set(b.x, surfaceAt(b.x, b.z, b.y), b.z);
+      this.p.set(b.x, surfaceAt(b.x, b.z, b.y ?? groundAt(b.x, b.z)), b.z);
       // standing on its kickstand, leaning a little to its left
       this.q.setFromEuler(this.e.set(0, b.h, 0.09, 'YXZ'));
       this.m.compose(this.p, this.q, this.one);

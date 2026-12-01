@@ -17,7 +17,7 @@ import { buildProps } from './props';
 import { castShadows } from '../render/shadows';
 import { buildBarriers, buildCurbs, buildDoors, buildMarkings, buildStairs, groundMask, layerHeights } from './streetBits';
 import { drape } from './drape';
-import { baseUnder, dipAt, dropGroundMask, liftRange, surfaceAt, terrainIsFlat } from './terrain';
+import { baseUnder, dipAt, dropGroundMask, groundAt, liftRange, terrainIsFlat } from './terrain';
 import { buildWalks } from './walks';
 import { GROUND, GROUND_PRIORITY } from '../../shared/format';
 
@@ -313,7 +313,8 @@ export class ChunkManager {
         const cs = Math.cos(pk[k + 2]!);
         const P = (u: number, v: number): [number, number] => [x + u * cs + v * sn, z - u * sn + v * cs];
         const q = [P(-sp.W / 2, -sp.L / 2), P(sp.W / 2, -sp.L / 2), P(sp.W / 2, sp.L / 2), P(-sp.W / 2, sp.L / 2)];
-        const y0 = surfaceAt(x, z) - 0.2;
+        // on the street (under the Locust bridge, not on its deck)
+        const y0 = groundAt(x, z) - 0.2;
         for (let i = 0; i < 4; i++) col.quad(q[i]![0], q[i]![1], q[(i + 1) % 4]![0], q[(i + 1) % 4]![1], y0, y0 + sp.H * 0.85);
         col.cap([q], y0 + sp.H * 0.85);
       }

@@ -101,7 +101,8 @@ export class CollisionWorld {
   /** Height of the walkable surface under (x, z) from y0 downward (0 = ground). */
   groundBelow(x: number, y0: number, z: number): number {
     const d = this.raycast(new THREE.Vector3(x, y0, z), new THREE.Vector3(0, -1, 0), y0 + 0.01);
-    const t = surfaceAt(x, z);
+    // the level you're on: under the Locust bridge that's the street, not the deck overhead
+    const t = surfaceAt(x, z, y0);
     return Number.isFinite(d) && d <= y0 ? Math.max(t, y0 - d) : t;
   }
 

@@ -19,6 +19,7 @@ export class Input {
   invertY = false;
   onMenu: (() => void) | null = null;
   onMap: (() => void) | null = null;
+  onFilter: (() => void) | null = null;
 
   private keys = new Set<string>();
   private joyId: number | null = null;
@@ -53,6 +54,7 @@ export class Input {
       if (k === 'KeyT') this.state.bike = true;
       if (k === 'Escape' || k === 'KeyP') this.onMenu?.();
       if (k === 'KeyM') this.onMap?.();
+      if (k === 'KeyF') this.onFilter?.();
     }
     if (down) this.keys.add(k);
     else this.keys.delete(k);

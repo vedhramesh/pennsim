@@ -357,3 +357,116 @@ body {
   cursor: pointer;
   font-weight: bold;
 }
+
+/* intro: the controls, then wait for a click / tap */
+#intro .controls {
+  margin: 4px auto 0;
+  text-align: left;
+  font-size: 13px;
+  display: grid;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+}
+#intro .controls div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 12px;
+}
+#intro .controls b {
+  color: var(--accent);
+  text-align: right;
+}
+#intro .start {
+  margin-top: 22px;
+  font-size: 17px;
+  letter-spacing: 0.1em;
+  animation: blink 1.2s steps(2, start) infinite;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+#loading.ready {
+  cursor: pointer;
+}
+
+/* phones: the PS2 filter switch, under the menu button */
+#filter-switch {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  font-size: 13px;
+  text-shadow: 1px 1px 0 #000;
+}
+#filter-switch input {
+  display: none;
+}
+#filter-switch .knob {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 240, 220, 0.6);
+  position: relative;
+}
+#filter-switch .knob::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: left 0.15s;
+}
+#filter-switch input:checked + .knob {
+  background: var(--accent);
+}
+#filter-switch input:checked + .knob::after {
+  left: 22px;
+}
+
+/* loading / intro in Penn's colours: Penn Blue, Penn Red, white */
+#loading {
+  --penn-blue: #011f5b;
+  --penn-red: #990000;
+  background: radial-gradient(ellipse at 50% 80%, #0b3a8c 0%, #011f5b 55%, #000d29 100%);
+  color: #ffffff;
+}
+#loading .title {
+  color: #ffffff;
+  text-shadow: 3px 3px 0 var(--penn-red), 5px 5px 0 #000;
+}
+#loading .subtitle,
+#loading .loading-text {
+  color: #dbe3f2;
+}
+#loading .loading-tip {
+  color: #ffffff;
+}
+#loading .bar {
+  border-color: #ffffff;
+}
+#loading .bar-fill {
+  background: repeating-linear-gradient(90deg, var(--penn-red) 0 10px, #c8102e 10px 20px);
+}
+#loading #intro .controls b {
+  color: #ff6b6b;
+}
+#loading #intro .controls span {
+  color: #ffffff;
+}
+#loading #intro .start {
+  color: #ffffff;
+  background: var(--penn-red);
+  border: 2px solid #ffffff;
+  display: inline-block;
+  padding: 6px 16px;
+}

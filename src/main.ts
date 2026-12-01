@@ -11,7 +11,7 @@ const TIPS = [
   'The High Rises are 24 stories of character-building.',
   'Golden hour is permanent here. Philadelphia could never.',
   'Press M for the map. Or wander. Wandering is a valid major.',
-  'Click to look around. Esc for settings.',
+  'F turns the PS2 filter on and off.',
   'The Button is gone. Something zipped up in its place.',
 ];
 
@@ -57,6 +57,32 @@ async function boot(): Promise<void> {
     text.textContent = `Something broke while building the campus: ${(e as Error).message}`;
     return;
   }
+  wireSettings(game);
+  // the intro: the controls, and wait for a click / tap (screenshot runs with hud=0 skip it)
+  if (params.get('hud') !== '0') {
+    const touch = game.input.isTouch;
+    $('controls-desk').classList.toggle('hidden', touch);
+    $('controls-touch').classList.toggle('hidden', !touch);
+    $('start-text').textContent = touch ? 'Tap anywhere to start' : 'Click anywhere to start';
+    for (const id of ['loading-fill', 'loading-text', 'loading-tip']) ($(id).parentElement?.classList.contains('bar') ? $(id).parentElement! : $(id)).classList.add('hidden');
+    $('intro').classList.remove('hidden');
+    const screen = $('loading');
+    screen.classList.add('ready');
+    game.input.enabled = false;
+    (document.body as HTMLElement).dataset.ready = '1';
+    await new Promise<void>((go) => {
+      const start = (e: Event) => {
+        if (e instanceof KeyboardEvent && ['Shift', 'Meta', 'Alt', 'Control', 'Tab'].includes(e.key)) return;
+        e.preventDefault();
+        screen.removeEventListener('pointerdown', start);
+        window.removeEventListener('keydown', start);
+        go();
+      };
+      screen.addEventListener('pointerdown', start);
+      window.addEventListener('keydown', start);
+    });
+    game.input.enabled = true;
+  }
   $('loading').classList.add('hidden');
   if (params.get('hud') !== '0') $('hud').classList.remove('hidden');
   else $('touch').classList.add('hidden');
@@ -64,7 +90,6 @@ async function boot(): Promise<void> {
     $('help').classList.remove('hidden');
     setTimeout(() => $('help').classList.add('hidden'), 9000);
   }
-  wireSettings(game);
   if (params.get('scan') === '1') (await import('./debug/colscan')).installScanner(game);
   (document.body as HTMLElement).dataset.ready = '1';
 }
@@ -99,6 +124,13 @@ function wireSettings(game: Game): void {
   };
   syncSlider();
   look.onchange = () => game.setLook(look.value as Game['pipeline']['mode']);
+  const sw = $<HTMLInputElement>('filter-check');
+  sw.checked = game.pipeline.mode === 'ps2';
+  sw.onchange = () => game.setLook(sw.checked ? 'ps2' : 'hd');
+  game.onLook = (m) => {
+    look.value = m;
+    sw.checked = m === 'ps2';
+  };
   shadows.onchange = () => game.setShadows(shadows.checked);
   const wear = () => game.setOutfit(outfit.value as Game['settings']['outfit'], Number(skin.value));
   outfit.onchange = wear;

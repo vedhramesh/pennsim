@@ -89,6 +89,7 @@ export class Ps2Pipeline {
   }
 
   setMode(mode: RenderMode): void {
+    if (mode !== 'hd') mode = 'ps2'; // (the PS3 look is retired)
     this.mode = mode;
     this.resize(this.w, this.h, true);
   }

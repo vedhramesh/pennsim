@@ -83,7 +83,7 @@ export class Game {
   constructor(private canvas: HTMLCanvasElement, readonly manifest: Manifest, readonly settings: Settings) {
     this.pipeline = new Ps2Pipeline(canvas);
     const look = (params.get('look') as RenderMode | null) ?? (params.get('crisp') === '1' ? 'hd' : settings.look);
-    this.pipeline.mode = this.debugTop ? 'hd' : look;
+    this.pipeline.mode = this.debugTop ? 'hd' : look === 'hd' ? 'hd' : 'ps2';
     this.shadows.enabled = params.has('shadows') ? params.get('shadows') !== '0' : settings.shadows;
     this.character = new Character(playerOutfit(params.get('outfit') ?? settings.outfit), params.has('skin') ? Number(params.get('skin')) : settings.skin);
     this.configureShadows();
@@ -221,6 +221,7 @@ export class Game {
 
     this.input.onMenu = () => (this.bigMapOpen ? this.toggleBigMap(false) : this.toggleMenu());
     this.input.onMap = () => this.toggleBigMap();
+    this.input.onFilter = () => this.toggleFilter();
     this.timer.connect(document);
     this.loop();
   }
@@ -363,11 +364,20 @@ export class Game {
   }
 
   setLook(mode: RenderMode): void {
-    this.settings.look = mode;
     this.pipeline.setMode(mode);
+    this.settings.look = this.pipeline.mode;
     this.configureShadows();
     saveSettings(this.settings);
+    this.onLook?.(this.pipeline.mode);
   }
+
+  /** F (or the switch on phones): the PS2 filter on / off */
+  toggleFilter(): void {
+    this.setLook(this.pipeline.mode === 'ps2' ? 'hd' : 'ps2');
+  }
+
+  /** tells the menu and the phone switch when the look changes */
+  onLook: ((mode: RenderMode) => void) | null = null;
 
   setShadows(on: boolean): void {
     this.settings.shadows = on;

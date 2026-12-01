@@ -14,10 +14,32 @@
     <div id="loading" class="screen">
       <div class="loading-box">
         <div class="title">PENN SIMULATOR</div>
-        <div class="subtitle">a walkable, slightly crunchy University of Pennsylvania</div>
+        <div class="subtitle">a PS2-style sim of Penn</div>
         <div class="bar"><div class="bar-fill" id="loading-fill"></div></div>
         <div class="loading-text" id="loading-text">Booting...</div>
         <div class="loading-tip" id="loading-tip"></div>
+        <div id="intro" class="hidden">
+          <div class="controls" id="controls-desk">
+            <div><b>W A S D</b><span>walk</span></div>
+            <div><b>Shift</b><span>run</span></div>
+            <div><b>Mouse</b><span>look (click to grab it)</span></div>
+            <div><b>Space</b><span>jump</span></div>
+            <div><b>T</b><span>hop on / off a scooter (W go, S brake &amp; reverse)</span></div>
+            <div><b>F</b><span>PS2 filter on / off</span></div>
+            <div><b>M</b><span>map (drag the arrow to teleport)</span></div>
+            <div><b>Esc</b><span>menu</span></div>
+          </div>
+          <div class="controls hidden" id="controls-touch">
+            <div><b>Left thumb</b><span>walk (push all the way to run)</span></div>
+            <div><b>Right thumb</b><span>drag to look</span></div>
+            <div><b>⤒</b><span>jump</span></div>
+            <div><b>Ride</b><span>shows up next to a scooter</span></div>
+            <div><b>PS2 switch</b><span>top left: filter on / off</span></div>
+            <div><b>Map</b><span>tap it (drag the arrow to teleport)</span></div>
+            <div><b>☰</b><span>menu</span></div>
+          </div>
+          <div class="start" id="start-text">Click anywhere to start</div>
+        </div>
       </div>
     </div>
 
@@ -40,7 +62,7 @@
       <div id="placard" class="hidden"></div>
       <div id="prompt" class="hidden"></div>
       <div id="help" class="hidden">
-        <b>WASD</b> move · <b>Shift</b> run · <b>T</b> get on / off a scooter · <b>Space</b> jump · <b>Click</b> to look · <b>M</b> map · <b>Esc</b> menu
+        <b>WASD</b> move · <b>Shift</b> run · <b>T</b> get on / off a scooter · <b>Space</b> jump · <b>F</b> PS2 filter · <b>Click</b> to look · <b>M</b> map · <b>Esc</b> menu
       </div>
     </div>
 
@@ -48,6 +70,7 @@
       <div id="joy-base"><div id="joy-knob"></div></div>
       <button id="btn-jump" class="touch-btn" aria-label="Jump">⤒</button>
       <button id="btn-bike" class="touch-btn hidden" aria-label="Get on or off a scooter">Ride</button>
+      <label id="filter-switch"><input type="checkbox" id="filter-check" /><span class="knob"></span><span class="lbl">PS2</span></label>
     </div>
 
     <div id="bigmap" class="screen hidden">
@@ -63,7 +86,6 @@
           <span>Look</span>
           <select id="set-look">
             <option value="ps2">PS2</option>
-            <option value="ps3">PS3</option>
             <option value="hd">Regular</option>
           </select>
         </div>

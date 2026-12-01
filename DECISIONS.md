@@ -485,3 +485,12 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
     view 50 m or more away, fading in over half a second with a dither (no hard pop). The
     bubble of people also leans up to 35 m ahead of you as you move. Riding the length of
     Locust at full speed now keeps roughly 10-20 people on the walk ahead of you.
+98. **Intro screen, and PS2 or nothing.** When the campus has loaded, the loading screen turns
+    into the controls (keyboard and mouse, or thumbs on a phone) and waits for a click, tap or
+    key before you're dropped in. The PS3 look is gone: it's PS2 or Regular. F switches the
+    PS2 filter on and off (a PS2 switch under the menu button on phones), the intro says so,
+    and the choice is saved. Everyone starts back on PS2 once with this update, whatever they
+    had saved. Screenshot runs with ?hud=0 skip the intro.
+99. **Intro in Penn's colours**: the loading / intro screen is Penn Blue (#011F5B) with a white
+    title shadowed in Penn Red (#990000), a red loading bar and a red "start" button; subtitle
+    "a PS2-style sim of Penn".

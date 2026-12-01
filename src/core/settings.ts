@@ -14,10 +14,12 @@ export interface Settings {
   sensitivity: number;
   invertY: boolean;
   showFps: boolean;
+  /** settings format: 2 = PS2 / Regular only (the PS3 look is gone, everyone starts on PS2) */
+  v?: number;
 }
 
 const KEY = 'pennsim.settings.v1';
-const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false };
+const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false, v: 2 };
 
 export function loadSettings(): Settings {
   try {
@@ -26,6 +28,11 @@ export function loadSettings(): Settings {
       const saved = JSON.parse(raw) as Partial<Settings>;
       const s = { ...DEFAULTS, ...saved };
       if (!saved.look && saved.crisp) s.look = 'hd';
+      // the PS3 look is gone: everyone starts back on PS2 once (F switches it off)
+      if ((saved.v ?? 1) < 2 || (s.look as string) === 'ps3') {
+        s.look = 'ps2';
+        s.v = 2;
+      }
       // the black overcoat isn't a player outfit any more
       if (!OUTFITS.some((o) => o.id === s.outfit)) s.outfit = OUTFITS[0]!.id;
       return s;
@@ -44,5 +51,5 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-/** URL overrides for testing/screenshots: ?hour=21&look=ps2|ps3|hd&shadows=0&outfit=hoodie&pos=x,z,deg&cam=yaw,pitch,dist&debug=top&hud=0&fps=1 */
+/** URL overrides for testing/screenshots: ?hour=21&look=ps2|hd&shadows=0&outfit=hoodie&pos=x,z,deg&cam=yaw,pitch,dist&debug=top&hud=0&fps=1 */
 export const params = new URLSearchParams(location.search);

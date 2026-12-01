@@ -13,6 +13,15 @@ export function setNoExtend(points: [number, number][]): void {
   noExtend.push(...points);
 }
 
+/** Stone inlays set into Locust's paving (the compass): [x, z, radius]. Side walks crossing one
+ *  dip under Locust's paving inside the radius, so their ribbons never cover the stone. */
+const inlays: [number, number, number][] = [];
+export function setInlays(c: [number, number, number][]): void {
+  inlays.length = 0;
+  inlays.push(...c);
+}
+const nearInlay = (x: number, z: number, pad: number): boolean => inlays.some(([ix, iz, r]) => Math.hypot(x - ix, z - iz) < r + pad);
+
 /** Points [s, e) re-spaced so no segment is longer than `step` m (so ribbons can follow the ground). */
 function resample(xz: ArrayLike<number>, us: ArrayLike<number>, s: number, e: number, step: number) {
   const ox: number[] = [];
@@ -66,16 +75,27 @@ export function buildWalks(chunk: ChunkData): THREE.Mesh | null {
     const flat = terrainIsFlat();
     const v0 = pos.length / 3;
     const p0 = pos.length;
-    if (flat) ribbon(w.xz, w.u, s, e, hw, style, y, pos, nrm, att, idx);
+    // a walk crossing an inlay gets short segments there (a side walk dips under right at the stone)
+    let crosses = false;
+    for (const [ix, iz, ir] of inlays)
+        for (let v = s; v + 1 < e && !crosses; v++) {
+          const ax = w.xz[v * 2]!;
+          const az = w.xz[v * 2 + 1]!;
+          const dx = w.xz[v * 2 + 2]! - ax;
+          const dz = w.xz[v * 2 + 3]! - az;
+          const t = Math.max(0, Math.min(1, ((ix - ax) * dx + (iz - az) * dz) / Math.max(1e-9, dx * dx + dz * dz)));
+          crosses = Math.hypot(ax + dx * t - ix, az + dz * t - iz) < ir + hw + 2;
+        }
+    if (flat && !crosses) ribbon(w.xz, w.u, s, e, hw, style, y, pos, nrm, att, idx);
     else {
-      const rs = resample(w.xz, w.u, s, e, 3);
+      const rs = resample(w.xz, w.u, s, e, crosses ? 0.75 : 3);
       ribbon(rs.xz, rs.u, 0, rs.u.length, hw, style, y, pos, nrm, att, idx);
       for (let k = p0; k < pos.length; k += 3) pos[k + 1] = pos[k + 1]! + heightAt(pos[k]!, pos[k + 2]!);
     }
     // a side walk running onto Locust dips under Locust's paving instead of sitting on top of it
     if (style !== 1 && style !== 3)
       for (let k = p0; k < pos.length; k += 3)
-        if (groundTypeAt(pos[k]!, pos[k + 2]!) === GROUND.brick) pos[k + 1] = heightAt(pos[k]!, pos[k + 2]!) + LOCUST_Y - 0.015;
+        if (groundTypeAt(pos[k]!, pos[k + 2]!) === GROUND.brick || (crosses && nearInlay(pos[k]!, pos[k + 2]!, 0))) pos[k + 1] = heightAt(pos[k]!, pos[k + 2]!) + LOCUST_Y - 0.015;
     // streets win: wherever a walk's paving reaches onto a road it drops under the asphalt, so
     // the road (and its crosswalk paint) is what you see
     for (let k = p0; k < pos.length; k += 3) if (groundTypeAt(pos[k]!, pos[k + 2]!) === GROUND.road) pos[k + 1] = heightAt(pos[k]!, pos[k + 2]!) - 0.22;

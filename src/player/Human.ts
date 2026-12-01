@@ -1407,6 +1407,58 @@ export class Human {
     this.bones[0]!.quaternion.premultiply(this.leanQ);
     this.bones[0]!.position.set(BIND[0]![0] + this.pOut.root.x, BIND[0]![1] + this.pOut.root.y, BIND[0]![2] + this.pOut.root.z);
   }
+
+  /**
+   * A body frozen in a pose (statues): the ride targets place the hips, hands and feet, then the
+   * skinning is applied once on the CPU. Model frame: faces +z, left is +x, y up, metres.
+   */
+  static bake(look: Look, pose: RideTargets): { pos: Float32Array; nrm: Float32Array; mat: Float32Array; index: number[]; joints: THREE.Vector3[] } {
+    const geo = buildBody(look);
+    const key = '\u0000bake';
+    Human.cache.set(key, geo);
+    const h = new Human('quarterzip', 0, { look, key });
+    Human.cache.delete(key);
+    h.setRide(pose);
+    h.ridePose();
+    h.mesh.updateMatrixWorld(true);
+    h.mesh.skeleton.update();
+    const bm = h.mesh.skeleton.boneMatrices!;
+    const P = geo.getAttribute('position');
+    const N = geo.getAttribute('normal');
+    const SI = geo.getAttribute('skinIndex');
+    const SW = geo.getAttribute('skinWeight');
+    const A = geo.getAttribute('aMat');
+    const n = P.count;
+    const pos = new Float32Array(n * 3);
+    const nrm = new Float32Array(n * 3);
+    const mat = new Float32Array(n);
+    const m4 = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    const w3 = new THREE.Vector3();
+    const accP = new THREE.Vector3();
+    const accN = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      accP.set(0, 0, 0);
+      accN.set(0, 0, 0);
+      for (let k = 0; k < 4; k++) {
+        const w = SW.getComponent(i, k);
+        if (w <= 0) continue;
+        m4.fromArray(bm, SI.getComponent(i, k) * 16);
+        accP.addScaledVector(v.fromBufferAttribute(P, i).applyMatrix4(m4), w);
+        accN.addScaledVector(w3.fromBufferAttribute(N, i).transformDirection(m4), w);
+      }
+      accN.normalize();
+      pos.set([accP.x, accP.y, accP.z], i * 3);
+      nrm.set([accN.x, accN.y, accN.z], i * 3);
+      mat[i] = A ? A.getX(i) : 0;
+    }
+    const ix = geo.getIndex();
+    const index = ix ? Array.from(ix.array as ArrayLike<number>) : Array.from({ length: n }, (_, i) => i);
+    const joints = h.bones.map((b) => b.getWorldPosition(new THREE.Vector3()));
+    geo.dispose();
+    h.material.dispose();
+    return { pos, nrm, mat, index, joints };
+  }
 }
 
 export type { BoneName };

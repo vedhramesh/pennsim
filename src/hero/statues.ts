@@ -8,13 +8,15 @@
 //  turf - Franklin Field's field and track
 import * as THREE from 'three';
 import type { ColBuilder } from '../world/GeoBuilder';
-import type { LitBuilder } from '../world/LitBuilder';
-import { getWalkMaterial } from '../render/materials';
+import { LitBuilder } from '../world/LitBuilder';
+import { getWalkMaterial, makeLitMaterial } from '../render/materials';
 import { ribbon } from '../world/walks';
 import { registerPlacement } from './index';
 import { heightAt, registerDeck } from '../world/terrain';
 import { LOCUST_Y } from '../world/streetBits';
 import { COL } from './kit';
+import { BI } from '../player/skeleton';
+import { Human, M, type Look, type RideTargets } from '../player/Human';
 
 /** Local frame: rotation about Y by `theta` (local +z -> world (sin θ, cos θ)), then translate. */
 class Frame {
@@ -232,58 +234,339 @@ registerPlacement('mopBench', (ctx) => {
   sf.quad([-0.08, 0.3, 0.13], [0.08, 0.3, 0.13], [0.08, 0.46, 0.08], [-0.08, 0.46, 0.08], [0, 0.2, 1], [0.1, 0.1, 0.1]);
 });
 
-// ------------------------------------------------------------------ compass rose
+// ------------------------------------------------------------------ the compass at 37th & Locust
+// From Vedh's photo: a light grey granite disc about 3.4 m across set in a square slab of dark grey
+// granite (square to Locust Walk). Outside in: a light ring of 16 slabs with N, E, S and W cut in
+// it (tops toward the middle), a dark band, a light field, a dark eight-point star (long points at
+// N / E / S / W out to the ring, short ones between), pink granite at the four in-between points
+// (a block on the dark band with a small diamond inside it), and a pink disc in the middle.
+// Built in world space: north is -z, east is +x. ctx.label carries Locust's bearing at the spot.
 registerPlacement('compass', (ctx) => {
-  const f = frameFor({ ...ctx, rot: 0 });
-  const ring: [number, number][] = [];
-  for (let i = 0; i < 24; i++) ring.push([Math.cos((i / 24) * Math.PI * 2) * 3.8, Math.sin((i / 24) * Math.PI * 2) * 3.8]);
-  f.flat(ring, 0.02, [0.56, 0.55, 0.53]);
-  const inner = ring.map(([x, z]) => [x * 0.9, z * 0.9] as [number, number]);
-  f.flat(inner, 0.025, [0.82, 0.78, 0.7]);
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    const len = k % 2 ? 2.1 : 3.3;
-    const w = k % 2 ? 0.35 : 0.5;
-    const tip: [number, number] = [Math.sin(a) * len, -Math.cos(a) * len];
-    const l: [number, number] = [Math.sin(a - Math.PI / 2) * w, -Math.cos(a - Math.PI / 2) * w];
-    const r: [number, number] = [Math.sin(a + Math.PI / 2) * w, -Math.cos(a + Math.PI / 2) * w];
-    f.flat([[0, 0], l, tip], 0.03, k === 0 ? [0.6, 0.08, 0.08] : [0.42, 0.24, 0.19]);
-    f.flat([[0, 0], tip, r], 0.03, k === 0 ? [0.85, 0.2, 0.18] : [0.75, 0.63, 0.5]);
+  const R = 1.7;
+  // its own mesh: the inlay material pulls it toward the camera past the walk ribbons, which are
+  // themselves pulled a few cm (getWalkMaterial), else Locust's bricks draw over it from above
+  const lit = new LitBuilder();
+  const cx = ctx.x;
+  const cz = ctx.z;
+  const l0 = 0;
+  // compass bearing (degrees from north, clockwise) -> world direction
+  const dirOf = (deg: number): [number, number] => [Math.sin((deg * Math.PI) / 180), -Math.cos((deg * Math.PI) / 180)];
+  const at = (deg: number, r: number): [number, number] => {
+    const d = dirOf(deg);
+    return [cx + d[0] * r, cz + d[1] * r];
+  };
+  const LIGHT = [0.7, 0.69, 0.66];
+  const DARK = [0.36, 0.36, 0.37];
+  const SLAB = [0.4, 0.4, 0.41];
+  const PINK = [0.66, 0.52, 0.48];
+  const CUT = [0.22, 0.22, 0.23];
+  const JOINT = [0.5, 0.5, 0.49];
+  const disc = (r0: number, r1: number, y: number, col: number[], a0 = 0, a1 = 360, n = 48) => {
+    // an annulus (or a pie slice of one) as quads
+    const k = Math.max(2, Math.ceil((n * (a1 - a0)) / 360));
+    for (let i = 0; i < k; i++) {
+      const b0 = a0 + ((a1 - a0) * i) / k;
+      const b1 = a0 + ((a1 - a0) * (i + 1)) / k;
+      const ring: [number, number][] = r0 > 1e-4 ? [at(b0, r0), at(b0, r1), at(b1, r1), at(b1, r0)] : [at(b0, r1), at(b1, r1), [cx, cz]];
+      lit.cap(ring, y, col);
+    }
+  };
+  // the dark square slab, edges along Locust
+  const along = Number(ctx.label ?? 99);
+  const S = 2.35;
+  {
+    // as a grid, so it can follow the paving's height closely (see the end)
+    const u = dirOf(along);
+    const v = dirOf(along + 90);
+    const n = 6;
+    const pt = (i: number, j: number): [number, number] => {
+      const a = -S + (2 * S * i) / n;
+      const b = -S + (2 * S * j) / n;
+      return [cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b];
+    };
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) lit.cap([pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)], 0.018, SLAB);
   }
+  // the light ring, its 16 joints, and the letters
+  disc(R * 0.78, R, 0.022, LIGHT, 0, 360, 64);
+  for (let k = 0; k < 16; k++) {
+    const a = k * 22.5 + 11.25;
+    const p0 = at(a - 0.6, R * 0.78);
+    const p1 = at(a - 0.6, R);
+    const p2 = at(a + 0.6, R);
+    const p3 = at(a + 0.6, R * 0.78);
+    lit.cap([p0, p1, p2, p3], 0.0235, JOINT);
+  }
+  // letters: strokes in a 1 x 1 box (x right, y up), drawn with their tops toward the middle
+  const LETTERS: Record<string, [number, number][][]> = {
+    N: [[[0.1, 0], [0.1, 1]], [[0.1, 1], [0.9, 0]], [[0.9, 0], [0.9, 1]]],
+    E: [[[0.15, 0], [0.15, 1]], [[0.15, 1], [0.85, 1]], [[0.15, 0.5], [0.7, 0.5]], [[0.15, 0], [0.85, 0]]],
+    W: [[[0, 1], [0.25, 0]], [[0.25, 0], [0.5, 0.6]], [[0.5, 0.6], [0.75, 0]], [[0.75, 0], [1, 1]]],
+    S: [[[0.88, 0.85], [0.7, 0.98], [0.3, 0.98], [0.12, 0.82], [0.15, 0.62], [0.35, 0.52], [0.7, 0.46], [0.88, 0.32], [0.88, 0.14], [0.68, 0.01], [0.28, 0.01], [0.1, 0.15]]],
+  };
+  const letter = (ch: string, bearing: number) => {
+    const h = 0.25;
+    const wdt = ch === 'W' ? 0.3 : 0.2;
+    const rc = R * 0.89;
+    const out = dirOf(bearing); // up the letter is toward the middle: -out
+    const right: [number, number] = [-out[1], out[0]];
+    // reading it from outside, standing at the letter facing the middle: right is (-out rotated)
+    const P = (x: number, y: number): [number, number] => {
+      const lx = (x - 0.5) * wdt;
+      const ly = (y - 0.5) * h;
+      return [cx + out[0] * (rc - ly) - right[0] * lx, cz + out[1] * (rc - ly) - right[1] * lx];
+    };
+    for (const stroke of LETTERS[ch]!) {
+      for (let i = 0; i + 1 < stroke.length; i++) {
+        const a = P(stroke[i]![0], stroke[i]![1]);
+        const b = P(stroke[i + 1]![0], stroke[i + 1]![1]);
+        const dx = b[0] - a[0];
+        const dz = b[1] - a[1];
+        const l = Math.hypot(dx, dz) || 1;
+        const t = 0.018;
+        const nx = (-dz / l) * t;
+        const nz = (dx / l) * t;
+        lit.cap([[a[0] - nx - (dx / l) * t * 0.5, a[1] - nz - (dz / l) * t * 0.5], [b[0] - nx + (dx / l) * t * 0.5, b[1] - nz + (dz / l) * t * 0.5], [b[0] + nx + (dx / l) * t * 0.5, b[1] + nz + (dz / l) * t * 0.5], [a[0] + nx - (dx / l) * t * 0.5, a[1] + nz - (dz / l) * t * 0.5]], 0.025, CUT);
+      }
+    }
+  };
+  letter('N', 0);
+  letter('E', 90);
+  letter('S', 180);
+  letter('W', 270);
+  // dark band and the light field inside it
+  disc(R * 0.6, R * 0.78, 0.022, DARK, 0, 360, 64);
+  disc(0, R * 0.6, 0.022, LIGHT, 0, 360, 64);
+  // the star: long points at the cardinals, short ones between; each point is two triangles
+  for (let k = 0; k < 8; k++) {
+    const a = k * 45;
+    const long = k % 2 === 0;
+    const tip = at(a, long ? R * 0.78 : R * 0.5);
+    const l = at(a - 22.5, R * 0.2);
+    const r = at(a + 22.5, R * 0.2);
+    lit.cap([[cx, cz], l, tip], 0.0245, DARK);
+    lit.cap([[cx, cz], tip, r], 0.0245, long ? [0.33, 0.33, 0.34] : [0.39, 0.39, 0.4]);
+  }
+  // pink at the in-between points: a block across the dark band, a small diamond inside it
+  for (let k = 0; k < 4; k++) {
+    const a = 45 + k * 90;
+    disc(R * 0.6, R * 0.78, 0.0255, PINK, a - 7, a + 7, 4);
+    const c = at(a, R * 0.54);
+    const d = 0.1;
+    const u = dirOf(a);
+    const v: [number, number] = [-u[1], u[0]];
+    lit.cap([[c[0] + u[0] * d, c[1] + u[1] * d], [c[0] + v[0] * d, c[1] + v[1] * d], [c[0] - u[0] * d, c[1] - u[1] * d], [c[0] - v[0] * d, c[1] - v[1] * d]], 0.0255, PINK);
+  }
+  // the pink disc in the middle
+  disc(0, R * 0.16, 0.026, PINK, 0, 360, 32);
+  // Set into the paving, just proud of Locust's bricks. Locust's ribbon is 10 m wide with one
+  // vertex each side, so across the walk it's a straight line between the ground heights at its
+  // two edges (not the ground's own curve): follow that line, else the bricks cover the stone.
+  // (The compass sits on Locust's centre line; the game lifts placements by heightAt(centre).)
+  const h0 = heightAt(cx, cz);
+  const u = dirOf(along);
+  const v = dirOf(along + 90);
+  const HW = 5;
+  for (let i = l0; i < lit.pos.length; i += 3) {
+    const x = lit.pos[i]!;
+    const z = lit.pos[i + 2]!;
+    const a = (x - cx) * u[0] + (z - cz) * u[1];
+    const t = (x - cx) * v[0] + (z - cz) * v[1];
+    const ex = cx + u[0] * a;
+    const ez = cz + u[1] * a;
+    const hA = heightAt(ex - v[0] * HW, ez - v[1] * HW);
+    const hB = heightAt(ex + v[0] * HW, ez + v[1] * HW);
+    const line = hA + ((hB - hA) * (t + HW)) / (2 * HW);
+    const ground = heightAt(x, z);
+    lit.pos[i + 1] = lit.pos[i + 1]! - 0.018 + Math.max(line, ground) - h0 + LOCUST_Y + 0.016;
+  }
+  const mesh = new THREE.Mesh(lit.toGeometry(), makeLitMaterial({ side: THREE.DoubleSide, inlay: true }));
+  ctx.extras.push(mesh);
 });
 
 // ------------------------------------------------------------------ seated Benjamin Franklin (John J. Boyle, 1899 - public domain)
+// The 1899 seated Franklin by John J. Boyle (public domain), matched to Commons photos (see
+// DECISIONS): an open knee-length coat over a waistcoat, long hair, sitting upright in an armchair
+// with the coat falling over the seat to the base; right hand on the right knee holding a tricorn
+// hat, left hand on a cane by the chair arm, left foot forward. The body is the game's own person
+// model posed seated and frozen, about 1.5x life. Granite pedestal: base slab, plinth, a die with
+// corner piers ending in scroll consoles and a blank recessed panel (no inscription: we don't have
+// it verbatim), a moulded cap, then the bronze plinth plate.
 registerPlacement('franklinStatue', (ctx) => {
   const f = frameFor(ctx);
-  const granite = [0.62, 0.6, 0.57];
-  const bronze = COL.bronze;
-  const pat = COL.patina;
+  const granite = [0.66, 0.64, 0.6];
+  const graniteD = [0.58, 0.56, 0.52];
   // pedestal
-  f.box(-1.8, 0, -1.8, 1.8, 0.4, 1.8, granite, 0, true);
-  f.box(-1.4, 0.4, -1.4, 1.4, 2.6, 1.4, granite, 0, true);
-  f.box(-1.55, 2.6, -1.55, 1.55, 2.85, 1.55, granite);
-  const y = 2.85;
-  // chair
-  f.box(-0.85, y, -0.8, 0.85, y + 0.9, 0.55, bronze);
-  f.box(-0.85, y + 0.9, -0.8, 0.85, y + 2.6, -0.55, pat);
-  f.box(-0.95, y + 0.9, -0.6, -0.75, y + 1.35, 0.5, bronze);
-  f.box(0.75, y + 0.9, -0.6, 0.95, y + 1.35, 0.5, bronze);
-  // figure (seated, coat, one hand on a cane)
-  f.box(-0.62, y + 0.9, -0.45, 0.62, y + 1.25, 0.65, pat); // lap
-  for (const s of [-1, 1]) {
-    f.box(s * 0.3 - 0.2, y, 0.45, s * 0.3 + 0.2, y + 1.0, 0.75, bronze); // shins
-    f.box(s * 0.3 - 0.22, y, 0.62, s * 0.3 + 0.22, y + 0.15, 0.95, [0.3, 0.24, 0.15]); // shoes
+  f.box(-1.3, 0, -1.3, 1.3, 0.22, 1.3, graniteD, 0, true);
+  f.box(-1.04, 0.22, -1.04, 1.04, 0.5, 1.04, granite, 0, true);
+  f.box(-0.98, 0.5, -0.98, 0.98, 0.56, 0.98, granite);
+  f.box(-0.92, 0.56, -0.92, 0.92, 0.62, 0.92, graniteD);
+  f.box(-0.8, 0.62, -0.8, 0.8, 2.2, 0.8, granite, 0, true);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      // corner pier, topped by a scroll console stepping out under the cap
+      const x0 = sx < 0 ? -0.9 : 0.62;
+      const z0 = sz < 0 ? -0.9 : 0.62;
+      f.box(x0, 0.62, z0, x0 + 0.28, 1.86, z0 + 0.28, granite);
+      const steps: [number, number, number][] = [
+        [1.86, 1.96, 0.015],
+        [1.96, 2.06, 0.04],
+        [2.06, 2.14, 0.065],
+        [2.14, 2.2, 0.085],
+      ];
+      for (const [y0, y1, o] of steps) f.box(x0 - (sx < 0 ? o : 0), y0, z0 - (sz < 0 ? o : 0), x0 + 0.28 + (sx > 0 ? o : 0), y1, z0 + 0.28 + (sz > 0 ? o : 0), granite);
+    }
+  // recessed panel with a raised border, each face
+  for (let k = 0; k < 4; k++) {
+    const g = new Frame(ctx.lit, ctx.col, ctx.x, ctx.z, Math.PI - ctx.rot + (k * Math.PI) / 2);
+    g.box(-0.5, 0.86, 0.8, 0.5, 0.92, 0.83, granite);
+    g.box(-0.5, 1.7, 0.8, 0.5, 1.76, 0.83, granite);
+    g.box(-0.5, 0.92, 0.8, -0.44, 1.7, 0.83, granite);
+    g.box(0.44, 0.92, 0.8, 0.5, 1.7, 0.83, granite);
+    g.box(-0.44, 0.92, 0.79, 0.44, 1.7, 0.805, graniteD);
   }
-  f.box(-0.6, y + 1.2, -0.5, 0.6, y + 2.35, 0.15, pat); // torso (coat)
-  f.box(-0.68, y + 1.2, -0.45, -0.55, y + 2.2, 0.2, bronze);
-  f.box(0.55, y + 1.2, -0.45, 0.68, y + 2.2, 0.2, bronze);
-  f.box(-0.78, y + 1.3, -0.1, -0.58, y + 2.15, 0.25, pat); // arms
-  f.box(0.58, y + 1.3, -0.1, 0.78, y + 2.15, 0.25, pat);
-  f.box(0.6, y + 1.25, 0.2, 0.76, y + 1.4, 0.55, bronze); // forearm forward
-  f.box(-0.22, y + 2.35, -0.3, 0.22, y + 2.85, 0.1, bronze); // head
-  f.box(-0.26, y + 2.45, -0.35, 0.26, y + 2.8, -0.12, pat); // long hair
-  f.box(-0.08, y + 2.5, 0.1, 0.08, y + 2.6, 0.18, bronze); // nose
-  f.cyl(0.72, 0.6, 0.04, 0.04, y, y + 1.5, 4, [0.28, 0.22, 0.14]); // cane
+  f.box(-0.96, 2.2, -0.96, 0.96, 2.27, 0.96, granite);
+  f.box(-1.02, 2.27, -1.02, 1.02, 2.32, 1.02, graniteD);
+  f.box(-1.07, 2.32, -1.07, 1.07, 2.5, 1.07, granite, 0, true);
+  f.box(-1.03, 2.5, -1.03, 1.03, 2.55, 1.03, granite);
+  // bronze plate
+  const plate = [0.2, 0.17, 0.13];
+  f.box(-0.8, 2.55, -0.78, 0.8, 2.63, 0.78, plate);
+
+  // ---- the figure (model frame: faces +z, his left is +x, life-size metres)
+  const S = 1.5;
+  const Y0 = 2.63;
+  const ZO = -0.16;
+  const at = (x: number, y: number, z: number) => f.p(x * S, Y0 + y * S, (z + ZO) * S);
+  const dirW = (x: number, y: number, z: number) => f.p(x, y, z).sub(f.p(0, 0, 0));
+  const BR = [0.33, 0.26, 0.19];
+  const BRx = [0.4, 0.32, 0.23]; // face and hands catch the light (rubbed and polished)
+  const BRd = [0.25, 0.2, 0.15];
+  const shade = (c: number[], ny: number) => {
+    const k = ny < 0 ? 0.78 + 0.22 * (1 + ny) : 1;
+    const g = Math.max(0, ny) * 0.18; // a little verdigris on the tops
+    return [c[0]! * k * (1 - g) + 0.27 * g, c[1]! * k * (1 - g) + 0.33 * g, c[2]! * k * (1 - g) + 0.26 * g];
+  };
+  const pose: RideTargets = {
+    hips: new THREE.Vector3(0, 0.6, 0),
+    feet: [new THREE.Vector3(-0.19, 0.008, 0.4), new THREE.Vector3(0.15, 0.008, 0.6)],
+    grips: [new THREE.Vector3(-0.2, 0.6, 0.38), new THREE.Vector3(0.31, 0.71, 0.27)],
+    lean: -0.04,
+  };
+  const look: Look = {
+    skin: BR,
+    hair: BR,
+    hairStyle: 'long',
+    top: { kind: 'overcoat', color: BR, m: M.wool, hemY: 0.5, ease: 0.03, collar: 'coat', rib: BR },
+    shirt: BR,
+    pants: { m: M.wool, color: BR, fit: 'straight' },
+    shoes: { kind: 'chelsea', color: BR, sole: BR },
+    pack: null,
+    shape: { shoulder: 1, hip: 1.08, waist: 1.18, bust: 0 },
+  };
+  const body = Human.bake(look, pose);
+  const lit = ctx.lit;
+  const base = lit.pos.length / 3;
+  for (let i = 0; i < body.mat.length; i++) {
+    const p = at(body.pos[i * 3]!, body.pos[i * 3 + 1]!, body.pos[i * 3 + 2]!);
+    const n = dirW(body.nrm[i * 3]!, body.nrm[i * 3 + 1]!, body.nrm[i * 3 + 2]!);
+    const m = body.mat[i]!;
+    const c = shade(m === M.skin ? BRx : m === M.hair ? BRd : BR, body.nrm[i * 3 + 1]!);
+    lit.pos.push(p.x, p.y, p.z);
+    lit.nrm.push(n.x, n.y, n.z);
+    lit.col.push(c[0]!, c[1]!, c[2]!);
+    lit.emis.push(0);
+  }
+  for (const i of body.index) lit.idx.push(base + i);
+
+  // world-space quad / rod helpers for the bronze bits (model-frame points)
+  const quadM = (a: number[], b: number[], c: number[], d: number[], out: number[], color: number[]) => {
+    const A = at(a[0]!, a[1]!, a[2]!);
+    const B = at(b[0]!, b[1]!, b[2]!);
+    const C = at(c[0]!, c[1]!, c[2]!);
+    const D = at(d[0]!, d[1]!, d[2]!);
+    const cr = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A));
+    if (cr.dot(dirW(out[0]!, out[1]!, out[2]!)) >= 0) lit.quad(A, B, C, D, color);
+    else lit.quad(A, D, C, B, color);
+  };
+  const boxM = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: number[]) => {
+    quadM([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], shade(color, 1));
+    quadM([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], color);
+    quadM([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], color);
+    quadM([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [1, 0, 0], color);
+    quadM([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], color);
+  };
+  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, color: number[], sides = 6) => {
+    const ax = new THREE.Vector3().subVectors(b, a).normalize();
+    const u = new THREE.Vector3(1, 0, 0).cross(ax);
+    if (u.lengthSq() < 1e-4) u.set(0, 0, 1).cross(ax);
+    u.normalize();
+    const v = new THREE.Vector3().crossVectors(ax, u);
+    for (let i = 0; i < sides; i++) {
+      const t0 = (i / sides) * Math.PI * 2;
+      const t1 = ((i + 1) / sides) * Math.PI * 2;
+      const o0 = u.clone().multiplyScalar(Math.cos(t0) * r).addScaledVector(v, Math.sin(t0) * r);
+      const o1 = u.clone().multiplyScalar(Math.cos(t1) * r).addScaledVector(v, Math.sin(t1) * r);
+      const mid = o0.clone().add(o1);
+      quadM([a.x + o0.x, a.y + o0.y, a.z + o0.z], [a.x + o1.x, a.y + o1.y, a.z + o1.z], [b.x + o1.x, b.y + o1.y, b.z + o1.z], [b.x + o0.x, b.y + o0.y, b.z + o0.z], [mid.x, mid.y, mid.z], color);
+    }
+  };
+
+  // ---- armchair, mostly under the coat: seat, arms on turned front posts, a back to mid-back
+  boxM(-0.3, 0.36, -0.32, 0.3, 0.45, 0.2, BRd);
+  boxM(-0.3, 0.45, -0.36, 0.3, 1.0, -0.3, BRd);
+  boxM(-0.32, 0.98, -0.38, 0.32, 1.04, -0.28, BR);
+  for (const sx of [-1, 1]) {
+    boxM(sx * 0.3 - 0.035, 0.66, -0.34, sx * 0.3 + 0.035, 0.7, 0.24, BR);
+    rod(new THREE.Vector3(sx * 0.3, 0, 0.2), new THREE.Vector3(sx * 0.3, 0.68, 0.2), 0.028, BR, 8);
+    rod(new THREE.Vector3(sx * 0.3, 0.45, -0.31), new THREE.Vector3(sx * 0.3, 0.67, -0.31), 0.022, BR, 6);
+  }
+  // the coat falling over the seat: down each side and between the legs to the plate
+  for (const sx of [-1, 1]) {
+    quadM([sx * 0.29, 0.47, -0.3], [sx * 0.29, 0.47, 0.18], [sx * 0.35, 0.01, 0.24], [sx * 0.35, 0.01, -0.33], [sx, 0, 0], BR);
+    quadM([sx * 0.29, 0.47, 0.18], [sx * 0.12, 0.45, 0.24], [sx * 0.16, 0.01, 0.3], [sx * 0.35, 0.01, 0.24], [0, 0, 1], BR);
+  }
+  quadM([-0.12, 0.45, 0.24], [0.12, 0.45, 0.24], [0.16, 0.01, 0.3], [-0.16, 0.01, 0.3], [0, 0, 1], BRd);
+
+  // ---- cane in the left hand, down by the chair's front post
+  const hL = body.joints[BI.handL]!;
+  const top = new THREE.Vector3(hL.x + 0.01, hL.y - 0.05, hL.z + 0.06);
+  rod(top, new THREE.Vector3(top.x + 0.02, 0.0, top.z + 0.12), 0.011, BRd, 6);
+  rod(new THREE.Vector3(top.x - 0.03, top.y + 0.015, top.z), new THREE.Vector3(top.x + 0.035, top.y + 0.015, top.z), 0.018, BR, 6);
+
+  // ---- tricorn hat held upright against the outside of the right knee, crown turned out, one
+  // corner up under his hand (as in the photos)
+  const knee = body.joints[BI.shinR]!;
+  const hc = new THREE.Vector3(knee.x - 0.1, knee.y - 0.07, knee.z - 0.03);
+  const hatUp = new THREE.Vector3(-1, -0.12, 0.08).normalize(); // crown axis
+  const hatF = new THREE.Vector3(0, 0, 1).addScaledVector(hatUp, -hatUp.z).normalize();
+  const hatS = new THREE.Vector3().crossVectors(hatUp, hatF);
+  const hp = (r: number, ang: number, h: number) =>
+    hc.clone().addScaledVector(hatF, Math.cos(ang) * r).addScaledVector(hatS, Math.sin(ang) * r).addScaledVector(hatUp, h);
+  const crownR = 0.085;
+  for (let i = 0; i < 10; i++) {
+    const a0 = (i / 10) * Math.PI * 2;
+    const a1 = ((i + 1) / 10) * Math.PI * 2;
+    const p = [hp(crownR, a0, 0), hp(crownR, a1, 0), hp(crownR * 0.95, a1, 0.1), hp(crownR * 0.95, a0, 0.1)];
+    const out = hp(1, (a0 + a1) / 2, 0).sub(hc);
+    quadM([p[0]!.x, p[0]!.y, p[0]!.z], [p[1]!.x, p[1]!.y, p[1]!.z], [p[2]!.x, p[2]!.y, p[2]!.z], [p[3]!.x, p[3]!.y, p[3]!.z], [out.x, out.y, out.z], BR);
+    const c = hp(0, 0, 0.1);
+    const q = [hp(crownR * 0.95, a0, 0.1), hp(crownR * 0.95, a1, 0.1)];
+    quadM([c.x, c.y, c.z], [q[0]!.x, q[0]!.y, q[0]!.z], [q[1]!.x, q[1]!.y, q[1]!.z], [c.x, c.y, c.z], [hatUp.x, hatUp.y, hatUp.z], BR);
+  }
+  // brim cocked up on three sides into a triangle
+  const corner = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3].map((a) => a + Math.PI / 2);
+  for (let i = 0; i < 3; i++) {
+    const a0 = corner[i]!;
+    const a1 = corner[(i + 1) % 3]!;
+    const b0 = hp(0.18, a0, 0.0);
+    const b1 = hp(0.18, a1, 0.0);
+    const t0 = hp(0.2, a0, 0.085);
+    const t1 = hp(0.2, a1, 0.085);
+    const out = hp(1, (a0 + a1) / 2, 0).sub(hc);
+    quadM([b0.x, b0.y, b0.z], [b1.x, b1.y, b1.z], [t1.x, t1.y, t1.z], [t0.x, t0.y, t0.z], [out.x, out.y, out.z], BR);
+    const c = hc;
+    quadM([c.x, c.y, c.z], [b0.x, b0.y, b0.z], [b1.x, b1.y, b1.z], [c.x, c.y, c.z], [-hatUp.x, -hatUp.y, -hatUp.z], BRd);
+  }
 });
 
 // ------------------------------------------------------------------ Locust Walk bridge over 38th Street (the "1949 Bridge")

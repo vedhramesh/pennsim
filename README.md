@@ -7,7 +7,7 @@ no engine. Runs on desktop and mobile Safari/Chrome (WebGL2).
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173/pennsim/
+npm run dev          # http://localhost:5173/
 ```
 
 The preprocessed campus (`public/data`) is committed, so this works without fetching anything.
@@ -69,8 +69,11 @@ rodin, franklin-field.
 ## Deploy
 
 Push to `main` on GitHub with Pages set to "GitHub Actions" (Settings → Pages). The workflow in
-`.github/workflows/deploy.yml` builds and publishes to `https://<you>.github.io/pennsim/`. If the repo
-is named something else, change `base` in `vite.config.ts`.
+`.github/workflows/deploy.yml` builds and publishes it. It's served from the root of the custom
+domain https://upennsim.com (set under Settings → Pages → Custom domain; `public/CNAME` is kept for
+reference), so `base` in `vite.config.ts` is `/`. Every asset URL goes through `assetUrl()`
+(`src/world/loader.ts`), so moving it means changing `base` and the absolute `og:` / `twitter:`
+URLs in `index.html`, nothing else.
 
 ## Testing aids
 

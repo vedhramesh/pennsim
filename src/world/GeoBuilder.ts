@@ -3,7 +3,7 @@
 import earcut from 'earcut';
 import * as THREE from 'three';
 
-export const KIND = { wall: 0, roof: 1, parapet: 2, trim: 3, porchWall: 4, porchTrim: 5 } as const;
+export const KIND = { wall: 0, roof: 1, parapet: 2, trim: 3, porchWall: 4, porchTrim: 5, roofMetal: 6 } as const;
 
 export interface WallStyle {
   preset: number;

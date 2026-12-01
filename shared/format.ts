@@ -106,6 +106,7 @@ export const BFLAG = {
   hero: 2, // geometry replaced by a hero builder; footprint still used for collision
   skywalk: 4, // floating slab (minHeight > 0)
   noWindows: 8,
+  /** has a real roof (data/roofs.json): no parapet, the roof is drawn from meta.roofs */
   customRoof: 16,
 } as const;
 
@@ -167,6 +168,8 @@ export interface ChunkMeta {
     hero?: string;
     /** carved porches: [Ax, Az, Bx, Bz, depth, ceiling, floor, arch, front thickness, (from, to, top)...] */
     porch?: number[][];
+    /** real roofs: [1 wing, ax, az, bx, bz, halfWidth, eave, ridge, bands, endA, endB, pierA, pierB, brick 0xRRGGBB or -1] or [2 drum, cx, cz, r, eave, rCrown, crown, rCentre, centre, bands] */
+    roofs?: number[][];
   }[];
 }
 

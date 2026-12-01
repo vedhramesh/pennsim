@@ -7,6 +7,7 @@ import { insetRing, pointInRing, simplifyRing, type Ring } from '../hero/kit';
 import type { BuildingPart, ChunkData } from './chunkData';
 import { ColBuilder, GeoBuilder, KIND, type WallStyle } from './GeoBuilder';
 import { meshPorchEdge, parsePorches, porchesOnEdge } from './porches';
+import { meshRoofs } from './roofs';
 
 export function seedOf(id: string): number {
   let h = 2166136261;
@@ -129,6 +130,7 @@ function meshPart(part: ChunkData['parts'][number], b: ChunkData['meta']['buildi
         }
       col.cap(part.rings, eave);
       if (skywalk) col.cap(part.rings, part.minH);
+      if (b.roofs) meshRoofs(b.roofs, null as unknown as WallStyle, null, col);
     }
     if (heroHandled || mode === 'glb') return;
 
@@ -143,7 +145,8 @@ function meshPart(part: ChunkData['parts'][number], b: ChunkData['meta']['buildi
       mix: part.mix ?? undefined,
       fac: part.fac,
     };
-    const parapet = !pitched && !skywalk && !buffer && part.height > 4.5 ? PARAPET : 0;
+    const customRoof = (part.flags & BFLAG.customRoof) !== 0;
+    const parapet = !pitched && !skywalk && !buffer && !customRoof && part.height > 4.5 ? PARAPET : 0;
     for (const ring of part.rings) {
       for (let i = 0; i < ring.length; i++) {
         const a = ring[i]!;
@@ -161,5 +164,7 @@ function meshPart(part: ChunkData['parts'][number], b: ChunkData['meta']['buildi
       geo.cap(part.rings, part.height, style, true, KIND.roof);
     }
     if (skywalk) geo.cap(part.rings, part.minH, style, false, KIND.roof);
+    // a real roof (data/roofs.json) on top of the flat one
+    if (b.roofs) meshRoofs(b.roofs, style, geo, null);
   }
 }

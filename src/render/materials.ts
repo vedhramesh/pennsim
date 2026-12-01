@@ -453,6 +453,9 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
         float segLen = vInfo.z;
         float floorH = vInfo.w;
         float kind = vInfo2.x;
+        // a real metal roof (kind 6): grey standing-seam metal, weathered a little
+        bool metalRoof = kind > 5.5;
+        if (metalRoof) kind = 1.0;
         // under a porch roof (kinds 4 = wall, 5 = trim): out of the sky's light
         float under = kind > 3.5 ? 1.0 : 0.0;
         if (kind > 4.5) kind = 3.0;
@@ -465,7 +468,15 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
         if (kind < 2.5 && sec < 7 && vMix.w < vMix.y) pp = sec;   // this wall is in the building's second material
         vec3 col;
         vec3 emis = vec3(0.0);
-        if (kind > 0.5 && kind < 1.5) {
+        if (metalRoof) {
+          float t = texture(uWallTex, vec3(vWorld.xz / 3.0, 7.0)).r;
+          // seams every ~0.55 m running down the slope (across the contour)
+          vec3 nn = normalize(vNrm);
+          vec2 across = normalize(vec2(-nn.z, nn.x) + 1e-5);
+          float sm = abs(fract(dot(vWorld.xz, across) / 0.55) - 0.5);
+          float seam = 1.0 - 0.18 * smoothstep(0.44, 0.5, sm) * step(0.2, nn.y) * step(nn.y, 0.98);
+          col = vec3(0.47, 0.49, 0.5) * (0.82 + 0.3 * t) * seam;
+        } else if (kind > 0.5 && kind < 1.5) {
           float t = texture(uWallTex, vec3(vWorld.xz / 3.0, 7.0)).r;
           col = uRoof[pi] * (0.7 + 0.6 * t) * (0.92 + 0.16 * seed);
         } else if (vFac > -0.5 && uFacOn > 0.5) {
@@ -904,8 +915,11 @@ export function getWalkMaterial(): THREE.ShaderMaterial {
 
 // ------------------------------------------------------------------ vertex-colored lit stuff (hero bits, statues, props, character)
 
-export function makeLitMaterial(opts: { side?: THREE.Side } = {}): THREE.ShaderMaterial {
+/** `inlay`: stone set into paving (the compass) gets pulled toward the camera a touch more than
+ *  the walk ribbons are (see getWalkMaterial), so it shows on top of the bricks it's set into. */
+export function makeLitMaterial(opts: { side?: THREE.Side; inlay?: boolean } = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    defines: opts.inlay ? { INLAY: '' } : {},
     uniforms: { ...U },
     vertexShader: /* glsl */ `
       ${COMMON}
@@ -931,6 +945,11 @@ export function makeLitMaterial(opts: { side?: THREE.Side } = {}): THREE.ShaderM
         vec3 ln = normalize(mat3(m) * normal);
         vLight = lightAt(ln, 1.0);
         vSun = sunAt(ln);
+        #ifdef INLAY
+          vec3 toCam = cameraPosition - wp.xyz;
+          float dc = length(toCam);
+          wp.xyz += toCam / max(dc, 0.001) * min(0.075 + dc * 0.0018, dc * 0.5);
+        #endif
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,

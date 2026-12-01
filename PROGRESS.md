@@ -51,6 +51,7 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - [x] 27. Round 23: synthesized sound (footsteps by surface, scooter, positioned cars, crowd, city, wind, birds) and photo mode (DECISIONS 100-101)
 - [x] 28. Round 24: Huntsman's stepped metal roofs and brick drum from the aerial photo, the compass redone from the photo (true north, visible from every angle), spawn on the compass facing the sunset, a posed bronze Franklin on a proper pedestal, number-only placards gone, link-preview card + favicon (DECISIONS 102-107)
 - [x] 29. Round 25: Locust's low green railings restored along the whole walk, beds and lawn, both sides (DECISIONS 108)
+- [x] 30. Custom domain: served from the root of upennsim.com, link-preview tags updated (DECISIONS 109)
 
 ## Notes
 - Screenshot harness: `npx vite build && npx vite preview --port 4173` then `python3 tools/shot.py "?query" out.png`. Params: debug=top, hour=H, pos=x,z,deg[,y], cam=yawDeg,pitchDeg,dist, hud=0, fps=1, crisp=1.

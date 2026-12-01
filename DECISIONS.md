@@ -552,3 +552,6 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      path, plaza, street or building meets it and none on the bridge or its ramps (which have
      their own). 0.5 m, dark green posts every 1.4 m and a top rail, no hoops (item 50); solid,
      so on foot you hop them, and on the scooter you leave Locust at a gap.
+109. **Served from https://upennsim.com** (Vedh's Cloudflare domain on GitHub Pages): `base` is
+     `/`, and the link-preview tags point at upennsim.com. All runtime asset URLs go through
+     `assetUrl()`, which follows `base`, so nothing else has a path baked in.

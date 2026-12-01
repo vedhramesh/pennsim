@@ -9,7 +9,7 @@ with sync_playwright() as p:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and '404' not in m.text else None)
-        pg.goto(f"http://localhost:4173/pennsim/{q}")
+        pg.goto(f"http://localhost:4173/{q}")
         try: pg.wait_for_selector('body[data-ready="1"]', timeout=120000)
         except Exception as e: errs.append('TIMEOUT')
         pg.wait_for_timeout(1800)

@@ -1,0 +1,68 @@
+{
+  "comment": "Real roofs for buildings whose footprint-extruded tiers looked wrong, from photos plus the LiDAR. Plan geometry (game x, z metres) is read off the building's footprint; every height (eaves, ridges, chimneys, the crown of a drum) is measured from the LiDAR at build time, so nothing vertical is guessed. 'split' cuts the footprint so a lower wing gets its own wall height. wing: a pitched roof along axis a -> b, halfWidth to the wall lines, in 'bands' sloped bands with small steps between them (as in the photo); ends 'gable' (a brick end wall carried above the roof, with the chimney / pier the LiDAR shows at the ridge, if any) or 'abut' (runs into a taller part, here the tower: the 38th St wing's roof stops at the tower's widest point, as the LiDAR shows its west slope running along the tower's side). drum: a round tower carried up to its LiDAR eave with a stepped conical roof to the LiDAR crown, then the LiDAR's lower centre. 'brick': the colour of the end walls and piers (from the photo facade, data/facades.json).",
+  "buildings": [
+    {
+      "match": "Huntsman Hall$",
+      "photo": "aerial photo supplied by Vedh (from over 38th St looking east): the round tower with a three-tier stepped grey metal roof, and the 38th St wing with a three-band stepped metal roof between brick end walls, a brick pier at the Locust end",
+      "split": [
+        [
+          -392.62,
+          -150.0
+        ],
+        [
+          -399.58,
+          -107.0
+        ],
+        [
+          -330.0,
+          -107.0
+        ],
+        [
+          -330.0,
+          -150.0
+        ]
+      ],
+      "drum": {
+        "cx": -382.76,
+        "cz": -199.66,
+        "r": 23.76,
+        "bands": 3
+      },
+      "wings": [
+        {
+          "name": "38th St wing",
+          "piece": "main",
+          "a": [
+            -409.29,
+            -121.3
+          ],
+          "b": [
+            -396.66,
+            -199.66
+          ],
+          "halfWidth": 11.89,
+          "bands": 3,
+          "endA": "gable",
+          "endB": "abut"
+        },
+        {
+          "name": "Locust Walk wing",
+          "piece": "split",
+          "a": [
+            -350.05,
+            -121.8
+          ],
+          "b": [
+            -396.97,
+            -129.37
+          ],
+          "halfWidth": 9.92,
+          "bands": 3,
+          "endA": "gable",
+          "endB": "abut"
+        }
+      ],
+      "brick": "#b56450"
+    }
+  ]
+}

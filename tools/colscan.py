@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 320, 'height': 200})
     pg.on('pageerror', lambda e: print('PAGEERR', e))
-    pg.goto("http://localhost:4173/pennsim/?hud=0&scan=1")
+    pg.goto("http://localhost:4173/?hud=0&scan=1")
     pg.wait_for_selector('body[data-ready="1"]', timeout=180000)
     x = X0
     while x < X1:

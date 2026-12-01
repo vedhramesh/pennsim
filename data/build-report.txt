@@ -27,7 +27,8 @@ hero rodin: 1382021
 hero franklin-field: 1466955
 presets: collegiate=211, furness=12, concrete=59, glass=11, rowhouse=404, generic=0, stone=14
 terrain: LiDAR 2260x1400 @ 1 m, y=0 is NAVD88 17.7 m; campus spans -18.8..15.2 m
-roofs: LiDAR re-measured 250 building heights; 194 buildings split into height tiers (+436 tier parts)
+roofs: LiDAR re-measured 249 building heights; 193 buildings split into height tiers (+432 tier parts)
+roof: John M. Huntsman Hall: 38th St wing: eave 24.4 m, ridge 32.8 m, pier at the gable end to 37.0 m; Locust Walk wing: eave 16.7 m, ridge 23.4 m, pier at the gable end to 27.4 m; drum: walls 24.4-44.9 m, crown 54.6 m at r 13 m, centre 51.0 m inside r 11 m
 ground sources: water=4, grass=193, parking=112, path=8999, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=38, mulch=38
 Locust serpentine paving: from its west end (40th St) to x -112 (36th St)
 walk paving stops at car roads: 0 crossings
@@ -44,7 +45,7 @@ bridge: LiDAR deck profile from top surface: 57/57 samples, 9.4..14.4 m
 placement locust-bridge: OSM bridge way (1949 Bridge)
 placement franklin-field-turf: 16091 m² inside the horseshoe
 photo facades: 34 buildings; no building matched: re:^(Claudia )?Cohen Hall$|^Logan Hall$
-facade ledges: 18 belt courses / cornices from photo facades
+facade ledges: 19 belt courses / cornices from photo facades
 shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground floor
 paths: levelled 3028 roads, paths and walks (smoothed along their length, flat across)
 Locust avenue: 94 trees from the LiDAR canopy, trunks in the beds
@@ -86,6 +87,7 @@ porches: 8 carved from photos (data/porches.json)
 door paths to Locust Walk: 10
 road markings: 4367 pieces
 props: osmTrees=291, rowTrees=0, parkTrees=933, streetTrees=1888, osmLamps=101, pathLamps=1058, roadLamps=1082
+spawn: on the compass, looking down Locust Walk at 279°
 stop signs: 2 all-way junctions, 10 single approaches
 scooters: 344 at 107 racks
 traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 1995 walking lines, 2500 parked cars

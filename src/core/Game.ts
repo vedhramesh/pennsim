@@ -1,7 +1,7 @@
 import { baseUnder, groundAt, groundTypeAt, heightAt, liftRange, loadTerrain, onDeck, surfaceAt, terrainMin } from '../world/terrain';
 import { Sound, surfaceOf } from '../audio/Sound';
 import { setFacadeTable } from '../render/materials';
-import { setNoExtend } from '../world/walks';
+import { setInlays, setNoExtend } from '../world/walks';
 import { buildSigns } from '../world/signs';
 import { GrassField } from '../world/grass';
 import { loadSkyline } from '../world/skyline';
@@ -272,11 +272,16 @@ export class Game {
       ends.push([p.x + Math.cos(p.rot) * L / 2, p.z + Math.sin(p.rot) * L / 2], [p.x - Math.cos(p.rot) * L / 2, p.z - Math.sin(p.rot) * L / 2]);
     }
     setNoExtend(ends);
+    // the compass is set into Locust's paving: a walk crossing it (37th Street's) dips under Locust
+    // within 6.2 m, so its ribbon (3.5 m half-width) comes back up just outside Locust's 5 m
+    // half-width instead of rising through the bricks or the stone
+    setInlays(this.manifest.placements.filter((p) => p.kind === 'compass').map((p) => [p.x, p.z, 6.2] as [number, number, number]));
     const lit = new LitBuilder();
     const col = new ColBuilder();
     for (const p of this.manifest.placements) {
       const b = PLACEMENT_BUILDERS[p.kind];
-      this.placements.push({ x: p.x, z: p.z, label: p.label && p.kind !== 'locustBridge' ? p.label : undefined });
+      // placard text only: some kinds carry numbers in their label (bridge length, compass bearing, model scale)
+      this.placements.push({ x: p.x, z: p.z, label: p.label && /[a-z]/i.test(p.label) && p.kind !== 'locustBridge' ? p.label : undefined });
       if (!b || heroHints.glbStatues.has(p.slug)) continue;
       const extras: THREE.Object3D[] = [];
       const l0 = lit.pos.length;

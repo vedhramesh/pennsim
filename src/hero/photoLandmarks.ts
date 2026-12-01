@@ -238,7 +238,7 @@ function richards(ctx: HeroContext, eave: number, rows: Row[], bayW: number, fro
       const ops = rowsFor(f, bayW, rows, (u) => !!isFront && Math.abs(u - fr!.u) < 3.4);
       if (isFront && fr) {
         // the door at the top of the porch steps, the big window over it
-        if (opts.porch || opts.door) ops.push({ u: fr.u, y: opts.porch ? 1.5 : 0, w: 1.8, h: 3.3, shape: 'pointed', kind: 'door', depth: 0.45, hood: !opts.porch });
+        if (opts.porch || opts.door) ops.push({ u: fr.u, y: opts.porch ? 2.0 : 0, w: 1.8, h: 3.3, shape: 'pointed', kind: 'door', depth: 0.45, hood: !opts.porch });
         ops.push({ u: fr.u, y: rows[2]!.y, w: 2.6, h: rows[2]!.h + 1.4, shape: 'pointed', lights: 3, transom: 0.55, hood: true, sill: true });
       }
       return ops;
@@ -266,7 +266,7 @@ function richards(ctx: HeroContext, eave: number, rows: Row[], bayW: number, fro
     pinnacle(ctx.lit, p[0], p[1], eave - 0.8, 0.55, 5.6, 2.6, RED_TRIM, RED_TRIM);
   }
   if (opts.porch)
-    porch(ctx, f, fr.u, { w: 4.6, d: 1.4, wall: 6.2, gable: 3.0, floor: 1.5, arch: 'pointed', archW: 2.3, archH: 3.9, color: SERP_TRIM, roof: COL.slate, dress, steps: 9, tread: 0.3, stepColor: [0.62, 0.62, 0.58], pinnacles: SERP_TRIM });
+    porch(ctx, f, fr.u, { w: 5.4, d: 2.6, wall: 8.2, gable: 3.6, floor: 2.0, arch: 'pointed', archW: 2.6, archH: 4.9, color: SERP_TRIM, roof: COL.slate, dress, steps: 12, tread: 0.3, stepColor: [0.62, 0.62, 0.58], pinnacles: SERP_TRIM });
 }
 
 registerHero('college-hall', (ctx) => {

@@ -9,7 +9,7 @@
       "lon": -75.1952509,
       "osm": "^LOVE$",
       "radius": 150,
-      "rotDeg": 0
+      "rotDeg": 90
     },
     {
       "slug": "zipper",
@@ -28,7 +28,7 @@
       "lon": -75.1973807,
       "osm": "Ben on the Bench|Franklin on a Bench|Benjamin Franklin.*Bench",
       "radius": 150,
-      "rotDeg": 180
+      "rotDeg": 270
     },
     {
       "slug": "compass",

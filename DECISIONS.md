@@ -555,3 +555,4 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
 109. **Served from https://upennsim.com** (Vedh's Cloudflare domain on GitHub Pages): `base` is
      `/`, and the link-preview tags point at upennsim.com. All runtime asset URLs go through
      `assetUrl()`, which follows `base`, so nothing else has a path baked in.
+110. **Fixes from Vedh**: the heart turned 90° to face College Hall; the mop bench faces the 37th Street walk beside it; College Hall's porch raised per his photo (floor 2 m up 12 steps, a 4.9 m pointed arch, walls to 8.2 m with the gable peak at 11.8 m, 2.6 m deep).

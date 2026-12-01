@@ -1,0 +1,91 @@
+{
+  "comment": "Per-building look overrides. Keys: a city BIN or OSM id ('osm' + w/r id), 'name:<exact name>', or 're:<regex>' matched case-insensitively against the OSM or city name. Fields: preset (collegiate|furness|concrete|glass|rowhouse|generic|stone), color ('#rrggbb' wall tint), roof ('hip' or 'flat'), floorHeight (m), height (m), minHeight (m), noWindows, skip. Later matches refine earlier ones.",
+  "re:^(Claudia )?Cohen Hall$|^Logan Hall$": {
+    "preset": "stone",
+    "roof": "hip",
+    "floorHeight": 4.6
+  },
+  "re:^Hayden Hall$": {
+    "preset": "furness",
+    "roof": "hip"
+  },
+  "re:Penn Museum|Museum of Archaeology": {
+    "preset": "collegiate",
+    "roof": "hip",
+    "color": "#a65a40",
+    "floorHeight": 5
+  },
+  "re:^The ARCH$|Christian Association": {
+    "preset": "stone",
+    "roof": "hip"
+  },
+  "re:Kelly Writers House|Perry World House|Locust House|Sweeten Alumni House|Carriage House|Eisenlohr|Penn Women's Center": {
+    "roof": "hip"
+  },
+  "re:Fraternity|Sorority|^Saint Anthony Hall|^Psi Upsilon|Castle": {
+    "roof": "hip"
+  },
+  "re:^Saint Anthony Hall|^Psi Upsilon|The Castle": {
+    "preset": "stone"
+  },
+  "re:Church|Cathedral|Chapel|Tabernacle": {
+    "preset": "stone",
+    "roof": "hip",
+    "floorHeight": 8,
+    "noWindows": false
+  },
+  "re:^Fisher[- ]Bennett Hall$|^Towne Building$|^Moore School|^Hayden Hall$|^Leidy Laboratories$|^Weightman Hall$|^Hutchinson Gym": {
+    "preset": "collegiate",
+    "floorHeight": 4.6
+  },
+  "re:^Jon M\\. Huntsman Hall$|^Steinberg Hall|^Steinberg Conference Center$|^Lauder|^Lauder-Fischer Hall$|^Pottruck Center$|^Fagin Hall|^Claire M\\.? Fagin": {
+    "preset": "collegiate"
+  },
+  "re:^David Rittenhouse Lab": {
+    "preset": "collegiate",
+    "color": "#8a4a36"
+  },
+  "re:^Hill College House$": {
+    "preset": "furness",
+    "color": "#7a3a2c"
+  },
+  "re:^Du Bois College House$|^Stouffer|^Gregory|^Class of 1925 House$|^Van Pelt College House$": {
+    "preset": "collegiate"
+  },
+  "re:^Class of 1920 Commons$|^1920 Commons$": {
+    "preset": "concrete",
+    "mix": {
+      "secondary": "glass",
+      "share": 0.45,
+      "ground": "lobby"
+    },
+    "note": "2025 Commons photo (Magpieturtle, CC BY 4.0): concrete walls, glass curtain-wall bands, glazed ground floor"
+  },
+  "re:^Williams Hall$|^Vance Hall$|^Meyerson Hall$|^Annenberg Center": {
+    "preset": "concrete"
+  },
+  "re:^Singh Center|^Levine Hall$|^Amy Gutmann Hall$|^Tangen Hall$|^Vagelos Laboratory|^Perelman Center for Political Science and Economics$": {
+    "preset": "glass"
+  },
+  "re:^Skirkanich Hall$": {
+    "preset": "collegiate",
+    "color": "#8d9563"
+  },
+  "re:^Palestra$": {
+    "preset": "collegiate",
+    "floorHeight": 6
+  },
+  "re:^United States Post Office$|^US Post Office$|30th Street Station": {
+    "preset": "stone",
+    "floorHeight": 7
+  },
+  "re:^Hospital of the University of Pennsylvania$|^Robert Wood Johnson Pavilion$|^Stellar-Chance|^Clinical Research Building$|^Blockley Hall$": {
+    "preset": "collegiate"
+  },
+  "re:Perelman Center for Advanced Medicine|The Pavilion at Penn Medicine|^New Patient Pavilion$|^FMC Tower$|^Evo|^Cira Cent": {
+    "preset": "glass"
+  },
+  "re:^Harnwell|^Harrison|^Rodin|^Sansom Place|^The Chestnut$|^Chestnut Hall$|^The Radian$|^University Crossings$": {
+    "preset": "concrete"
+  }
+}

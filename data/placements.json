@@ -1,0 +1,68 @@
+{
+  "comment": "Statues and props placed by hand. lat/lon are fallbacks; if OSM has a tourism=artwork / historic node matching 'osm' (regex on name) within 'radius' m, its position wins. rotDeg: 0 = facing north, 90 = facing east.",
+  "items": [
+    {
+      "slug": "heart",
+      "kind": "heart",
+      "label": "parody so they don't sue me - VR",
+      "lat": 39.9521641,
+      "lon": -75.1952509,
+      "osm": "^LOVE$",
+      "radius": 150,
+      "rotDeg": 0
+    },
+    {
+      "slug": "zipper",
+      "kind": "zipper",
+      "label": "parody so they don't sue me - VR",
+      "lat": 39.9523442,
+      "lon": -75.1941392,
+      "osm": "Button",
+      "radius": 150,
+      "rotDeg": 180
+    },
+    {
+      "slug": "mop-bench",
+      "kind": "mopBench",
+      "lat": 39.9522901,
+      "lon": -75.1973807,
+      "osm": "Ben on the Bench|Franklin on a Bench|Benjamin Franklin.*Bench",
+      "radius": 150,
+      "rotDeg": 180
+    },
+    {
+      "slug": "compass",
+      "kind": "compass",
+      "lat": 39.9522181,
+      "lon": -75.1972403,
+      "osm": "Compass",
+      "radius": 150,
+      "rotDeg": 0,
+      "cross": [
+        "^Locust Walk$",
+        "37th Street"
+      ]
+    },
+    {
+      "slug": "franklin-statue",
+      "kind": "franklinStatue",
+      "lat": 39.9518939,
+      "lon": -75.1937296,
+      "osm": "^(Benjamin|Ben) Franklin( Statue)?$",
+      "radius": 90,
+      "rotDeg": 0
+    },
+    {
+      "slug": "covenant",
+      "kind": "glbSlot",
+      "lat": 39.9526624,
+      "lon": -75.2006736,
+      "note": "Covenant (Alexander Liberman, 1975), position from OSM node 5515173162. Empty on purpose: drop a model you have rights to at assets/statues/covenant.glb and it loads here."
+    }
+  ],
+  "spawn": {
+    "lat": 39.95202,
+    "lon": -75.1938466,
+    "headingDeg": 180
+  }
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Open this file directly in a browser (no server needed). Load a facade photo, click the wall's
+     4 corners (top-left, top-right, bottom-right, bottom-left), pick which way the wall faces,
+     and copy the JSON into assets/facades/<slug>/facade.json. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Facade corner picker</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 16px; background: #1b1410; color: #f6e7cf; }
+      canvas { max-width: 100%; border: 2px solid #f6e7cf; cursor: crosshair; }
+      pre { background: #000; padding: 10px; white-space: pre-wrap; }
+      button, select, input { font: inherit; margin-right: 8px; }
+    </style>
+  </head>
+  <body>
+    <h2>Facade corner picker</h2>
+    <p>
+      <input type="file" id="file" accept="image/*" />
+      Faces: <select id="facing">
+        <option value="0">north</option><option value="45">NE</option><option value="90">east</option><option value="135">SE</option>
+        <option value="180">south</option><option value="225">SW</option><option value="270">west</option><option value="315">NW</option>
+      </select>
+      <button id="reset">Reset corners</button>
+    </p>
+    <p id="hint">Click: top-left, top-right, bottom-right, bottom-left.</p>
+    <canvas id="c"></canvas>
+    <pre id="out"></pre>
+    <script>
+      const c = document.getElementById('c'), g = c.getContext('2d'), out = document.getElementById('out');
+      let img = null, name = 'photo.jpg', pts = [];
+      const draw = () => {
+        if (!img) return;
+        g.drawImage(img, 0, 0);
+        g.strokeStyle = '#ff4b3a'; g.fillStyle = '#ff4b3a'; g.lineWidth = Math.max(2, img.width / 400);
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        if (pts.length === 4) g.closePath();
+        g.stroke();
+        pts.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, g.lineWidth * 3, 0, 7); g.fill(); });
+        const entry = { [name]: { facing: Number(document.getElementById('facing').value), ...(pts.length === 4 ? { corners: pts.map(p => p.map(Math.round)) } : {}) } };
+        out.textContent = JSON.stringify(entry, null, 2);
+      };
+      document.getElementById('file').onchange = (e) => {
+        const f = e.target.files[0]; if (!f) return; name = f.name;
+        const im = new Image(); im.onload = () => { img = im; c.width = im.width; c.height = im.height; pts = []; draw(); };
+        im.src = URL.createObjectURL(f);
+      };
+      c.onclick = (e) => {
+        if (!img || pts.length >= 4) return;
+        const r = c.getBoundingClientRect();
+        pts.push([(e.clientX - r.left) * (c.width / r.width), (e.clientY - r.top) * (c.height / r.height)]);
+        draw();
+      };
+      document.getElementById('reset').onclick = () => { pts = []; draw(); };
+      document.getElementById('facing').onchange = draw;
+    </script>
+  </body>
+</html>

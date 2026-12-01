@@ -1,0 +1,39 @@
+{
+  "name": "pennsim",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "fetch": "npm run fetch:city && npm run fetch:osm",
+    "fetch:city": "tsx scripts/fetch-city.ts",
+    "fetch:osm": "tsx scripts/fetch-osm.ts",
+    "typecheck": "tsc --noEmit",
+    "build:data": "tsx scripts/build-data.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "assets": "tsx tools/assets.ts",
+    "commons": "tsx tools/commons.ts",
+    "fetch:lidar": "tsx scripts/fetch-lidar.ts",
+    "fetch:skyline": "tsx scripts/fetch-skyline.ts"
+  },
+  "devDependencies": {
+    "@types/earcut": "^3.0.0",
+    "@types/node": "^22.20.7",
+    "@types/three": "^0.187.0",
+    "polygon-clipping": "^0.15.7",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "earcut": "^3.2.4",
+    "fflate": "^0.8.3",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.0"
+  }
+}

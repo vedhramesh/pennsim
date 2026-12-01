@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1410" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Penn Simulator</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="loading" class="screen">
+      <div class="loading-box">
+        <div class="title">PENN SIMULATOR</div>
+        <div class="subtitle">a walkable, slightly crunchy University of Pennsylvania</div>
+        <div class="bar"><div class="bar-fill" id="loading-fill"></div></div>
+        <div class="loading-text" id="loading-text">Booting...</div>
+        <div class="loading-tip" id="loading-tip"></div>
+      </div>
+    </div>
+
+    <div id="unsupported" class="screen hidden">
+      <div class="loading-box">
+        <div class="title">WebGL2 needed</div>
+        <p>
+          Your browser can't run WebGL2, which Penn Simulator needs. Try a recent Chrome, Safari (iOS 15+), Firefox
+          or Edge, and make sure hardware acceleration is turned on.
+        </p>
+      </div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <canvas id="minimap" title="Map (M)"></canvas>
+      <button id="btn-settings" class="hud-btn" aria-label="Settings">☰</button>
+      <div id="place-label"></div>
+      <div id="stats" class="hidden"></div>
+      <div id="attribution">© OpenStreetMap contributors · City of Philadelphia data</div>
+      <div id="placard" class="hidden"></div>
+      <div id="prompt" class="hidden"></div>
+      <div id="help" class="hidden">
+        <b>WASD</b> move · <b>Shift</b> run · <b>T</b> get on / off a scooter · <b>Space</b> jump · <b>Click</b> to look · <b>M</b> map · <b>Esc</b> menu
+      </div>
+    </div>
+
+    <div id="touch" class="hidden">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+      <button id="btn-jump" class="touch-btn" aria-label="Jump">⤒</button>
+      <button id="btn-bike" class="touch-btn hidden" aria-label="Get on or off a scooter">Ride</button>
+    </div>
+
+    <div id="bigmap" class="screen hidden">
+      <button id="btn-close-map" class="hud-btn" aria-label="Close map">✕</button>
+      <canvas id="bigmap-canvas"></canvas>
+      <div class="bigmap-hint">drag the red arrow anywhere to go there · drag the map to move it · scroll or pinch to zoom · M to close</div>
+    </div>
+
+    <div id="settings" class="screen hidden">
+      <div class="panel">
+        <div class="panel-title">Settings</div>
+        <div class="row">
+          <span>Look</span>
+          <select id="set-look">
+            <option value="ps2">PS2</option>
+            <option value="ps3">PS3</option>
+            <option value="hd">Regular</option>
+          </select>
+        </div>
+        <label class="row"><span>Sun shadows</span><input type="checkbox" id="set-shadows" /></label>
+        <div class="row"><span>Outfit</span><select id="set-outfit"></select></div>
+        <div class="row"><span>Skin tone</span><select id="set-skin"></select></div>
+        <div class="row">
+          <span>Time</span>
+          <select id="set-time">
+            <option value="golden">Golden hour</option>
+            <option value="live">Live (Philadelphia time)</option>
+            <option value="manual">Manual</option>
+          </select>
+        </div>
+        <label class="row" id="row-slider"><span id="slider-label">12:00</span><input type="range" id="set-hour" min="0" max="24" step="0.05" /></label>
+        <label class="row"><span>Look sensitivity</span><input type="range" id="set-sens" min="0.3" max="2.5" step="0.05" /></label>
+        <label class="row"><span>Invert look Y</span><input type="checkbox" id="set-invert" /></label>
+        <label class="row"><span>Show FPS</span><input type="checkbox" id="set-fps" /></label>
+        <div class="credits">
+          Map data © OpenStreetMap contributors (ODbL). Building footprints and heights: City of Philadelphia via
+          OpenDataPhilly. Stylized fan project, not affiliated with the University of Pennsylvania.
+          Player motion: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding
+          from NSF EIA-0196217. Landmarks modelled from photos on Wikimedia Commons (see DECISIONS.md).
+        </div>
+        <div id="photo-credits" class="credits hidden"></div>
+        <button id="btn-close-settings" class="big-btn">Back to campus</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

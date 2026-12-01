@@ -1,0 +1,417 @@
+# Decisions made overnight (veto anything over breakfast)
+
+Everything here was a judgment call made while you were asleep. Most are one-line changes.
+
+## Data / world
+
+1. **The Vet school is in, so the south edge isn't strictly Spruce.** Spruce west of 38th would have cut
+   out the Vet school: its buildings (Ryan Hospital, 3800/3900 Spruce, Delancey) sit *south* of Spruce,
+   and your spec explicitly includes it. So the edge dips south around the vet block.
+   Change: `data/boundary.json`, vertices "38th/40th, south of the Vet school".
+2. **The river edge is a guess until OSM arrives.** With no OSM data, the east edge follows the
+   Schuylkill estimated from city footprint addresses on each bank. Once `data/raw/osm.json.gz` exists,
+   the build pushes those vertices across the river and subtracts the real water polygon, so the bank
+   becomes the edge.
+3. **Statue and bridge positions are estimates without OSM.** When OSM artwork nodes named LOVE /
+   Button / Compass etc. exist within 150 m, their real positions win. Without OSM, statues get nudged
+   out of buildings and the 38th St bridge picks the clear east-west corridor nearest where Locust Walk
+   should cross 38th. **Expect the bridge to sit in a slightly wrong spot until OSM is in.**
+4. **Skywalks float.** City FCODE 1830 really is skywalks (small footprints, 25–250 ft up, between
+   hospital towers). They're rendered as slabs 4.2 m thick at their recorded height instead of walls
+   across the street.
+5. **Origin frozen** at College Hall's footprint centroid (39.9514616, -75.1937296).
+6. **The High Rises are heroes too.** Harnwell, Harrison and Rodin got a small builder (ribbon windows,
+   24 floors, rooftop mechanicals) because the generic preset made them look like office blocks.
+7. **City names had stray `\r` characters** (that's why Houston Hall and Rodin didn't match at first).
+   The build trims them.
+
+## Look
+
+8. **PS2 look**: about 448 internal lines, bilinear upscale, 4x4 Bayer dither to 5 bits per channel,
+   a cheap glow, and per-vertex lighting. "Crisp" in settings renders at full resolution with 4x MSAA
+   and no dither.
+9. **Golden hour is frozen at 7.5° elevation, azimuth 286° (WNW).** That's a summer-evening sun, so
+   College Hall's north face (the one you see from spawn) still catches some light. In Live mode the
+   sun goes wherever it really is.
+10. **No real-time shadows.** The character gets a blob shadow, and building bases get a fake AO
+    gradient. This is the main thing that keeps phones at 30+ fps.
+11. **No window geometry.** Windows are a per-floor shader grid that fades to an average color at
+    distance so they don't shimmer. At night about 50–75% of them light up, deterministically per
+    building.
+
+## Statues (all original designs, as agreed)
+
+12. **LOVE's spot**: a chunky red heart reading "love" in slanted lowercase pixel letters, on a plinth
+    with your placard ("parody so they don't sue me - VR"), which pops up on screen when you walk
+    within 7 m.
+13. **The Button's spot**: a giant half-open brass zipper on navy tape, same placard.
+14. **Ben on the Bench's spot**: an empty bench, a mop leaning on it, a yellow bucket, a yellow
+    puddle, and a wet-floor sign.
+15. **In front of College Hall**: a seated Franklin on a pedestal. This is the 1899 Boyle statue,
+    which is public domain.
+16. **Compass**: an inlaid 8-point compass rose with the north point in red.
+
+## Code
+
+17. **Collision uses three-mesh-bvh** with one BVH per chunk, a capsule controller, camera raycasts,
+    and an analytic invisible wall on the playable polygon. Trees and lamps have thin collision posts.
+    You can climb the Franklin Field bleachers.
+18. **Chunks are 200 m**, loaded within 560 m and dropped past 760 m. The camera's far plane tracks
+    the fog distance, so anything you can't see isn't drawn.
+19. **The Quad has walk-in gates.** The Memorial Tower gate (on the north side, near 37th) plus one
+    gate into each other courtyard, through its thinnest wing.
+20. **The repo stays local** as you asked. `.github/workflows/deploy.yml` is ready for when you push.
+
+## Round 3 (map-data realism pass, 2026-11-30)
+
+21. **The boundary follows real streets now**: Chestnut (north), the river, Convention Ave, Civic
+    Center Blvd, University Ave, Baltimore Ave, 40th St. The traced line is pushed 13 m past each
+    street's centerline, so the whole edge street plus its far sidewalk is walkable and the wall sits
+    near the building line. The old invisible wall by the Quad came from a fallback vertex on a
+    "38th Street" that doesn't exist south of Spruce (it's University Ave there). The "Chestnut at the
+    river" vertex was 200 m too far north; it's fixed.
+22. **No other invisible walls.** `?scan=1` + `tools/colscan.py` casts rays at knee and chest height
+    across the whole map and flags collision with nothing visible in front of it. What's left is
+    railing gaps on the bridge and tree trunks a few cm thinner than their collision posts.
+23. **City heights stay, OSM fixes footprints and names.** The city's heights are LiDAR-measured,
+    so they win. Where one city footprint swallows 2+ OSM buildings it's split into the OSM shapes
+    (22 split into 48), OSM-only buildings get added (28), and OSM names beat the city's labels.
+    `roof:shape` pitched roofs become hips (26 of them). `building:colour` and
+    `building:material` tint the walls, with regex overrides in data/overrides/buildings.json.
+24. **Road flicker**: every ground layer now sits at its own height (1.2 cm per priority rank), the
+    polygon cutter no longer leaks overlapping pieces when it hits bad geometry, and the base plane
+    dropped to −0.45 m with a polygon offset. Near plane went to 0.45 m.
+25. **Brick walks are ribbons, not flat fill.** Red running-bond brick with light gray paver
+    edges. On Locust Walk the edges are wide and wavy, with rows of gray paver bars laid across
+    the middle, like the real thing (matched to the public-domain Commons photo "Eastward view of
+    Locust Walk.jpg").
+26. **38th St bridge rebuilt on the real OSM bridge way** (112 m). Long hump, 5.2 m clear at the
+    crown, open only over 38th St and its sidewalks (±22 m) and on embankment past that. It has a
+    charcoal brick deck with gray paver bands, concrete pedestals with dark caps, gray mesh-panel
+    railings, lamps and end bollards. You can walk it, and you can't fall off it.
+27. 38th St really is a divided road in OSM (two one-way carriageways), so the median trees are real.
+
+## Round 4 (detail pass, 2026-11-30). PS2 filter stays on; no NPCs, cars, sound or animals this round.
+
+28. **Elevation is the city's 2022 LiDAR** (PASDA, public), via `scripts/fetch-lidar.ts`, which
+    streams the tiles and writes `data/raw/lidar.bin.gz` (1 m grids: ground, highest return, and
+    bridge deck). y = 0 is the ground around College Hall. The first file Vedh sent was made by a
+    buggy script (it read the wrong byte for point class) and has no ground class. Until the rerun
+    lands, the ground is estimated from the highest-return surface: buildings masked, then a
+    morphological opening, with local relief capped at 2.5 m. The real ground class replaces it
+    automatically on the next `npm run build:data`.
+29. **Everything sits on the terrain**: ground layers are cut on a 4 m grid and draped, walks are
+    resampled every 3 m, buildings stand on the lowest ground under their footprint, statues sit
+    at their spot, and props, the player and the camera follow `surfaceAt()`.
+30. **Roofs come from the LiDAR**: inside each footprint, smooth roof cells are clustered into
+    height levels, and every level above the lowest becomes its own tier, traced from the cells
+    and clipped to the footprint. So Gutmann gets 5-storey wings (~21 m) and its 13-storey spine
+    (~50 m). Hero buildings and OSM pitched roofs keep their own shapes.
+31. **Curbs**: asphalt (and parking lots, rail) sits 15 cm below everything else, with granite
+    curb faces and tops along every asphalt edge, and a per-chunk road mask so you step down off
+    the curb.
+32. **Locust paving**: from the Button (Van Pelt) west to the bridge it's the zigzag ribbon of gray
+    granite setts in basketweave red brick with a narrow granite curb, per Vedh's photo. The rest
+    of Locust is plain basketweave until we have photos. Bricks have cracks, chips, the odd missing
+    one, and grime. Low dark-green hoop railings run wherever Locust's edge meets a planting bed.
+33. **Bridge from 2025 photos**: red brick centre, wide bands of gray engraved donor bricks with
+    bronze plaques, white edge lines, a concrete plinth, and gray vertical-bar railings that sweep
+    from ~1.1 m on the ramps up to ~2.4 m over the street. Bollards, drain grates, and a tall gray
+    lamp near the crown. The deck follows the LiDAR profile, and it's open only where it clears
+    the ground by more than 3 m.
+34. **Stairs** come from OSM steps (141 of 171). The rise comes from the terrain, or from
+    step_count, or from the building the steps lead into, or from the incline tag. Each has stone
+    treads, cheeks, handrails where tagged, and a walkable slope for collision.
+35. **Lamps** never stand inside walks, paths or roads (they get pushed to the edge), and none from
+    OSM land on the bridge. Walks get black Penn lanterns, roads get gray cobra heads.
+36. **Peak fall**: trees have tapered trunks, limbs and twigs, 20-24 leaf-cluster cards each,
+    per-tree species palettes (red/sugar maple, ginkgo, oak, London plane with mottled bark), leaf
+    litter underneath, and heights taken from the LiDAR.
+37. **Furniture from OSM**: benches, BigBelly bins, bike racks, Indego docks, bollards, picnic
+    tables, flagpoles, a drinking fountain. Blue-light phones along Locust and hydrants near
+    corners are placed by rule, since OSM doesn't map them here. There are also fences, walls,
+    retaining walls and hedges, plus road markings: zebra crosswalks, double yellow centre lines,
+    and lane dashes.
+38. **Windows** reflect the sky (fresnel + sun glint), have frames and muntins (thin dark frames
+    on modern presets), stone sills and lintels on masonry, and random blinds. Masonry buildings
+    get a stone water table along the base.
+
+## Round 5 (2026-11-30)
+
+39. **Paths are levelled.** Every road, path and walk gets a height profile smoothed along its
+    length (Locust σ≈12 m, other walks 8 m, footpaths 5 m, roads 9 m), flat across its width, and
+    blended into the ground beside it over 2-3 m. Brick walks have granite curb faces down both
+    edges to whatever ground is next to them.
+40. **Stairs:** 164 of 171 OSM steps get a flight (the other 6 are indoors, between two points
+    inside the same building). The rise comes from the levelled ground, the raw 1 m LiDAR ground
+    at each end, or step_count. Failing those it comes from the building the steps lead into,
+    or the incline tag. The ground under each flight is ramped so the walks meet it.
+41. **Facades from data only.** A building gets a second material on some of its walls only when
+    a source says so: OSM `building:material` lists two, or an override checked against a photo
+    (so far 1920 Commons, from the 2025 Commons photo: concrete, glass curtain-wall bands, glazed
+    ground floor). No guessing from construction year. 43 buildings with shops or restaurants
+    inside them (OSM points) get a shopfront ground floor with a sign band. Brick is real size now
+    (~8 cm courses, ~21 cm bricks), each brick building gets one of a few red/brown/buff palettes,
+    and window size and spacing vary per building.
+42. **Windows never sink into a slope**: each wall knows how high the ground beside it is, and its
+    windows start at the first full floor above that.
+43. **Doors only where the map says people go in**: a mapped entrance node (the OSM fetch now asks
+    for entrance/door nodes; the current pull has none), or a path, walk or stair ending at a
+    building wall. That gives 151 doors, each set into that wall: stone surround with wood doors
+    and a transom on masonry, glass in a dark frame on modern buildings and shops, plus a
+    threshold step and a light. Hero buildings keep their hand-built entrances.
+
+## Round 6 (2026-11-30): facades from photos, curbs, Locust lowered
+
+44. **Photo facades** (`data/facades.json`) cover 35 buildings so far. Every entry names the photo it
+    was written from (Penn Facilities building pages, or Commons/Wikipedia CC images) and gives
+    bottom-to-top bands (material, colour, window type and size, frame colour, glass tint),
+    pilasters, string courses, and doors. Walls without a photo keep the generic look; nothing is
+    invented for them. Van Pelt is no longer a hand-built hero, because its photo facade is closer.
+45. **Doors from photos** go on the side the photo shows. That side is either a compass side, the
+    side facing a named street/walk (`toward:^Locust Walk$`), or the side facing a known
+    landmark (`toward:@zipper` puts Van Pelt's door at the Button). On those sides, path-end
+    doors are suppressed, so the photo wins. Door styles: wood with stone surround, glass, Gothic
+    pointed arch, rowhouse, and glass under a canopy. The Claudia Cohen door was left out because
+    the photo doesn't make its side certain.
+46. **Curbs**: road curbs now stand 5-7 cm proud of the sidewalk (15 cm granite top), on top of the
+    15 cm drop to the asphalt. Brick walks get raised granite curb strips along both edges.
+47. **Locust sits ~4 cm below the grass.** The ground under it is a sunken brick layer, and its
+    paving, the bridge ends and your feet all follow it. Only Locust is sunken; other brick walks
+    keep their paving ribbon just above the path.
+48. **Locust paving pattern** is a squared meander (a squared S): gray bars across the walk every
+    2.6 m, joined alternately along the right and left edges, with the side runs parallel to the
+    walk. It runs from Locust's west end (40th St) to where it crosses 36th St (found from the map,
+    x ≈ -112); east of that, and on the bridge, the paving stays plain. Source: Vedh's photos.
+49. **Bridge centre strip** is dark gray brick, not red.
+50. **No zigzag hoops** between the green rail posts on Locust: they aren't there in real life.
+51. **Building lettering** (11 signs) comes only from photos of the actual entrances: 1920 Commons,
+    Steinberg-Dietrich, Meyerson/Weitzman, Dinan, Perry World House, DRL, Kelly Writers House
+    (stand sign), the Jerome Fisher M&T arch and Huntsman's Walnut St entrance. Wall signs are kept
+    on the door's own stretch of wall and stood off any jog in the footprint so they never sink in.
+52. **Photo doors skip courtyard walls**: a wall whose outward side looks straight back at its own
+    building within 60 m is a notch or courtyard, not a front (this moved Huntsman's Walnut door
+    off its east courtyard onto Walnut). Edges are still scored one by one; merging edges into
+    runs moved doors that had already been checked against photos.
+53. **Covenant (Liberman, 1975)** is an empty drop-in slot at its OSM position. The sculpture is a
+    copyrighted design; it isn't modelled here. A model you have rights to at
+    assets/statues/covenant.glb, then `npm run assets`, loads at the slot.
+54. **Lawns are uneven**: value-noise lumps of about ±10 cm on grass, fading to flat within 1-2 m
+    of any paving so curbs and walk edges line up. Grass tufts (instanced blade clumps within ~28 m
+    of the camera) sit on that surface; none grow on the bridge deck or its ramps.
+55. **Grass** is a mown lawn: blades ~3-5 cm, lumps about ±4 cm. All unmapped open ground inside the
+    campus boundary is lawn (it was bare olive); the minimap shows it green too.
+56. **Curbs at junctions**: build-data works out, per walk side, the stretches where the granite
+    edge would run into another walk or the bridge deck (`wk_coff`), and the client leaves the curb
+    out there. Walk paving is drawn a few cm toward the camera (along the view ray, so it doesn't
+    visibly move) so the plaza / brick bed it sits on can never poke through it.
+57. **Covenant placeholder**: two plain upright red cylinders (6 m) in the empty slot, Vedh's call
+    for his local build. A model at assets/statues/covenant.glb still replaces them.
+58. **Map teleport**: M / tapping the minimap opens the big map centred on you; drag your arrow and
+    let go to go there. It won't drop you inside a building, outside the boundary or nose-first
+    into a wall (it finds the nearest spot with 1.5 m of room). Drag the map to pan, scroll /
+    pinch to zoom, M / Esc / ✕ to close.
+59. **Player**: an original procedural skinned human (~1.78 m, lofted cross-sections, 19 bones)
+    with walk / run / idle / jump animation driven from speed, and per-pixel lit fabric detail.
+    Outfits (menu): quarter-zip + jeans, hoodie + joggers, puffer + chinos, and Vedh's own black
+    double-breasted overcoat + cream shirt + cream chinos + black Chelsea boots + black backpack
+    (from his photo). Skin tone is a separate menu choice. No external models.
+60. **Walk speed** is now a brisk walk (2.3 m/s) and Shift a run (7.2 m/s): the old 4.3 m/s
+    "walk" is a jog, and a walking animation at that speed looks like ice skating.
+61. **Looks**: PS2 (default, ~448 lines + dither), PS3 (720 lines, 2x MSAA, bloom, filmic shoulder,
+    warm/cool grade, vignette), Regular (full resolution, 4x MSAA, nothing on top).
+62. **Sun shadows**: a depth map from the sun around the player (PS2 1024 px / ±55 m every other
+    frame; PS3 / Regular 2048 px, ±75-90 m; 1024 on phones), 4-tap PCF, texel-snapped, faded at
+    its edge. Casters: buildings, hero detail, street furniture, trees (leaf alpha), placements,
+    the player. Toggle in settings. Contact shadows: walls darken toward their foot; the ground,
+    walks and grass darken within ~2.5 m of a wall (baked 1 m map, data/ao.bin).
+63. **Golden hour**: sun at 10° (was 7.5°), shade lit by a cooler lavender sky, aerial haze that
+    warms toward the sun. With a sun that low most streets are in shade and the tops of buildings
+    catch the light, which is what it really looks like.
+64. **Facade depth**: punched windows are set 20 cm into masonry walls (8 cm in modern ones) by a
+    parallax trick in the wall shader: jambs, a shaded head, a lit sill, and the sill casts a
+    shadow line. The horizontal lines on the 16 photo facades are real ledges now (belt courses
+    6 cm out, cornices near the top 22 cm out). No wall lamps or drainpipes: there's no photo
+    of where they are on each building, and guessing them would be making things up.
+65. **Skyline**: `npm run fetch:skyline` pulls the city's footprints taller than 110 ft between
+    ~52nd St and the Delaware; build-data turns the ones outside the modelled area into prisms,
+    drawn as a hazy backdrop pulled in along the line of sight (so they keep their place and size
+    on the horizon). No file, no skyline.
+
+### Round 9
+
+66. **People move like people**: the walk, run, idle and jump are real motion capture, not
+    keyframes: the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; "The data used in
+    this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF
+    EIA-0196217."), free for any use. `tools/mocap.ts` retargets the BVH clips (walk 16_21, run
+    16_46, idle 82_08, jump 16_01) onto our skeleton and writes `src/player/anims.json`; walk and run
+    are phase-locked to distance so the feet never skate. Walk is the clip's natural 1.71 m/s, run
+    ~4.5 m/s (item 60's 2.3 / 7.2 are gone).
+67. **Body**: still original and procedural (no downloaded model): anatomical lofts with front/back
+    depth, muscle swell, a real neck and shoulders, garments as separate layers that hang. The
+    MakeHuman CC0 base mesh was the plan, but access to its repository wasn't available here.
+68. **Building detail (every building, near you)**: the sills and lintels the wall shader paints
+    under / over each window are now real ledges on the same grid; the painted top trim band is a
+    projecting cornice; parapets get coping; pitched roofs get an eave over the wall; curtain walls
+    get mullion caps and transoms. Built only for chunks within ~110 m of the player, one chunk per
+    frame, freed when you walk away (it adds ~50-100k triangles near you). Nothing per-building is
+    invented: it all sits on what the shader already drew.
+69. **Photo-modelled landmarks** (src/hero/arch.ts kit + src/hero/photoLandmarks.ts): walls with
+    real openings cut through them (pointed, round, segmental, Tudor and square heads; reveals,
+    glass, mullions, transoms, sills, hood moulds), buttresses, mansards with dormers, porches over
+    flights of steps, cross gables, pinnacles, battlements, domes, a spire. Bay counts follow each
+    real footprint wall, so they're approximate; positions come from the footprint, OSM and LiDAR.
+    Reference photos (Wikimedia Commons, used to look at, not as textures):
+    College Hall: "North facade of College Hall, Penn Campus.jpg", "College Hall, University of
+    Pennsylvania.jpg", "CollegeLoganHouston.jpg"; Fisher Fine Arts Library: "Fisher Fine Arts Library
+    beneath scattered clouds..." and "...entrance and red sandstone tower..."; Irvine Auditorium:
+    "Irvine Auditorium, Penn Campus.jpg"; Houston Hall: "Houston Hall, University of Pennsylvania,
+    Philadelphia, PA.jpg"; War Memorial Tower: "War Memorial Tower of the Quadrangle, University of
+    Pennsylvania, Philadelphia.jpg".
+    - College Hall: green serpentine, rough basement with segmental windows, tall square-headed
+      windows, two storeys of paired pointed windows with hoods and dark red frames, stepped
+      buttresses, corbelled cornice, slate mansard with pointed dormers, chimneys; on the north front
+      the footprint's 4 m bump (OSM steps run out from it) is the Gothic porch: pointed arch over the
+      steps, steep gable, pinnacles, the door, the big tracery window, the centre gable and red
+      pinnacles above.
+    - Claudia Cohen (Logan) Hall is now a hero too (same architect and style, four storeys,
+      mansard; door on its east front). Needed a data rebuild (registry entry `cohen-hall`).
+    - Houston Hall: grey schist + limestone, mullioned and transomed windows in stone surrounds,
+      steep slate roof, the centre bay with the curved parapet gable over a round-arched door and the
+      terrace steps, the two steep cross gables over the wings either side, chimneys.
+    - Irvine: red brick + limestone, buttresses, tall pointed windows, the big octagonal tower with
+      arched windows, steep slate roof and lead spire (55 m, the city's max height). No corner
+      turrets: only one is in the photo and I don't know how many there are.
+    - Fisher: deep red brick / sandstone / terracotta, round-arched windows, red roof with dormers;
+      the tower is where LiDAR says (the 11 m square at the footprint's west notch, ~28 m to the
+      battlements) with its arcade band and big paired window; the round-arched porch and steps on
+      its west face.
+    - War Memorial Tower: two square towers of dark brick with limestone quoins and string courses,
+      green copper ogee domes with finials, the round-arched gateway (you walk through), the
+      two-storey limestone oriel, mullioned windows, the balustrade and chimney stack.
+
+### Round 10
+
+70. **Locust Walk is an avenue**: its trees are the real ones, found in the city's 2022 LiDAR:
+    walking each side of the walk in 1 m steps, the canopy height over the bed and the walk edge
+    peaks once per tree (peaks closer than 5 m are one tree). Each becomes a tall tree as high as
+    the LiDAR says, trunk in the middle of the bed, a clear trunk to ~10 m and a broad crown above,
+    so the crowns meet over the walk without hiding the buildings. 94 trees. OSM maps none of them.
+71. **The dip and the beds**: Locust's paving sits 30 cm (a foot) below the doors and lawns along
+    it. Behind each curb a continuous mulch bed, 2.6 m wide, slopes from the lawn down to the curb,
+    planted with small light-green ferns and the odd clump of flowers (white, purple, pink,
+    yellow). Paths and plazas that meet the walk ramp down across the bed. The drop eases out
+    within 1 m of a building and 4 m of a street or the 38th St bridge, so walls never float and
+    crossings stay level. Build: `public/data/dip.bin` (cm, 0.5 m raster); client: `heightAt`
+    includes it, buildings stand on `rawHeightAt`.
+72. **Doors up steps, from photos**: `data/doors.json` overrides a building's doors with what
+    the photos show: `rise` (sill above the ground: a flight of 0.17 m steps, 0.3 m treads, a 1 m
+    landing, cheek walls from four steps up, walkable), `stepW` (a flight wider than the door) and
+    `path` (a short path from the foot of the steps to Locust Walk, or to the nearest walk when
+    Locust isn't within 45 m, with the curb cut where it meets it). Brick unless a photo shows
+    otherwise. From photos: Van Pelt (a broad flight of nine steps, 1.5 m, to the doors under the
+    canopy, brick in front; Commons 'Van Pelt-Dietrich Library Center - IMG 6589.JPG'), Jerome
+    Fisher M&T (five steps), Colonial Penn Center (up steps at the side, ~1 m), Steinberg-Dietrich
+    (a few steps), Kelly Writers House (porch, brick path in from Locust). College Hall's porch and
+    steps and Houston Hall's terrace steps are in their landmark models (round 9).
+    Paths to Locust from The ARCH, 1920 Commons, Stiteler, Perry World House and Caster too
+    (their doors were already placed from photos; no steps visible in those photos).
+    No free photo of the entrance: the fraternity and other houses on the 3700-3900 blocks
+    (ATO, 3700 / 3706 / 3916-22 Locust Walk), Saint Anthony Hall's steps, Locust House, the
+    Graduate Student Center, Sweeten Alumni House, McNeil, Huntsman's Locust side, Harnwell,
+    Rodin, the Schattner Center and the Shops at 40th keep the door the map gives them, at ground
+    level. Lauder-Fischer's path is skipped (a building is in the way of a straight line).
+
+### Round 11
+
+73. **Streets win over walks**: wherever a walk's brick reaches onto a road (any road, service
+    drives included) it drops under the asphalt, so the road and its crosswalk paint show. (The
+    build also stops a walk's centerline at car roads, for when OSM has one crossing a street.)
+74. **Traffic**: the real street network from OSM (one-ways, lane counts), 48 signalized
+    junctions where OSM maps signals, stop signs where it maps them (and an all-way stop at any
+    unsignalized junction of four or more streets). Cars keep right, follow the car ahead,
+    stop at red (and at yellow if they can), stop at stop signs and take turns, brake for you and
+    for people crossing, and you can't stand inside one. 30 moving cars near you (14 on phones).
+    Signals cycle 22 s green / 3.5 s yellow / 2 s all-red per direction; each post has the car
+    head facing the oncoming lane and a walk / don't-walk head (white figure / orange hand) for
+    the street it guards: walk while that street's cars have the red. People wait for it.
+75. **Cars**: ten generic models at real sizes (compact and midsize sedans, a fastback EV, a
+    hatchback, compact and full-size SUVs, a minivan, a pickup, a cargo van, and very rarely a
+    box truck), no badges. Colours weighted toward the white / black / grey / silver that
+    dominate real streets, with some blue and red and the odd green, brown, beige, orange or
+    yellow; vans and trucks are mostly fleet white. Parked cars: along curbs where OSM tags
+    parking (untagged side streets get both sides, arterials none), never by junctions, crossings
+    or hydrants; rows in the surface lots. 3651 slots, about three in four filled. Solid.
+76. **People**: ten kinds of passer-by from 1.58 to 1.91 m, different builds (narrower or broader
+    shoulders, hips, waist), five skin tones, six hair styles (buzz, short, curly, long, ponytail,
+    bun), coats, puffers, hoodies, quarter-zips, jeans, chinos, joggers, boots, sneakers, with
+    or without a backpack. Same motion-captured walk as you, at their own pace (1.15-1.6 m/s),
+    on the OSM walking network (paths, walks, sidewalks, crossings) plus a line down every street
+    sidewalk. 22 near you (10 on phones).
+77. **Leaves**: the occasional leaf comes off a tree near you, see-saws down, lies a few seconds,
+    goes.
+
+### Round 12
+
+78. **Traffic, redone**: a junction is the whole cluster of OSM nodes that make it up (a divided
+    road splits one crossing into several nodes, and cars used to stop at each). One stop line
+    all round it, where each street first enters the junction's circle. Cars commit at the line
+    and don't stop again till they're out. On red they stop at the line; on yellow if they can.
+    Left turns wait for oncoming traffic; nobody pulls into a box someone is still crossing;
+    one car at a time into each exit lane, never into a full one, never side by side with a car
+    already going in. Turning lanes: left turns from the left lane, right from the right, or
+    carry straight on if they couldn't get over. Cars look out for anything in their path (any
+    car, you, a person on the road), round bends too. No more made-up all-way stops: OSM stop
+    signs only (2 all-way junctions, 10 single approaches, each on the street the sign faces).
+    Tested headless over 200 s in four parts of the map: 0 red lights run, 0 cars stuck
+    mid-road, deep overlaps down to a second or two in total (brief, inside junction mouths).
+    Anything gridlocked out of sight for 40 s is cleared away.
+79. **Locust crowd**: 80 people on Locust Walk within ~100 m of you (30 on mobile devices), on top of
+    the 22 elsewhere. About half of them are looking at a phone (right hand up, head down,
+    screen glows at night), walk a bit slower and see you later. Everyone keeps their own line
+    across the walk, drifts out to pass slower people, edges right for people coming the
+    other way, and steps round you if they see you coming.
+80. **People are solid**: you can't walk through anyone. Bump into someone and they lurch a step
+    aside, slow for a moment, twist toward the knock, and carry on.
+81. **Leaves x10**: about twenty a second from the trees around you (up to 900 at once).
+82. **Covenant stand-in**: two red cylinders, 15 m tall, one each side of Locust Walk, centred on
+    the walk at the sculpture.
+83. **Car photo scans: not yet.** The workspace can't reach Wikimedia directly; the cloud
+    browser can, so the path is: pick credited CC photos per model, straighten the side / front
+    / rear planes with a perspective warp, map them onto the models. Left for its own round.
+
+### Round 13
+
+84. **Thinner Locust crowd**: 24 on Locust (9 on mobile devices), 70% fewer; everywhere else
+    unchanged (22).
+85. **Nothing pops in**: people and cars only appear and disappear where the camera can't see
+    them (outside the view, or past 170 m for people / 330 m for cars). When you arrive (start,
+    teleport) the place fills straight away, as if they were there all along.
+86. **Parking that fits**: a street gets parked cars along a curb only if they fit beside the
+    moving lanes (2.8 m a lane, 2.3 m a parked car). Narrow streets (9 m or less) park on one
+    side only, the side OSM tags, else the right-hand side of the way; the moving lanes fill the
+    rest. That cleared the cars driving through parked cars on two-way side streets (8 m
+    wide by default: two lanes and two rows of parked cars don't fit). 2500 parked slots (was
+    3651). One-ways are OSM's oneway tags, which cover most of the campus grid (Walnut,
+    Chestnut, Sansom, 33rd, 34th, 38th and most small side streets); streets OSM leaves
+    untagged stay two-way.
+87. **Bikes instead of sprinting**: Shift sprint and Shift+W+E turbo are gone. Bikes stand at
+    the bike racks OSM maps (filled to about half their tagged capacity; one or two where it
+    gives none) and at the Indego docks (one plain fleet colour, no branding): 458 bikes at 107
+    racks and 11 docks. Walk up to one and "Press T to ride" shows (a Ride button on phones);
+    T again to get off, and the bike stays where you left it. W pedals (0-7 m/s in 2 s, 12 m/s
+    top), S brakes, A/D steer (tighter at walking pace, gentler at speed), you lean into turns,
+    the camera swings in behind. Seated rider: two-bone IK puts the hands on the grips and the
+    feet on the pedals, which go round as you pedal and stop when you freewheel. People see
+    a bike coming sooner than a walker. Plain city bike: 700c wheels, diamond frame, flat bar,
+    eleven frame colours.
+88. **E-scooters instead of bikes**: the rides are now folding electric kick scooters (10-inch
+    tyres, 0.6 m deck, bars at 1.04 m, headlight and tail light that glow at night), in black,
+    graphite, white, silver, red, green or navy, standing on their kickstands at the OSM bike
+    racks (where people lock them). None at the Indego docks: those hold Indego's bikes. Same
+    controls (T on / off, W throttle, S brake, A/D steer, 12 m/s top). You stand on the deck,
+    left foot forward, knees soft, hands on the grips, leaning a little more at speed; the stem
+    steers and the wheels turn.
+89. **Running is back**: Shift runs (push the stick all the way on phones), as before; only
+    Shift+W+E turbo stays gone. A scooter stands just to your right where you start.
+

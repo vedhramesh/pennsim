@@ -1,0 +1,138 @@
+import type { Manifest } from '../shared/format';
+import { Game } from './core/Game';
+import { OUTFITS, SKINS } from './player/Human';
+import { loadSettings, params, saveSettings } from './core/settings';
+import './hero/builders';
+import { fetchJson } from './world/loader';
+import { TimeOfDay } from './world/TimeOfDay';
+
+const TIPS = [
+  'Locust Walk is brick. Your knees will remember.',
+  'The High Rises are 24 stories of character-building.',
+  'Golden hour is permanent here. Philadelphia could never.',
+  'Press M for the map. Or wander. Wandering is a valid major.',
+  'Click to look around. Esc for settings.',
+  'The Button is gone. Something zipped up in its place.',
+];
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function hasWebGL2(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return !!c.getContext('webgl2');
+  } catch {
+    return false;
+  }
+}
+
+async function boot(): Promise<void> {
+  $('loading-tip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)]!;
+  if (!hasWebGL2()) {
+    $('loading').classList.add('hidden');
+    $('unsupported').classList.remove('hidden');
+    return;
+  }
+  const fill = $('loading-fill');
+  const text = $('loading-text');
+  const progress = (f: number, msg: string) => {
+    fill.style.width = `${Math.round(f * 100)}%`;
+    text.textContent = msg;
+  };
+  progress(0.02, 'Fetching manifest...');
+  let manifest: Manifest;
+  try {
+    manifest = await fetchJson<Manifest>('data/manifest.json');
+  } catch (e) {
+    text.textContent = `Couldn't load the campus data (${(e as Error).message}). Did you run npm run build:data?`;
+    return;
+  }
+  const settings = loadSettings();
+  const game = new Game($<HTMLCanvasElement>('view'), manifest, settings);
+  (window as unknown as { game: Game }).game = game;
+  try {
+    await game.start(progress);
+  } catch (e) {
+    console.error(e);
+    text.textContent = `Something broke while building the campus: ${(e as Error).message}`;
+    return;
+  }
+  $('loading').classList.add('hidden');
+  if (params.get('hud') !== '0') $('hud').classList.remove('hidden');
+  else $('touch').classList.add('hidden');
+  if (!game.input.isTouch && params.get('hud') !== '0') {
+    $('help').classList.remove('hidden');
+    setTimeout(() => $('help').classList.add('hidden'), 9000);
+  }
+  wireSettings(game);
+  if (params.get('scan') === '1') (await import('./debug/colscan')).installScanner(game);
+  (document.body as HTMLElement).dataset.ready = '1';
+}
+
+function wireSettings(game: Game): void {
+  const s = game.settings;
+  const look = $<HTMLSelectElement>('set-look');
+  const shadows = $<HTMLInputElement>('set-shadows');
+  const outfit = $<HTMLSelectElement>('set-outfit');
+  const skin = $<HTMLSelectElement>('set-skin');
+  for (const o of OUTFITS) outfit.add(new Option(o.name, o.id));
+  SKINS.forEach((k, i) => skin.add(new Option(k.name, String(i))));
+  const mode = $<HTMLSelectElement>('set-time');
+  const hour = $<HTMLInputElement>('set-hour');
+  const hourLabel = $('slider-label');
+  const rowSlider = $('row-slider');
+  const sens = $<HTMLInputElement>('set-sens');
+  const invert = $<HTMLInputElement>('set-invert');
+  const fps = $<HTMLInputElement>('set-fps');
+  look.value = game.pipeline.mode;
+  shadows.checked = game.shadows.enabled;
+  outfit.value = s.outfit;
+  skin.value = String(s.skin);
+  mode.value = game.time.mode;
+  hour.value = String(game.time.manualHour);
+  sens.value = String(s.sensitivity);
+  invert.checked = s.invertY;
+  fps.checked = s.showFps;
+  const syncSlider = () => {
+    rowSlider.classList.toggle('hidden', mode.value !== 'manual');
+    hourLabel.textContent = TimeOfDay.formatHour(Number(hour.value));
+  };
+  syncSlider();
+  look.onchange = () => game.setLook(look.value as Game['pipeline']['mode']);
+  shadows.onchange = () => game.setShadows(shadows.checked);
+  const wear = () => game.setOutfit(outfit.value as Game['settings']['outfit'], Number(skin.value));
+  outfit.onchange = wear;
+  skin.onchange = wear;
+  mode.onchange = () => {
+    game.time.mode = mode.value as Game['time']['mode'];
+    s.timeMode = game.time.mode;
+    saveSettings(s);
+    syncSlider();
+  };
+  hour.oninput = () => {
+    game.time.manualHour = Number(hour.value);
+    s.manualHour = game.time.manualHour;
+    saveSettings(s);
+    syncSlider();
+  };
+  sens.oninput = () => {
+    s.sensitivity = Number(sens.value);
+    game.input.sensitivity = s.sensitivity;
+    saveSettings(s);
+  };
+  invert.onchange = () => {
+    s.invertY = invert.checked;
+    game.input.invertY = s.invertY;
+    saveSettings(s);
+  };
+  fps.onchange = () => {
+    s.showFps = fps.checked;
+    saveSettings(s);
+  };
+  $('btn-settings').onclick = () => game.toggleMenu(true);
+  $('btn-close-settings').onclick = () => game.toggleMenu(false);
+  $('minimap').onclick = () => game.toggleBigMap(true);
+  $('btn-close-map').onclick = () => game.toggleBigMap(false);
+}
+
+boot();

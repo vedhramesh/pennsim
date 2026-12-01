@@ -1,0 +1,4 @@
+// Side-effect module: registers all hero and placement builders.
+import './landmarks';
+import './photoLandmarks';
+import './statues';

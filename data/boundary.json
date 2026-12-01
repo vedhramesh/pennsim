@@ -1,0 +1,127 @@
+{
+  "comment": "Playable boundary: every edge follows a real street (or the river). Vertices snap to the intersection of the two named OSM streets ('streets' regexes; closest approach if they don't quite meet). 'follow' makes the edge to the NEXT vertex trace that street instead of a straight line. 'east' vertices are pushed across the Schuylkill and the river is subtracted, so the bank becomes the edge. Fallback lat/lon are the real intersections as of the 2026-11-30 OSM pull. Want strict Spruce on the southwest (drops the Vet school)? Replace the Baltimore/University vertices with ['40th Street$','^Spruce Street$'] and ['^Spruce Street$','University Avenue$|38th Street$'].",
+  "vertices": [
+    {
+      "name": "40th & Chestnut",
+      "lat": 39.9556312,
+      "lon": -75.2022844,
+      "snap": {
+        "streets": [
+          "^Chestnut Street$",
+          "40th Street$"
+        ]
+      },
+      "follow": "^Chestnut Street$"
+    },
+    {
+      "name": "Chestnut at the river",
+      "lat": 39.9531235,
+      "lon": -75.1820113,
+      "snap": {
+        "east": true,
+        "streets": [
+          "^Chestnut Street$"
+        ]
+      }
+    },
+    {
+      "name": "river bank near Walnut",
+      "lat": 39.9528119,
+      "lon": -75.1814421,
+      "snap": {
+        "east": true
+      }
+    },
+    {
+      "name": "river bank near Spruce",
+      "lat": 39.9509207,
+      "lon": -75.1822031,
+      "snap": {
+        "east": true
+      }
+    },
+    {
+      "name": "river bank near South St",
+      "lat": 39.9492096,
+      "lon": -75.183198,
+      "snap": {
+        "east": true
+      }
+    },
+    {
+      "name": "river bank south",
+      "lat": 39.9475885,
+      "lon": -75.1843684,
+      "snap": {
+        "east": true
+      }
+    },
+    {
+      "name": "river, south end",
+      "lat": 39.9460575,
+      "lon": -75.1851877,
+      "snap": {
+        "east": true
+      }
+    },
+    {
+      "name": "Convention Avenue, east end",
+      "lat": 39.9474087,
+      "lon": -75.1896809,
+      "snap": {
+        "streets": [
+          "^Convention Avenue$"
+        ]
+      },
+      "follow": "^Convention Avenue$"
+    },
+    {
+      "name": "Civic Center & 34th",
+      "lat": 39.9486967,
+      "lon": -75.1929339,
+      "snap": {
+        "streets": [
+          "^Civic Center Boulevard$",
+          "34th Street$"
+        ]
+      },
+      "follow": "^Civic Center Boulevard$"
+    },
+    {
+      "name": "University & Civic Center",
+      "lat": 39.9461118,
+      "lon": -75.1984101,
+      "snap": {
+        "streets": [
+          "University Avenue$",
+          "^Civic Center Boulevard$"
+        ]
+      },
+      "follow": "University Avenue$"
+    },
+    {
+      "name": "University & Baltimore",
+      "lat": 39.9495971,
+      "lon": -75.1996741,
+      "snap": {
+        "streets": [
+          "^Baltimore Avenue$",
+          "University Avenue$"
+        ]
+      },
+      "follow": "^Baltimore Avenue$"
+    },
+    {
+      "name": "40th & Baltimore",
+      "lat": 39.9499391,
+      "lon": -75.2034773,
+      "snap": {
+        "streets": [
+          "40th Street$",
+          "^Baltimore Avenue$"
+        ]
+      },
+      "follow": "40th Street$"
+    }
+  ]
+}

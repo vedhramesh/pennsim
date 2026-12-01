@@ -1,0 +1,221 @@
+{
+  "comment": "Doors read off photos for the buildings along Locust Walk. Overrides a building's facade doors (data/facades.json). rise = sill height above the ground in front (a flight of 0.17 m steps, 0.3 m treads, 1 m landing); stepW = flight width when it's much wider than the door; path = a short path from the foot of the steps to Locust Walk (brick | concrete | stone | none). Buildings along Locust with no free photo of their entrance keep the door the map gives them (see the build report).",
+  "buildings": [
+    {
+      "match": "^The ARCH$|^Christian Association",
+      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.0,
+          "style": "gothic",
+          "path": "brick"
+        }
+      ]
+    },
+    {
+      "match": "^Class of 1920 Commons$|^1920 Commons$",
+      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.2,
+          "style": "glass",
+          "signs": [
+            {
+              "text": "CLASS OF 1920 COMMONS",
+              "up": 3.55,
+              "size": 0.3,
+              "color": "#3b3b3b",
+              "font": "sans",
+              "spacing": 0.35
+            }
+          ],
+          "path": "brick"
+        }
+      ]
+    },
+    {
+      "match": "^Steinberg[- ]Dietrich Hall$|^Steinberg Hall[- ]Dietrich Hall$",
+      "photo": "facilities.upenn.edu Steinberg-Dietrich.jpg: entrance up a few steps",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 3.0,
+          "style": "glass",
+          "signs": [
+            {
+              "text": "THE WHARTON SCHOOL\nSTEINBERG HALL - DIETRICH HALL",
+              "up": 3.5,
+              "size": 0.2,
+              "scales": [
+                1,
+                0.7
+              ],
+              "color": "#4b4740",
+              "font": "serif",
+              "spacing": 0.12,
+              "plate": "#cfc7b4"
+            }
+          ],
+          "path": "brick",
+          "rise": 0.5
+        }
+      ]
+    },
+    {
+      "match": "^Stiteler Hall$",
+      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.35,
+          "w": 2.4,
+          "style": "glass",
+          "path": "brick"
+        }
+      ]
+    },
+    {
+      "match": "^Kelly Writers'? House$",
+      "photo": "facilities.upenn.edu bi0055: porch; Commons 'Kelly Writers house, 3805 locust walk 01.jpg': brick path in from Locust",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.45,
+          "w": 1.1,
+          "style": "rowhouse",
+          "signs": [
+            {
+              "text": "THE KELLY\nWRITERS HOUSE",
+              "up": 0.95,
+              "x": -1.6,
+              "size": 0.13,
+              "color": "#e1bf4a",
+              "font": "serif",
+              "spacing": 0.08,
+              "kind": "stand",
+              "dist": 8,
+              "board": "#2c5a3e"
+            }
+          ],
+          "path": "brick",
+          "rise": 0.5
+        }
+      ]
+    },
+    {
+      "match": "^Perry World House$",
+      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.6,
+          "style": "canopy",
+          "signs": [
+            {
+              "text": "PERRY WORLD HOUSE",
+              "up": 3.35,
+              "size": 0.24,
+              "color": "#9a9385",
+              "font": "sans",
+              "spacing": 0.35
+            }
+          ],
+          "path": "brick"
+        }
+      ]
+    },
+    {
+      "match": "^Lauder[- ]Fischer Hall$",
+      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.4,
+          "style": "glass",
+          "path": "brick"
+        }
+      ]
+    },
+    {
+      "match": "^Caster Building$",
+      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.0,
+          "style": "canopy",
+          "path": "brick"
+        }
+      ]
+    },
+    {
+      "match": "^Colonial Penn Center$",
+      "photo": "facilities.upenn.edu bi0100: arched oak door up steps at the side",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.85,
+          "w": 1.4,
+          "style": "wood",
+          "path": "brick",
+          "rise": 1.0
+        }
+      ]
+    },
+    {
+      "match": "^Jerome Fisher Program",
+      "photo": "Commons 'Jerome Fisher Program Management & Technology - UPenn (53590621005)': door up five steps",
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.3,
+          "w": 1.6,
+          "style": "wood",
+          "signs": [
+            {
+              "text": "JEROME FISHER\nPROGRAM\nMANAGEMENT & TECHNOLOGY",
+              "up": 2.9,
+              "x": 2.9,
+              "size": 0.2,
+              "scales": [
+                1,
+                1,
+                0.55
+              ],
+              "color": "#f2f2ee",
+              "font": "sans",
+              "spacing": 0.08,
+              "kind": "arch",
+              "dist": 0.4
+            }
+          ],
+          "path": "brick",
+          "rise": 0.85
+        }
+      ]
+    },
+    {
+      "match": "^Van Pelt(-Dietrich)? Library( Center)?$",
+      "photo": "Commons 'Van Pelt-Dietrich Library Center - IMG 6589.JPG' and 'Van Pelt Library - UPenn (53590176501)': a broad flight of nine steps with cheek walls and rails up to the glass doors under the canopy; brick plaza in front",
+      "doors": [
+        {
+          "face": "toward:@zipper",
+          "at": -1,
+          "w": 4.0,
+          "style": "canopy",
+          "path": "brick",
+          "rise": 1.5,
+          "stepW": 8.5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "comment": "Hero buildings. 'match' is a regex against the city building_name (or OSM name). The build flags matched footprints as hero; the client swaps in the parametric builder of the same slug, or /assets/hero/<slug>.glb if you drop one in. Facade photos go in /assets/facades/<slug>/. Van Pelt is no longer a hero: its facade comes from a photo in data/facades.json.",
+  "buildings": [
+    {
+      "slug": "college-hall",
+      "match": "^College Hall$",
+      "preset": "stone"
+    },
+    {
+      "slug": "cohen-hall",
+      "match": "^Cohen Hall$",
+      "preset": "stone"
+    },
+    {
+      "slug": "fisher-fine-arts",
+      "match": "^Fisher Fine Arts Library$",
+      "preset": "furness"
+    },
+    {
+      "slug": "irvine",
+      "match": "^Irvine Auditorium$",
+      "preset": "collegiate"
+    },
+    {
+      "slug": "houston-hall",
+      "match": "^Houston Hall$",
+      "preset": "stone"
+    },
+    {
+      "slug": "quad",
+      "match": "^The Quadrangle$",
+      "preset": "collegiate"
+    },
+    {
+      "slug": "harnwell",
+      "match": "^Harnwell College House$",
+      "preset": "concrete"
+    },
+    {
+      "slug": "harrison",
+      "match": "^Harrison College House$",
+      "preset": "concrete"
+    },
+    {
+      "slug": "rodin",
+      "match": "^Rodin College House$",
+      "preset": "concrete"
+    },
+    {
+      "slug": "franklin-field",
+      "match": "^Franklin Field",
+      "preset": "collegiate"
+    }
+  ]
+}

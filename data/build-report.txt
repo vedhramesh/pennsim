@@ -1,0 +1,88 @@
+city footprints: 4028; OSM: 9315 lines, 4473 areas, 4731 points
+boundary 40th & Chestnut: snapped to intersection (-731.3, -463.0), moved 0.3 m
+boundary Chestnut at the river: pushed east across the river (1500.0, -183.7), moved 498.6 m
+boundary river bank near Walnut: pushed east across the river (1500.0, -150.0), moved 450.0 m
+boundary river bank near Spruce: pushed east across the river (1500.0, 60.0), moved 515.0 m
+boundary river bank near South St: pushed east across the river (1500.0, 250.0), moved 600.0 m
+boundary river bank south: pushed east across the river (1500.0, 430.0), moved 700.0 m
+boundary river, south end: pushed east across the river (1500.0, 600.0), moved 770.0 m
+boundary Convention Avenue, east end: snapped to street (264.5, 379.5), moved 107.8 m
+boundary Civic Center & 34th: snapped to intersection (68.5, 306.6), moved 0.7 m
+boundary University & Civic Center: snapped to intersection (-399.6, 593.6), moved 0.5 m
+boundary University & Baltimore: snapped to intersection (-507.7, 207.4), moved 0.5 m
+boundary 40th & Baltimore: snapped to intersection (-832.6, 169.5), moved 0.6 m
+playable area: 1.25 km², buffer box 2181 x 1383 m
+OSM reconciliation: split 21 merged city footprints into 46 OSM buildings; added 28 buildings the city data lacks
+pitched roofs: 26
+buildings kept: 711 (core 403, buffer 308); dropped tiny 2, outside 3357, flat 11, override 0; skywalks floated 15
+hero college-hall: 1385695
+hero cohen-hall: 1385696
+hero fisher-fine-arts: 1443619
+hero irvine: 1385697
+hero houston-hall: 1443880
+hero quad: 1376150
+hero harnwell: 1433450
+hero harrison: 1475400
+hero rodin: 1382021
+hero franklin-field: 1466955
+presets: collegiate=211, furness=12, concrete=59, glass=11, rowhouse=404, generic=0, stone=14
+terrain: LiDAR 2260x1400 @ 1 m, y=0 is NAVD88 17.7 m; campus spans -18.8..15.2 m
+roofs: LiDAR re-measured 250 building heights; 194 buildings split into height tiers (+436 tier parts)
+ground sources: water=4, grass=193, parking=112, path=8999, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=38, mulch=38
+Locust serpentine paving: from its west end (40th St) to x -112 (36th St)
+walk paving stops at car roads: 0 crossings
+unmapped campus ground turned to lawn: 66.1 ha
+Locust dip: 30 cm below its surroundings, beds 2.6 m wide sloping to the curb; 0.92 ha lowered
+placement heart: OSM "Love" (50 m from estimate)
+placement zipper: OSM "Split Button" (41 m from estimate)
+placement mop-bench: OSM "Benjamin Franklin (on a bench)" (38 m from estimate)
+placement compass: crossing of ^Locust Walk$ and 37th Street
+placement franklin-statue: OSM "Benjamin Franklin" (8 m from estimate)
+placement covenant: fallback estimate
+placement covenant: centred on Locust Walk 5.1 m from the OSM node
+bridge: LiDAR deck profile from top surface: 57/57 samples, 9.4..14.4 m
+placement locust-bridge: OSM bridge way (1949 Bridge)
+placement franklin-field-turf: 16091 m² inside the horseshoe
+photo facades: 34 buildings; no building matched: re:^(Claudia )?Cohen Hall$|^Logan Hall$
+facade ledges: 18 belt courses / cornices from photo facades
+shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground floor
+paths: levelled 3028 roads, paths and walks (smoothed along their length, flat across)
+Locust avenue: 94 trees from the LiDAR canopy, trunks in the beds
+furniture: bench=133, bin=59, bikeRack=108, bollard=12, hydrant=192, bluePhone=4, picnic=2, bikeShare=10, flagpole=3, fountain=1
+barriers: 108 from OSM, 0 green railing runs along Locust
+stairs: 164 of 171 OSM steps (6 indoor skipped)
+  photo door: John M. Huntsman Hall @ -396.7,-221.9 facing 9°
+  photo door: Caster Building @ -329.1,-108.9 facing 189°
+  photo door: Colonial Penn Center @ -243.5,-93.1 facing 189°
+  photo door: Stiteler Hall @ -296.6,-118.1 facing 189°
+  photo door: The ARCH @ -131.4,-74.1 facing 189°
+  photo door: Perry World House @ -471.1,-140.3 facing 189°
+  photo door: Class of 1920 Commons @ -482.2,-116.1 facing 9°
+  photo door: Kelly Writers House @ -492.7,-147.5 facing 189°
+  photo door: Fisher Bennett Hall @ 190.9,-127.3 facing 9°
+  photo door: Van Pelt Library @ 10.3,-109.1 facing 189°
+  photo door: Towne Building @ 282.8,-27.2 facing 99°
+  door path: Lauder Fischer Hall: no clear line to Locust Walk
+  photo door: Lauder Fischer Hall @ -307.0,-46.8 facing 9°
+  photo door: Penn Museum @ 210.6,240.7 facing 43°
+  photo door: Annenberg Public Policy Center @ -112.1,-130.8 facing 99°
+  photo door: Meyerson Hall @ 88.1,-70.2 facing 189°
+  photo door: Jerome Fisher Program in Management & Technology @ -98.0,-66.6 facing 189°
+  photo door: Annenberg Center for the Performing Arts @ -222.1,-131.3 facing 189°
+  photo door: Steinberg-Dietrich Hall @ -249.1,-69.6 facing 9°
+  photo door: David Rittenhouse Laboratories @ 322.6,-77.8 facing 279°
+  photo door: Morgan @ 139.4,-55.1 facing 279°
+  photo door: Moore School Building @ 291.6,-84.3 facing 99°
+  photo door: Skirkanich Hall @ 296.2,-65.8 facing 94°
+  photo door: Vance Hall @ -354.7,26.5 facing 189°
+  photo door: Annenberg School of Communication @ -169.0,-187.7 facing 10°
+doors: 24 from photos + 147 where a mapped entrance, path, walk or stair meets a building wall
+door paths to Locust Walk: 10
+road markings: 4367 pieces
+props: osmTrees=291, rowTrees=0, parkTrees=933, streetTrees=1888, osmLamps=101, pathLamps=1058, roadLamps=1082
+stop signs: 2 all-way junctions, 10 single approaches
+scooters: 344 at 107 racks
+traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 1995 walking lines, 2500 parked cars
+contact shadows: 1942x1144 @ 1 m, 95.5 KB
+skyline: 697 tall buildings outside the modelled area, 18861 triangles, 123.1 KB
+chunks: 68 (50 core), total 2.7 MB gzipped; polygon-clipping fallbacks: 1

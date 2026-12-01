@@ -106,6 +106,7 @@ export const BFLAG = {
   hero: 2, // geometry replaced by a hero builder; footprint still used for collision
   skywalk: 4, // floating slab (minHeight > 0)
   noWindows: 8,
+  customRoof: 16,
 } as const;
 
 /** Ground layer ids. Mutually exclusive after preprocessing (coplanar, no z-fighting). */

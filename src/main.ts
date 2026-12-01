@@ -7,12 +7,10 @@ import { fetchJson } from './world/loader';
 import { TimeOfDay } from './world/TimeOfDay';
 
 const TIPS = [
-  'Locust Walk is brick. Your knees will remember.',
-  'The High Rises are 24 stories of character-building.',
-  'Golden hour is permanent here. Philadelphia could never.',
-  'Press M for the map. Or wander. Wandering is a valid major.',
+  'Have fun larping as a finance bro',
+  'High rise elevators are never stuck in this sim (there are none)',
   'F turns the PS2 filter on and off.',
-  'The Button is gone. Something zipped up in its place.',
+  "The sculptures are gone so they don't sue me for copyright infringement",
 ];
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;

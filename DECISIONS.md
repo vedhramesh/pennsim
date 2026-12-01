@@ -556,3 +556,11 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      `/`, and the link-preview tags point at upennsim.com. All runtime asset URLs go through
      `assetUrl()`, which follows `base`, so nothing else has a path baked in.
 110. **Fixes from Vedh**: the heart turned 90° to face College Hall; the mop bench faces the 37th Street walk beside it; College Hall's porch raised per his photo (floor 2 m up 12 steps, a 4.9 m pointed arch, walls to 8.2 m with the gable peak at 11.8 m, 2.6 m deep).
+111. **Flying (Y)**: a toggle, not a vehicle. You take off to 25 m above the ground (Vedh suggested
+     ~10 m, but Locust's LiDAR trees run past 20 m and 10 m parks you inside the canopy), Space/E
+     climb and Q descends (1.5 to 150 m), 12 m/s or 30 m/s with Shift. The held height follows the
+     terrain, not roofs, and the capsule still collides, so walls and roofs stop you. The body tips
+     forward with speed (to ~75°, pivoting at the hips) into a right-arm-up flying pose; Y again
+     drops you in the jump clip's air pose. The follow camera hangs 70% further back while flying.
+     Touch: a Fly button; holding ⤒ climbs. Not done: Vedh's Huntsman and Penn Museum photos as
+     textures (facades are shader specs, and the photos are angled, sunset-lit and tree-blocked).

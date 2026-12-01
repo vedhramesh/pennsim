@@ -19,6 +19,8 @@ export class Input {
   photo = false;
   /** photo mode up / down (-1..1) */
   rise = 0;
+  /** flying up / down (-1..1): Space or E up, Q down */
+  flyRise = 0;
   sensitivity = 1;
   invertY = false;
   onMenu: (() => void) | null = null;
@@ -27,8 +29,11 @@ export class Input {
   onPhoto: (() => void) | null = null;
   onShutter: (() => void) | null = null;
   onHide: (() => void) | null = null;
+  onFly: (() => void) | null = null;
 
   private keys = new Set<string>();
+  /** touch: the jump button held down (climbs while flying) */
+  private jumpHeld = false;
   private joyId: number | null = null;
   private joyOrigin = { x: 0, y: 0 };
   private joyVec = { x: 0, y: 0 };
@@ -66,6 +71,7 @@ export class Input {
       if (k === 'KeyH') this.onHide?.();
       if (k === 'KeyM') this.onMap?.();
       if (k === 'KeyF') this.onFilter?.();
+      if (k === 'KeyY') this.onFly?.();
     }
     if (down) this.keys.add(k);
     else this.keys.delete(k);
@@ -106,11 +112,20 @@ export class Input {
       e.preventDefault();
       e.stopPropagation();
       this.state.jump = true;
+      this.jumpHeld = true;
     }, { passive: false });
+    const let_go = () => (this.jumpHeld = false);
+    jump.addEventListener('touchend', let_go);
+    jump.addEventListener('touchcancel', let_go);
     document.getElementById('btn-bike')!.addEventListener('touchstart', (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.state.bike = true;
+    }, { passive: false });
+    document.getElementById('btn-fly')!.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onFly?.();
     }, { passive: false });
 
     const start = (e: TouchEvent) => {
@@ -193,6 +208,7 @@ export class Input {
     this.state.moveY = this.enabled ? y : 0;
     this.state.sprint = this.enabled && sprint;
     this.rise = this.enabled ? (k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0) : 0;
+    this.flyRise = this.enabled ? (k.has('KeyE') || k.has('Space') || this.jumpHeld ? 1 : 0) - (k.has('KeyQ') ? 1 : 0) : 0;
   }
 
   consumeLook(): [number, number] {

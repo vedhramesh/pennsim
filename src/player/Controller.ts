@@ -30,6 +30,15 @@ export class Controller {
   bikeTop = 12;
   bikeV = 0;
   steer = 0;
+  /**
+   * Flying (Y): you hold a height above the ground (25 m to start, above the trees) that rise (+1 up / -1 down,
+   * from Space/E and Q) changes, 1.5 to 150 m. Walls and roofs still stop you.
+   */
+  flying = false;
+  flyHeight = 25;
+  flyRise = 0;
+  flySpeed = 12;
+  flyFast = 30;
   jumpSpeed = 7.2;
   gravity = -24;
   facing = 0; // yaw radians, character model faces this way
@@ -87,9 +96,9 @@ export class Controller {
   private step(dt: number, intent: MoveIntent, first: boolean): void {
     if (this.riding) this.bikeStep(dt, intent);
     else {
-      const target = (intent.sprint ? this.sprintSpeed : this.walkSpeed) * intent.amount;
+      const target = (this.flying ? (intent.sprint ? this.flyFast : this.flySpeed) : intent.sprint ? this.sprintSpeed : this.walkSpeed) * intent.amount;
       this.horiz.copy(intent.dir).multiplyScalar(target);
-      const accel = this.onGround ? 8 : 3.5;
+      const accel = this.flying ? 2.2 : this.onGround ? 8 : 3.5;
       const k = 1 - Math.exp(-accel * dt);
       this.velocity.x += (this.horiz.x - this.velocity.x) * k;
       this.velocity.z += (this.horiz.z - this.velocity.z) * k;
@@ -97,12 +106,20 @@ export class Controller {
 
     if (this.onGround) this.coyote = 0.12;
     else this.coyote -= dt;
-    if (first && intent.jump && this.coyote > 0 && !this.riding) {
-      this.velocity.y = this.jumpSpeed;
-      this.onGround = false;
-      this.coyote = 0;
+    if (this.flying) {
+      // ease toward the held height; the ground under you (not roofs) sets it
+      this.flyHeight = Math.max(1.5, Math.min(150, this.flyHeight + this.flyRise * 9 * dt));
+      const want = surfaceAt(this.position.x, this.position.z) + this.flyHeight;
+      const vy = Math.max(-14, Math.min(14, (want - this.position.y) * 2.2));
+      this.velocity.y += (vy - this.velocity.y) * (1 - Math.exp(-5 * dt));
+    } else {
+      if (first && intent.jump && this.coyote > 0 && !this.riding) {
+        this.velocity.y = this.jumpSpeed;
+        this.onGround = false;
+        this.coyote = 0;
+      }
+      this.velocity.y += this.gravity * dt;
     }
-    this.velocity.y += this.gravity * dt;
     this.position.addScaledVector(this.velocity, dt);
 
     // capsule from feet+r to head-r
@@ -137,7 +154,7 @@ export class Controller {
       grounded = true;
     }
     // small step-down so we stick to ramps instead of bouncing off them
-    if (!grounded && this.onGround && this.velocity.y <= 0 && this.position.y > gy) {
+    if (!this.flying && !grounded && this.onGround && this.velocity.y <= 0 && this.position.y > gy) {
       const below = Math.max(gy, this.world.groundBelow(this.position.x, this.position.y + 0.3, this.position.z));
       if (this.position.y - below < 0.35) {
         this.position.y = below;

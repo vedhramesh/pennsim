@@ -9,6 +9,8 @@ export class FollowCamera {
   distance = 5.6;
   minDist = 2.2;
   maxDist = 11;
+  /** 0..1: flying, the camera hangs further back so you see where you're going */
+  fly = 0;
   private cur = 5.6;
   private target = new THREE.Vector3();
   private dir = new THREE.Vector3();
@@ -33,8 +35,9 @@ export class FollowCamera {
     this.target.set(feet.x, feet.y + 1.55, feet.z);
     // direction from target to camera
     this.dir.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    const hit = this.world.raycast(this.target, this.dir, this.distance + 0.4);
-    const allowed = Math.max(0.6, Math.min(this.distance, hit - 0.35));
+    const want = this.distance * (1 + 0.7 * this.fly);
+    const hit = this.world.raycast(this.target, this.dir, want + 0.4);
+    const allowed = Math.max(0.6, Math.min(want, hit - 0.35));
     // snap in fast, ease out slowly
     this.cur = allowed < this.cur ? allowed : this.cur + (allowed - this.cur) * (1 - Math.exp(-3 * dt));
     const p = this.camera.position.copy(this.target).addScaledVector(this.dir, this.cur);

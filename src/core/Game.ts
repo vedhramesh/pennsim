@@ -236,6 +236,7 @@ export class Game {
     this.input.onMap = () => this.toggleBigMap();
     this.input.onFilter = () => this.toggleFilter();
     this.input.onPhoto = () => this.togglePhoto();
+    this.input.onFly = () => this.toggleFly();
     this.input.onShutter = () => {
       if (this.photo) this.snap();
     };
@@ -591,7 +592,7 @@ export class Game {
       c.position.z -= Math.sin(c.facing) * 0.55;
       return;
     }
-    if (!c.onGround) return;
+    if (!c.onGround || c.flying) return;
     const i = this.scooters.nearest(c.position.x, c.position.z, 1.8);
     if (i < 0) return;
     const b = this.scooters.take(i);
@@ -609,20 +610,36 @@ export class Game {
     h.setRide(this.rideT);
   }
 
+  /** Y: take off to 25 m above the ground (clear of the trees), or stop flying and drop. */
+  private flyPitch = 0;
+  private toggleFly(): void {
+    const c = this.controller;
+    if (this.onScooter || this.photo) return;
+    c.flying = !c.flying;
+    if (c.flying) {
+      c.flyHeight = 25;
+      c.onGround = false;
+      this.character.human.setFly(true);
+    } else this.character.human.setFly(false, c.position.y - surfaceAt(c.position.x, c.position.z, c.position.y + 0.05));
+    document.getElementById('btn-fly')?.classList.toggle('on', c.flying);
+    this.sound.clunk();
+  }
+
   private promptShown = '';
   /** "Press T to ride" near a scooter; the touch button says what it'll do. */
   private bikePrompt(): void {
     const c = this.controller;
     const near = !this.onScooter && c.onGround && this.scooters.nearest(c.position.x, c.position.z, 1.8) >= 0;
     const touch = this.input.isTouch;
-    const text = this.onScooter ? (touch ? '' : 'T to get off') : near ? (touch ? '' : 'Press T to ride') : '';
-    const key = `${text}|${!!this.onScooter}|${near}`;
+    const fly = c.flying;
+    const text = this.onScooter ? (touch ? '' : 'T to get off') : fly ? (touch ? '' : 'Space / Q up and down, Y to drop') : near ? (touch ? '' : 'Press T to ride') : '';
+    const key = `${text}|${!!this.onScooter}|${near}|${fly}`;
     if (key === this.promptShown) return;
     this.promptShown = key;
     const el = document.getElementById('prompt')!;
     el.textContent = text;
     el.classList.toggle('hidden', !text);
-    el.classList.toggle('quiet', !!this.onScooter);
+    el.classList.toggle('quiet', !!this.onScooter || fly);
     const btn = document.getElementById('btn-bike')!;
     btn.classList.toggle('hidden', !(touch && (near || this.onScooter)));
     btn.textContent = this.onScooter ? 'Off' : 'Ride';
@@ -680,6 +697,7 @@ export class Game {
       this.tmpDir.set(0, 0, 0).addScaledVector(this.tmpF, s.moveY).addScaledVector(this.tmpR, s.moveX);
       const amount = Math.min(1, this.tmpDir.length());
       if (amount > 0.001) this.tmpDir.normalize();
+      this.controller.flyRise = this.input.flyRise;
       this.controller.update(dt, { dir: this.tmpDir, amount, sprint: s.sprint, jump: s.jump, fwd: s.moveY, side: s.moveX });
       // riding, the camera swings round behind you (unless you're looking about)
       if (this.onScooter && this.lookHold <= 0 && Math.abs(this.controller.bikeV) > 1) {
@@ -698,16 +716,26 @@ export class Game {
       yr = Math.atan2(Math.sin(yr), Math.cos(yr)) / Math.max(dt, 1e-3);
       const want = Math.max(-0.45, Math.min(0.45, -Math.atan((c.bikeV * yr) / 9.81)));
       this.rideLean += (want - this.rideLean) * Math.min(1, dt * 6);
-      this.character.root.rotation.set(0, c.facing, this.rideLean);
+      this.character.root.rotation.set(0, c.facing, this.rideLean, 'XYZ');
       this.rideScooter.update(dt, c.bikeV, c.steer);
       this.rideScooter.feet(this.rideT.feet);
       this.rideScooter.grips(this.rideT.grips);
       // lean into the wind a bit more at speed
       this.rideT.lean = 0.12 + Math.min(0.12, Math.max(0, c.bikeV - 4) * 0.015);
-    } else this.character.root.rotation.set(0, c.facing, 0);
+    } else if (c.flying || this.flyPitch > 0.01) {
+      // flying: tip forward as you pick up speed (to ~75 degrees at full tilt), pivoting at the hips
+      const want = c.flying ? 0.12 + Math.min(1, c.speed / c.flySpeed) * 1.18 : 0;
+      this.flyPitch += (want - this.flyPitch) * (1 - Math.exp(-dt * 3));
+      const p = this.flyPitch;
+      this.character.root.rotation.set(p, c.facing, 0, 'YXZ');
+      this.character.root.position.x -= Math.sin(c.facing) * Math.sin(p) * 1.0;
+      this.character.root.position.y += (1 - Math.cos(p)) * 1.0;
+      this.character.root.position.z -= Math.cos(c.facing) * Math.sin(p) * 1.0;
+    } else this.character.root.rotation.set(0, c.facing, 0, 'XYZ');
     this.lastFacing = c.facing;
     const groundY = c.onGround ? c.position.y : this.collision.groundBelow(c.position.x, c.position.y + 0.2, c.position.z);
-    this.character.animate(frozen ? 0 : dt, this.photo ? 0 : c.speed, c.onGround, c.velocity.y, groundY);
+    this.character.animate(frozen ? 0 : dt, this.photo ? 0 : c.speed, c.onGround && !c.flying, c.velocity.y, groundY);
+    this.follow.fly += ((c.flying ? 1 : 0) - this.follow.fly) * (1 - Math.exp(-dt * 2));
     if (!this.photo) this.follow.update(dt, c.position);
     const far = U.uFogFar.value + 60;
     if (Math.abs(this.camera.far - far) > 5) {

@@ -1103,6 +1103,29 @@ function blend(out: Pose, poses: Pose[], ws: number[]): void {
 
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 /** Looking at a phone in the right hand: elbow by the side, forearm up in front, head down. */
+/**
+ * Flying: right arm straight up past the head, left arm back along the side, legs together with the
+ * right knee a little bent, toes pointed, head tipped back (the body itself is pitched forward by
+ * the caller, so the head looks where you're going). Local bone rotations, bind = arms hanging.
+ */
+const FLY: [number, THREE.Quaternion][] = (
+  [
+    ['upperArmR', -2.9, 0, -0.08],
+    ['foreArmR', -0.1, 0, 0],
+    ['handR', 0, 0, 0],
+    ['upperArmL', 0.3, 0, 0.14],
+    ['foreArmL', -0.15, 0, 0],
+    ['handL', 0, 0, 0],
+    ['thighL', 0.05, 0, -0.03],
+    ['shinL', 0.12, 0, 0],
+    ['footL', 0.75, 0, 0],
+    ['thighR', -0.08, 0, 0.03],
+    ['shinR', 0.75, 0, 0],
+    ['footR', 0.7, 0, 0],
+    ['neck', -0.3, 0, 0],
+    ['head', -0.4, 0, 0],
+  ] as [BoneName, number, number, number][]
+).map(([b, x, y, z]) => [BI[b], new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'XYZ'))]);
 const PHONE = {
   upper: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.32, 0.5, 0.1, 'XYZ')),
   fore: new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.72, -0.9, 0, 'XYZ')),
@@ -1184,6 +1207,8 @@ export class Human {
   private landT = -1;
   private lean = 0;
   private wasGrounded = true;
+  private fly = false;
+  private wFly = 0;
   private pIdle = new Pose();
   private pWalk = new Pose();
   private pRun = new Pose();
@@ -1223,6 +1248,17 @@ export class Human {
     this.mesh.frustumCulled = false;
     this.root.add(this.mesh);
     this.animate(0, 0, true, 0, 0);
+  }
+
+  /** Take off (true) or stop flying `drop` metres up (false): you fall in the jump clip's air pose. */
+  setFly(on: boolean, drop = 0): void {
+    this.fly = on;
+    if (!on) {
+      this.airT = 0;
+      this.airDur = Math.max(0.3, Math.sqrt((2 * drop) / 24));
+      this.landT = -1;
+      this.wasGrounded = false;
+    }
   }
 
   /** Sit on a bike (targets updated by the caller every frame), or null to get off. */
@@ -1357,6 +1393,12 @@ export class Human {
     // jump: in the air the clip's airborne stretch is mapped onto the predicted air time; on
     // landing the clip's own landing plays out
     const jc = CLIPS.jump!;
+    if (this.fly) {
+      this.airT = -1;
+      this.landT = -1;
+      this.wasGrounded = false;
+    }
+    this.wFly += ((this.fly ? 1 : 0) - this.wFly) * (1 - Math.exp(-dt * 5));
     if (!grounded && this.wasGrounded) {
       this.airT = 0;
       this.airDur = vy > 0.5 ? (2 * vy) / 24 : 0.45;
@@ -1396,7 +1438,8 @@ export class Human {
     this.lean += (want - this.lean) * (1 - Math.exp(-dt * 6));
     this.leanQ.setFromAxisAngle(Z_AXIS, this.lean);
 
-    if (this.phone) {
+    if (this.wFly > 0.002) for (const [b, q] of FLY) this.pOut.q[b]!.slerp(q, this.wFly);
+    if (this.phone && this.wFly < 0.5) {
       this.pOut.q[BI.upperArmR]!.copy(PHONE.upper);
       this.pOut.q[BI.foreArmR]!.copy(PHONE.fore);
       this.pOut.q[BI.handR]!.copy(PHONE.hand);

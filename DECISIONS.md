@@ -512,3 +512,43 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      (penn-simulator-date-time.png), with a flash and a shutter click, and without any of the
      on-screen buttons in it. The camera stays within 150 m of where you're standing, since
      that's where the world is loaded and alive. P or Esc leaves.
+102. **Huntsman's roofs, from Vedh's aerial photo + the LiDAR** (`data/roofs.json`,
+     `src/world/roofs.ts`). The round tower is a brick drum (walls to the LiDAR eave, 44.9 m)
+     with a three-step grey standing-seam metal crown (54.6 m at r 13 m, then a lower centre),
+     and the 38th Street wing and the Locust Walk wing get stepped metal pitched roofs (three
+     bands each) with brick gable ends, a stone coping and the tall brick pier at the gable, all
+     heights measured from the LiDAR at build time. Buildings with a roof spec skip the generic
+     parapet / tiers (BFLAG.customRoof). New wall kind 6 = metal roof (seamed, grey).
+103. **The compass at 37th & Locust, from Vedh's photo**: a dark square slab squared to Locust,
+     a light outer ring with 16 joints and N / E / S / W with their tops toward the middle, a dark
+     band, an 8-point dark star (long cardinal points, short in-between ones), pink blocks and
+     diamonds at the in-between points and a pink centre. Built in world space, so N is true
+     north (the old one had N pointing south). It's its own mesh with an "inlay" material that
+     pulls it toward the camera a touch more than the walk ribbons are pulled, follows Locust's
+     ribbon height across the walk, and 37th Street's walk dips under Locust within 6.2 m of
+     it; before this, Locust's bricks drew over the stone from most camera angles.
+104. **Spawn on the compass**, looking west down Locust Walk (279°) into the golden-hour sun
+     (282°). The build finds Locust's direction at the compass (placements.json spawn
+     `at: "compass", toward: 270`).
+105. **The Franklin statue**: John J. Boyle's 1899 seated Franklin (public domain), matched to
+     Commons photos used as reference only ("Benjamin Franklin statue in front of College
+     Hall.JPG", "Statue of Benjamin Franklin (College Hall).jpg", "Statue of Benjamin Franklin
+     (UPenn).JPG"; nothing from them is in the game). The figure is the game's own person model
+     posed seated with the ride IK and frozen (`Human.bake`), about 1.5x life: knee-length coat,
+     long hair, stout, right hand on the right knee holding a tricorn hat upright against it,
+     left hand on a cane by the chair arm, left foot forward, coat falling over the seat to the
+     base. Bronze armchair; dark bronze plate. Granite pedestal: base slab, plinth, a die with
+     corner piers ending in stepped consoles, a recessed panel on each face, a moulded cap. The
+     panel is blank: we don't have the inscription's exact wording.
+106. **Placards only show words**: placement labels that are just numbers (the bridge length, the
+     compass's bearing, the Covenant stand-in's walk width) no longer pop up as a placard.
+107. **Link previews and favicon**: description, Open Graph and Twitter card tags in
+     `index.html`, with `public/og.png` (a render of the spawn) as the card image; an original
+     compass favicon in Penn blue and red (not Penn's logo).
+108. **Locust's low green railings are back, the whole length**: they'd silently stopped being
+     built (0 runs) when the planting beds became their own mulch ground, since the railing only
+     went where the ground was lawn. Now they run along both edges of Locust wherever a bed or
+     lawn meets the walk, 40th to 36th (1,041 m of its 1,238 m of edges), with gaps where a
+     path, plaza, street or building meets it and none on the bridge or its ramps (which have
+     their own). 0.5 m, dark green posts every 1.4 m and a top rail, no hoops (item 50); solid,
+     so on foot you hop them, and on the scooter you leave Locust at a gap.

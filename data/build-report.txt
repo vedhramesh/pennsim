@@ -49,7 +49,7 @@ shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground
 paths: levelled 3028 roads, paths and walks (smoothed along their length, flat across)
 Locust avenue: 94 trees from the LiDAR canopy, trunks in the beds
 furniture: bench=133, bin=59, bikeRack=108, bollard=12, hydrant=192, bluePhone=4, picnic=2, bikeShare=10, flagpole=3, fountain=1
-barriers: 108 from OSM, 0 green railing runs along Locust
+barriers: 108 from OSM, 22 green railing runs along Locust (1041 m of its 1238 m of edges)
 stairs: 164 of 171 OSM steps (6 indoor skipped)
   photo door: John M. Huntsman Hall @ -396.7,-221.9 facing 9°
   photo door: Caster Building @ -329.1,-108.9 facing 189°

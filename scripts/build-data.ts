@@ -110,7 +110,7 @@ const overrides = readJson<Record<string, any>>('data/overrides/buildings.json')
 const facadeCfg = existsSync(join(ROOT, 'data', 'facades.json')) ? readJson<{ facades: Record<string, FacadeSpec> }>('data/facades.json').facades : {};
 const placementsCfg = readJson<{
   items: { slug: string; kind: string; label?: string; lat: number; lon: number; osm?: string; radius?: number; rotDeg?: number; cross?: string[] }[];
-  spawn: { lat: number; lon: number; headingDeg: number };
+  spawn: { lat: number; lon: number; headingDeg: number; at?: string; toward?: number };
 }>('data/placements.json');
 
 // ---------------------------------------------------------------- boundary
@@ -288,6 +288,8 @@ interface Bldg {
   facade?: { key: string; spec: FacadeSpec };
   /** carved porches (data/porches.json), resolved onto the footprint: see the client's meshPart */
   porches?: number[][];
+  /** real roofs (data/roofs.json), resolved with LiDAR heights: see src/world/roofs.ts */
+  roofs?: number[][];
 }
 
 // ---------------------------------------------------------------- photo facades
@@ -386,6 +388,30 @@ interface PorchSpec {
 const porchFile = existsSync(join(ROOT, 'data/porches.json'))
   ? readJson<{ buildings: { match: string; porches: PorchSpec[]; photo?: string }[] }>('data/porches.json').buildings.map((e) => ({ re: new RegExp(e.match, 'i'), porches: e.porches, hits: 0 }))
   : [];
+/** data/roofs.json: real roofs from photos + LiDAR (replaces the LiDAR height tiers for that building) */
+interface RoofWing {
+  name?: string;
+  piece: 'main' | 'split';
+  a: Pt;
+  b: Pt;
+  halfWidth: number;
+  bands?: number;
+  endA: 'gable' | 'abut';
+  endB: 'gable' | 'abut';
+}
+interface RoofSpec {
+  match: string;
+  brick?: string;
+  split?: Pt[];
+  drum?: { cx: number; cz: number; r: number; bands?: number };
+  wings?: RoofWing[];
+}
+const roofFile = existsSync(join(ROOT, 'data/roofs.json'))
+  ? readJson<{ buildings: RoofSpec[] }>('data/roofs.json').buildings.map((e) => ({ re: new RegExp(e.match, 'i'), spec: e, hits: 0 }))
+  : [];
+const roofSpecFor = (b: { name?: string; id: string }) => (b.name && !b.id.includes('~') ? roofFile.find((e) => e.re.test(b.name!)) : undefined);
+/** a building piece that stands on the ground like the main building (a split-off wing), not a tier or ledge */
+const derivedPart = (id: string) => id.includes('~') && !/~w\d/.test(id);
 const doorsFor = (name?: string): DoorSpec[] | undefined => {
   const e = name ? doorFile.find((d) => d.re.test(name)) : undefined;
   if (e) e.hits++;
@@ -821,7 +847,7 @@ if (lidar) {
   let tiered = 0;
   const extra: Bldg[] = [];
   for (const b of buildings) {
-    if (b.hero || b.roof === 1) continue;
+    if (b.hero || b.roof === 1 || roofSpecFor(b)) continue;
     const main = b.parts.reduce((a, c) => (Math.abs(signedArea(c[0]!)) > Math.abs(signedArea(a[0]!)) ? c : a));
     const base = baseOf(main[0]!);
     const r = roofTiers(lidar, main, base, (a, c) => intersect(a, c));
@@ -850,6 +876,127 @@ if (lidar) {
   }
   buildings.push(...extra);
   log(`roofs: LiDAR re-measured ${reheight} building heights; ${tiered} buildings split into height tiers (+${extra.length} tier parts)`);
+
+  // ---- real roofs (data/roofs.json): heights from the LiDAR's top surface (absolute, like terrain.at)
+  const topAt = (x: number, z: number) => {
+    const i = Math.floor((x - lidar.x0) / lidar.cell);
+    const j = Math.floor((z - lidar.z0) / lidar.cell);
+    if (i < 0 || j < 0 || i >= lidar.w || j >= lidar.h) return NaN;
+    return lidar.top[j * lidar.w + i]!;
+  };
+  const median = (v: number[]) => {
+    const a = v.filter((x) => Number.isFinite(x)).sort((p, q) => p - q);
+    return a.length ? a[a.length >> 1]! : NaN;
+  };
+  const roofExtra: Bldg[] = [];
+  for (const b of buildings) {
+    const e = roofSpecFor(b);
+    if (!e) continue;
+    e.hits++;
+    const sp = e.spec;
+    const main = b.parts.reduce((a, c) => (Math.abs(signedArea(c[0]!)) > Math.abs(signedArea(a[0]!)) ? c : a));
+    const ground = baseOf(main[0]!);
+    // anything far above the building is a bird or a crane, not the roof
+    const top = (x: number, z: number) => {
+      const v = topAt(x, z);
+      return v > ground + 120 ? NaN : v;
+    };
+    const clip: Poly | null = sp.split ? [sp.split] : null;
+    const mainPieces = clip ? difference([main], [clip]) : [main];
+    const splitPieces = clip ? intersect([main], [clip]) : [];
+    const report2: string[] = [];
+    // one wing: eave = median just inside both long walls, ridge = median along the axis (away from the
+    // ends), chimneys = highest point within 3 m of each gable end
+    const wingRoof = (w: RoofWing, base: number) => {
+      const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+      const t: Pt = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
+      const n: Pt = [-t[1], t[0]];
+      const eaves: number[] = [];
+      const ridge: number[] = [];
+      for (let s2 = L * 0.2; s2 <= L * 0.8; s2 += 1) {
+        for (const side of [-1, 1]) eaves.push(top(w.a[0] + t[0] * s2 + n[0] * side * (w.halfWidth - 1.2), w.a[1] + t[1] * s2 + n[1] * side * (w.halfWidth - 1.2)));
+        let m = -Infinity;
+        for (let u = -1; u <= 1; u += 0.5) m = Math.max(m, top(w.a[0] + t[0] * s2 + n[0] * u, w.a[1] + t[1] * s2 + n[1] * u) || -Infinity);
+        if (Number.isFinite(m)) ridge.push(m);
+      }
+      const chim = (p: Pt, inward: number) => {
+        let m = -Infinity;
+        for (let s2 = 0; s2 <= 3; s2 += 0.5) for (let u = -2; u <= 2; u += 0.5) m = Math.max(m, top(p[0] + t[0] * s2 * inward + n[0] * u, p[1] + t[1] * s2 * inward + n[1] * u) || -Infinity);
+        return m;
+      };
+      const yE = median(eaves) - base;
+      const yR = median(ridge) - base;
+      const cA = w.endA === 'gable' ? chim(w.a, 1) - base : 0;
+      const cB = w.endB === 'gable' ? chim(w.b, -1) - base : 0;
+      if (!(yE > 2 && yR > yE + 0.5)) throw new Error(`roofs.json: ${b.name} ${w.name}: LiDAR eave ${yE.toFixed(1)} / ridge ${yR.toFixed(1)} make no roof`);
+      const END = { abut: 0, gable: 1 } as const;
+      report2.push(`${w.name}: eave ${yE.toFixed(1)} m, ridge ${yR.toFixed(1)} m${cA > yR + 1 ? `, pier at the ${w.endA} end to ${cA.toFixed(1)} m` : ''}`);
+      return {
+        yE,
+        spec: [1, w.a[0], w.a[1], w.b[0], w.b[1], w.halfWidth, yE, yR, w.bands ?? 3, END[w.endA], END[w.endB], cA > yR + 1 ? cA : 0, cB > yR + 1 ? cB : 0].map((v) => +v.toFixed(3)).concat(parseTint(sp.brick)),
+      };
+    };
+    const wings = sp.wings ?? [];
+    // the main piece keeps the building's id (doors, signs, porches); a split-off wing is `~w1`
+    const mainBase = baseOf(mainPieces[0]![0]!);
+    const mainRoofs: number[][] = [];
+    let mainEave = b.height;
+    for (const w of wings.filter((q) => q.piece === 'main')) {
+      const r2 = wingRoof(w, mainBase);
+      mainRoofs.push(r2.spec);
+      mainEave = r2.yE;
+    }
+    if (splitPieces.length) {
+      const poly = splitPieces.reduce((a, c) => (Math.abs(signedArea(c[0]!)) > Math.abs(signedArea(a[0]!)) ? c : a));
+      const base = baseOf(poly[0]!);
+      const roofs: number[][] = [];
+      let eave = b.height;
+      for (const w of wings.filter((q) => q.piece === 'split')) {
+        const r2 = wingRoof(w, base);
+        roofs.push(r2.spec);
+        eave = r2.yE;
+      }
+      roofExtra.push({ ...b, id: `${b.id}~w1`, parts: [poly], height: eave, minHeight: 0, flags: b.flags | BFLAG.customRoof, bbox: bboxOf(poly), area: Math.abs(signedArea(poly[0]!)), centroid: ringCentroid(poly[0]!), roofs, roof: 0, roofH: 0 });
+    }
+    b.parts = mainPieces;
+    b.height = mainEave;
+    b.flags |= BFLAG.customRoof;
+    b.roofs = mainRoofs;
+    b.bbox = bboxOf(mainPieces.flatMap((p) => p));
+    b.area = mainPieces.reduce((s2, p) => s2 + multiArea([p]), 0);
+    if (sp.drum) {
+      const d = sp.drum;
+      const ring: Ring = [];
+      for (let k = 0; k < 48; k++) ring.push([d.cx + Math.cos((k / 48) * Math.PI * 2) * d.r, d.cz + Math.sin((k / 48) * Math.PI * 2) * d.r]);
+      const base = baseOf(ring);
+      // radial profile: median over every direction at each radius
+      const prof: number[] = [];
+      for (let r = 0; r <= Math.ceil(d.r); r++) {
+        const v: number[] = [];
+        for (let a = 0; a < 360; a += 5) v.push(top(d.cx + Math.cos((a * Math.PI) / 180) * r, d.cz + Math.sin((a * Math.PI) / 180) * r));
+        prof.push(median(v));
+      }
+      const yE = median([prof[Math.floor(d.r - 1)]!, prof[Math.floor(d.r - 2)]!].filter(Number.isFinite)) - base;
+      let rC = 8;
+      for (let r = 8; r <= d.r - 4; r++) if ((prof[r] ?? -Infinity) > (prof[rC] ?? -Infinity)) rC = r;
+      const yC = prof[rC]! - base;
+      const yI = median(prof.slice(2, 7)) - base;
+      // the lower centre ends where the profile climbs halfway to the crown
+      let rI = 2;
+      for (let r = 2; r < rC; r++) if (prof[r]! - base < yI + (yC - yI) * 0.5) rI = r;
+      if (!(yE > mainEave + 2 && yC > yE + 1)) throw new Error(`roofs.json: ${b.name} drum: LiDAR eave ${yE.toFixed(1)} / crown ${yC.toFixed(1)} make no roof`);
+      // the centre: flat at the height where the inner slope levels off
+      const yIn = Math.min(yC, Math.max(yI, prof[rI]! - base));
+      const roofs = [[2, d.cx, d.cz, d.r, yE, rC, yC, rI, yIn, d.bands ?? 3].map((v) => +v.toFixed(3))];
+      // the tower stands on the main piece's eave and goes up to its own
+      const minH = mainEave + mainBase - base;
+      roofExtra.push({ ...b, id: `${b.id}~d`, parts: [[ring]], height: yE, minHeight: minH, flags: b.flags | BFLAG.customRoof, bbox: bboxOf([ring]), area: Math.abs(signedArea(ring)), centroid: [d.cx, d.cz], roofs, roof: 0, roofH: 0 });
+      report2.push(`drum: walls ${minH.toFixed(1)}-${yE.toFixed(1)} m, crown ${yC.toFixed(1)} m at r ${rC} m, centre ${yIn.toFixed(1)} m inside r ${rI} m`);
+    }
+    log(`roof: ${b.name}: ${report2.join('; ')}`);
+  }
+  buildings.push(...roofExtra);
+  for (const e of roofFile) if (!e.hits) log(`  roofs.json: nothing matches ${e.re.source}`);
 }
 
 // ---------------------------------------------------------------- ground layer sources (OSM)
@@ -1681,7 +1828,7 @@ const blockedForTrees = (p: Pt) => {
   const extra: Bldg[] = [];
   for (const b of buildings) {
     const lines = b.facade?.spec.lines;
-    if (!lines?.length || b.hero || b.id.includes('~')) continue;
+    if (!lines?.length || b.hero || derivedPart(b.id)) continue;
     lines.slice(0, 3).forEach((l, k) => {
       const at = l.at >= 0 ? l.at : b.height + l.at;
       if (at < 0.3 || at + l.h > b.height + 0.01) return;
@@ -2201,8 +2348,11 @@ if (osm) {
     nBar++;
   }
   let lowRun = 0;
+  let lowLen = 0;
+  let locLen = 0;
   for (const w of walkLines) {
     if (w.style !== 1) continue;
+    for (let i = 1; i < w.pts.length; i++) locLen += 2 * Math.hypot(w.pts[i]![0] - w.pts[i - 1]![0], w.pts[i]![1] - w.pts[i - 1]![1]);
     for (const side of [-1, 1]) {
       const off = offsetPolyline(w.pts, side * (w.half + 0.35));
       let run: Pt[] = [];
@@ -2210,18 +2360,22 @@ if (osm) {
         if (run.length > 3) {
           addBarrier(run, BARRIER.lowRail, 0.5);
           lowRun++;
+          lowLen += run.length - 1;
         }
         run = [];
       };
       for (const sp of samplePolyline(off, 1, 0)) {
-        const ok = layerAt(sp.p) === GROUND.grass && !bGrid.hit(sp.p, 0.6) && clearOfPaths(sp.p) === sp.p && !blockedForTrees(sp.p);
+        // along Locust's beds (mulch) or lawn; gaps where a path, plaza, street or building meets
+        // the walk, and none on the bridge or its ramps (they have their own railings)
+        const L = layerAt(sp.p);
+        const ok = (L === GROUND.mulch || L === GROUND.grass) && !bGrid.hit(sp.p, 0.6) && clearOfPaths(sp.p) === sp.p && !blockedForTrees(sp.p);
         if (ok) run.push(sp.p);
         else flushRun();
       }
       flushRun();
     }
   }
-  log(`barriers: ${nBar} from OSM, ${lowRun} green railing runs along Locust`);
+  log(`barriers: ${nBar} from OSM, ${lowRun} green railing runs along Locust (${Math.round(lowLen)} m of its ${Math.round(locLen)} m of edges)`);
 
   const stairTops: { p: Pt; y: number; half: number }[] = [];
   // ---- stairs from OSM steps. Rise: the levelled ground, the raw LiDAR (sharper than the
@@ -2449,7 +2603,7 @@ if (osm) {
       if (!bGrid.hit(c.p, 3)) continue;
       let best: { d: number; q: Pt; n: Pt; b: Bldg } | null = null;
       for (const b of buildings) {
-        if (b.hero || b.id.includes('~') || c.p[0] < b.bbox.minX - 3 || c.p[0] > b.bbox.maxX + 3 || c.p[1] < b.bbox.minZ - 3 || c.p[1] > b.bbox.maxZ + 3) continue;
+        if (b.hero || derivedPart(b.id) || c.p[0] < b.bbox.minX - 3 || c.p[0] > b.bbox.maxX + 3 || c.p[1] < b.bbox.minZ - 3 || c.p[1] > b.bbox.maxZ + 3) continue;
         for (const part of b.parts) {
           const r = part[0]!;
           for (let i = 0; i < r.length; i++) {
@@ -2727,7 +2881,38 @@ function offsetPolyline(pts: Pt[], d: number): Pt[] {
 
 let spawn = P.toXZ(placementsCfg.spawn.lat, placementsCfg.spawn.lon) as Pt;
 for (let k = 0; k < 40 && bGrid.hit(spawn, 1); k++) spawn = [spawn[0], spawn[1] - 2];
-const spawnInfo = { x: spawn[0], z: spawn[1], heading: (placementsCfg.spawn.headingDeg * Math.PI) / 180 };
+let spawnHeading = (placementsCfg.spawn.headingDeg * Math.PI) / 180;
+// Locust Walk's bearing at the compass: squares the compass's slab to the walk, and (spawn.at =
+// "compass") puts you on the compass looking down Locust toward the sunset (the way nearest
+// spawn.toward, degrees)
+{
+  const cp = placements.find((q) => q.kind === 'compass');
+  if (cp) {
+    let best: { d: number; brg: number } | null = null;
+    for (const pl of pathLines) {
+      if (!/^Locust Walk$/i.test(pl.name ?? '')) continue;
+      for (let i = 1; i < pl.pts.length; i++) {
+        const a2 = pl.pts[i - 1]!;
+        const b2 = pl.pts[i]!;
+        const d = distToSeg([cp.x, cp.z], a2, b2);
+        if (!best || d < best.d) best = { d, brg: ((Math.atan2(b2[0] - a2[0], -(b2[1] - a2[1])) * 180) / Math.PI + 360) % 360 };
+      }
+    }
+    if (best && best.d < 15) {
+      cp.label = String(+best.brg.toFixed(1));
+      const at = (placementsCfg.spawn as { at?: string; toward?: number }).at;
+      if (at === 'compass') {
+        const want = (placementsCfg.spawn as { toward?: number }).toward ?? 270;
+        const diff = (a2: number) => Math.abs(((a2 - want + 540) % 360) - 180);
+        const brg = diff(best.brg) <= diff(best.brg + 180) ? best.brg : (best.brg + 180) % 360;
+        spawn = [cp.x, cp.z];
+        spawnHeading = (brg * Math.PI) / 180;
+        log(`spawn: on the compass, looking down Locust Walk at ${brg.toFixed(0)}°`);
+      }
+    }
+  }
+}
+const spawnInfo = { x: spawn[0], z: spawn[1], heading: spawnHeading };
 
 // ---------------------------------------------------------------- traffic
 // The street network for cars (OSM roads, their one-ways and lane counts), where the signals and
@@ -3074,7 +3259,7 @@ for (const ch of chunks.values()) {
   const pFac: number[] = [];
   let ringCount = 0;
   ch.buildings.forEach((b, bi) => {
-    meta.buildings.push({ id: b.id, ...(b.name ? { name: b.name } : {}), ...(b.hero ? { hero: b.hero } : {}), ...(b.porches ? { porch: b.porches } : {}) });
+    meta.buildings.push({ id: b.id, ...(b.name ? { name: b.name } : {}), ...(b.hero ? { hero: b.hero } : {}), ...(b.porches ? { porch: b.porches } : {}), ...(b.roofs?.length ? { roofs: b.roofs } : {}) });
     if (b.hero)
       heroes.push({ slug: b.hero, name: b.name ?? b.hero, chunk: key, index: bi, x: b.centroid[0], z: b.centroid[1], height: b.height });
     for (const part of b.parts) {
@@ -3279,7 +3464,7 @@ if (trafficGz) {
   const h = Math.ceil((pb.maxZ + 30 - z0) / cell);
   const occ = new Uint8Array(w * h);
   for (const b of buildings) {
-    if (b.minHeight > 1 || b.id.includes('~')) continue;
+    if (b.minHeight > 1 || derivedPart(b.id)) continue;
     for (const part of b.parts)
       for (const ring of part.slice(0, 1)) {
         let mnz = Infinity;

@@ -49,6 +49,8 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - [x] 25. Round 19: people keep coming on Locust as you ride (appear behind buildings or fade in 50 m+ off; crowd leans ahead) (DECISIONS 97)
 - [x] 26. Round 20: intro screen with the controls (waits for a click / tap), PS3 look removed, F / phone switch toggles the PS2 filter (DECISIONS 98)
 - [x] 27. Round 23: synthesized sound (footsteps by surface, scooter, positioned cars, crowd, city, wind, birds) and photo mode (DECISIONS 100-101)
+- [x] 28. Round 24: Huntsman's stepped metal roofs and brick drum from the aerial photo, the compass redone from the photo (true north, visible from every angle), spawn on the compass facing the sunset, a posed bronze Franklin on a proper pedestal, number-only placards gone, link-preview card + favicon (DECISIONS 102-107)
+- [x] 29. Round 25: Locust's low green railings restored along the whole walk, beds and lawn, both sides (DECISIONS 108)
 
 ## Notes
 - Screenshot harness: `npx vite build && npx vite preview --port 4173` then `python3 tools/shot.py "?query" out.png`. Params: debug=top, hour=H, pos=x,z,deg[,y], cam=yawDeg,pitchDeg,dist, hud=0, fps=1, crisp=1.

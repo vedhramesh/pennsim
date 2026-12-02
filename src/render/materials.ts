@@ -24,6 +24,14 @@ export interface SharedUniforms {
   uAOBox: { value: THREE.Vector4 };
   uAOOn: { value: number };
   uHaze: { value: number };
+  /** rain falling now (0..1), how wet everything is, how full the puddles are (src/world/Weather.ts) */
+  uRain: { value: number };
+  uWet: { value: number };
+  uPuddle: { value: number };
+  /** the puddle map (low spots on paving, build time) and its box (x0, z0, w, h) */
+  uPud: { value: THREE.Texture | null };
+  uPudBox: { value: THREE.Vector4 };
+  uPudOn: { value: number };
 }
 
 export const U: SharedUniforms = {
@@ -47,6 +55,12 @@ export const U: SharedUniforms = {
   uAOBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uAOOn: { value: 0 },
   uHaze: { value: 0 },
+  uRain: { value: 0 },
+  uWet: { value: 0 },
+  uPuddle: { value: 0 },
+  uPud: { value: null },
+  uPudBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uPudOn: { value: 0 },
 };
 
 export const COMMON = /* glsl */ `
@@ -60,6 +74,9 @@ uniform float uFogFar;
 uniform float uNight;
 uniform float uTime;
 uniform float uHaze;
+uniform float uRain;
+uniform float uWet;
+uniform float uPuddle;
 vec3 sunAt(vec3 n) {
   return uSunColor * max(dot(n, uSunDir), 0.0);
 }
@@ -134,6 +151,121 @@ float aoAt(vec3 wp) {
   vec2 uv = (wp.xz - uAOBox.xy) / uAOBox.zw;
   if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) return 1.0;
   return texture2D(uAO, uv).r;
+}
+`;
+
+/**
+ * Fragment-only: rain on the ground (Weather.ts). Wet paving goes darker and picks up the sky at low
+ * angles; puddles (the build's map of low spots, filling as the rain goes on, ragged at the edges)
+ * are near-mirrors of the sky with rain rings on them.
+ */
+export const WET = /* glsl */ `
+uniform sampler2D uPud;
+uniform vec4 uPudBox;
+uniform float uPudOn;
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+float wetNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+/** how much standing water is here, 0..1 (the caller only asks on paving) */
+float puddleAt(vec2 xz) {
+  if (uPuddle < 0.01 || uPudOn < 0.5) return 0.0;
+  vec2 uv = (xz - uPudBox.xy) / uPudBox.zw;
+  if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) return 0.0;
+  float m = texture2D(uPud, uv).r;
+  if (m < 0.02) return 0.0;
+  float n = wetNoise(xz * 0.8) * 0.65 + wetNoise(xz * 2.9 + 5.0) * 0.35;
+  // the deepest spots fill first, then the water spreads out as the level rises
+  float lvl = m + (n - 0.5) * 0.5;
+  float th = 1.05 - 0.75 * uPuddle;
+  return smoothstep(th, th + 0.05, lvl);
+}
+vec3 wetSky(vec3 r) {
+  vec3 hor = mix(uHorizon, uFogColor, 0.5);
+  if (r.y < 0.0) return hor * 0.6;
+  return mix(hor, uZenith, pow(clamp(r.y, 0.0, 1.0), 0.55));
+}
+/** rain landing on standing water: expanding rings (two layers of cells), as a tilt of the surface */
+vec2 rainRings(vec2 p) {
+  vec2 acc = vec2(0.0);
+  for (int k = 0; k < 2; k++) {
+    vec2 q = p * (k == 0 ? 2.2 : 3.4) + float(k) * 7.31;
+    vec2 c = floor(q);
+    vec2 f = fract(q);
+    float h = hash12(c + float(k) * 13.0);
+    vec2 ctr = vec2(0.3) + 0.4 * vec2(h, hash12(c + 3.1));
+    float ph = fract(uTime * (0.8 + 0.6 * h) + h * 7.0);
+    vec2 d = f - ctr;
+    float r = length(d);
+    float w = exp(-pow((r - ph * 0.32) * 40.0, 2.0)) * (1.0 - ph);
+    acc += d / max(r, 1e-3) * w;
+  }
+  return acc * 0.16 * uRain;
+}
+// (uAO, uAOBox, uAOOn come from SHADOW, which goes in before this)
+/**
+ * What a puddle shows: the sky, unless the reflected ray runs into a building first. There's no
+ * reflection pass; the contact-shadow map says where buildings stand (~0.6 inside them), and they're
+ * taken as ~14 m tall, so the walls nearby show up dark in the water and the sky over them bright.
+ */
+vec3 puddleSky(vec3 wp, vec3 r) {
+  vec3 sky = wetSky(r);
+  if (uAOOn < 0.5 || r.y <= 0.0) return sky;
+  vec2 hz = normalize(r.xz + vec2(1e-5));
+  float rise = r.y / max(length(r.xz), 1e-3);
+  float s = 1.5;
+  for (int k = 0; k < 9; k++) {
+    float y = s * rise;
+    if (y > 16.0) break;
+    vec2 uv = (wp.xz + hz * s - uAOBox.xy) / uAOBox.zw;
+    if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0 && texture2D(uAO, uv).r < 0.63) {
+      // a wall in the overcast: dim, a little warm, softening into the haze with distance; after
+      // dark, its lit windows (rows ~3.4 m apart, about half of them on)
+      vec3 wall = mix(uGroundAmb, uSkyAmb, 0.55) * vec3(0.5, 0.46, 0.43);
+      if (uNight > 0.05) {
+        vec2 hp = wp.xz + hz * s;
+        vec2 wc = vec2(dot(hp, vec2(-hz.y, hz.x)) / 2.2, y / 3.4);
+        vec2 wf = fract(wc);
+        float lit = step(0.5, hash12(floor(wc) + 17.0)) * step(0.25, wf.x) * step(wf.x, 0.75) * step(0.3, wf.y) * step(wf.y, 0.8);
+        wall = mix(wall, vec3(1.0, 0.78, 0.45) * 0.9, lit * uNight);
+      }
+      return mix(wall, sky, smoothstep(10.0, 40.0, s) * 0.6);
+    }
+    s *= 1.45;
+  }
+  return sky;
+}
+/** before lighting: wet ground is darker (paved 0..1: how much it shows it) */
+vec3 wetAlbedo(vec3 col, float paved, float pud) {
+  return col * mix(1.0, mix(0.6, 0.42, pud), uWet * paved);
+}
+/** after lighting: a film of water reflects the sky at low angles; a puddle is nearly a mirror */
+vec3 wetShine(vec3 c, vec3 wp, float paved, float pud) {
+  if (uWet < 0.01 || paved < 0.01) return c;
+  vec3 v = normalize(cameraPosition - wp);
+  vec3 n = vec3(0.0, 1.0, 0.0);
+  float px = length(fwidth(wp.xz));
+  if (pud > 0.01 && uRain > 0.01 && px < 0.1) {
+    vec2 tl = rainRings(wp.xz) * (1.0 - smoothstep(0.03, 0.1, px));
+    n = normalize(vec3(tl.x, 1.0, tl.y));
+  }
+  vec3 r = reflect(-v, n);
+  float cv = max(dot(n, v), 0.0);
+  float fres = pow(1.0 - cv, 4.0);
+  vec3 sky = wetSky(r);
+  // the film: patchy, strongest looking along the ground
+  float film = uWet * paved * (0.12 + 0.6 * fres) * (0.75 + 0.5 * wetNoise(wp.xz * 0.35));
+  c = mix(c, sky, film * (1.0 - pud));
+  // standing water: the ground darkly under it, the sky (and the buildings) in it
+  if (pud > 0.01) {
+    vec3 refl = distance(cameraPosition, wp) < 70.0 ? puddleSky(wp, r) : sky;
+    c = mix(c, mix(c * 0.35, refl, 0.4 + 0.55 * pow(1.0 - cv, 2.0)), pud * paved);
+  }
+  return c;
 }
 `;
 
@@ -610,6 +742,8 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
         float aoW = 1.0;
         if (vInfo2.x < 0.5 && vInfo2.w < 0.5) aoW = mix(0.58, 1.0, smoothstep(0.0, 1.7, vUV.y - vGround));
         vec3 lightHere = under > 0.5 ? mix(shade(vLight, vSun, vWorld), vLight, 0.7) * 0.6 : shade(vLight, vSun, vWorld);
+        // rain-soaked: walls a shade darker, more so near the ground where the splashes reach
+        if (uWet > 0.0 && under < 0.5) col *= 1.0 - uWet * (0.13 + 0.1 * (1.0 - smoothstep(0.0, 0.6, vUV.y - vGround)));
         vec3 c = col * lightHere * aoW + emis;
         c = mix(c, fogTint(vWorld), fogAt(vWorld) * (1.0 - 0.5 * clamp(length(emis), 0.0, 1.0)));
         gl_FragColor = vec4(c, 1.0);
@@ -683,6 +817,7 @@ export function makeGroundMaterial(): THREE.ShaderMaterial {
       uniform vec3 uMask[10];
       uniform float uTile[10];
       ${SHADOW}
+      ${WET}
       varying vec3 vWorld;
       varying vec3 vLight;
       varying vec3 vSun;
@@ -756,7 +891,13 @@ export function makeGroundMaterial(): THREE.ShaderMaterial {
           float crack = abs(texture(uGroundTex, vec3(vWorld.xz / 9.0 + 1.3, 0.0)).r - 0.5);
           col = mix(col, vec3(0.1, 0.1, 0.11), (1.0 - smoothstep(0.0, 0.006, crack)) * 0.45 * near);
         }
+        // rain: paving (road, sidewalk, paths, brick, parking, setts) gets wet and holds puddles;
+        // lawns, beds and pits just darken a little
+        float paved = (t == 3 || t == 4 || t == 5 || t == 6 || t == 7 || t == 11) ? 1.0 : (t == 10 || t == 12 ? 0.5 : (t == 2 ? 0.0 : 0.3));
+        float pud = paved > 0.9 ? puddleAt(vWorld.xz) : 0.0;
+        col = wetAlbedo(col, paved, pud);
         vec3 c = col * shade(vLight, vSun, vWorld) * aoAt(vWorld);
+        c = wetShine(c, vWorld, paved, pud);
         if (t == 2) {
           vec3 v = normalize(cameraPosition - vWorld);
           vec3 r = reflect(-uSunDir, vec3(0.0, 1.0, 0.0));
@@ -812,6 +953,7 @@ export function getWalkMaterial(): THREE.ShaderMaterial {
       precision highp float;
       ${COMMON}
       ${SHADOW}
+      ${WET}
       varying vec4 vWalk;
       varying vec3 vWorld;
       varying vec3 vLight;
@@ -942,7 +1084,11 @@ export function getWalkMaterial(): THREE.ShaderMaterial {
           col = mix(col, vec3(0.57, 0.31, 0.24), far);
 
         }
+        // rain: wet all over; puddles on the walks (not on the bridge deck, which drains, or the curbs)
+        float pud = (style >= 10 || style == 2) ? 0.0 : puddleAt(wp);
+        col = wetAlbedo(col, 1.0, pud);
         vec3 c = col * shade(vLight, vSun, vWorld) * aoAt(vWorld);
+        c = wetShine(c, vWorld, 1.0, pud);
         c = mix(c, fogTint(vWorld), fogAt(vWorld));
         gl_FragColor = vec4(c, 1.0);
       }
@@ -1219,6 +1365,7 @@ export function makeTreeMaterial(): THREE.ShaderMaterial {
             col = mix(col, vec3(0.42, 0.43, 0.33), smoothstep(0.7, 0.8, vnoise(vec2(vUv.x * 7.0, vUv.y * 2.0) + 3.0)));
           }
         }
+        col *= 1.0 - 0.14 * uWet;   // wet leaves and bark
         vec3 c = col * (vLight - vSun * (1.0 - (vLeafV > 0.5 ? shadowLeaf(vWorld) : shadowAt(vWorld))));
         c = mix(c, fogTint(vWorld), fogAt(vWorld));
         gl_FragColor = vec4(c, 1.0);
@@ -1380,6 +1527,7 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
       uniform vec3 uHorizon;
       uniform float uNight;
       uniform float uTime;
+      uniform float uRain;
       varying vec3 vDir;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -1397,22 +1545,25 @@ export function makeSkyMaterial(): THREE.ShaderMaterial {
         if (h > 0.0) {
           vec2 cp = d.xz / (h + 0.12) * 1.6 + vec2(uTime * 0.004, 0.0);
           float c = noise(cp * vec2(1.0, 3.0)) * 0.6 + noise(cp * vec2(2.3, 6.0)) * 0.4;
-          c = smoothstep(0.55, 0.85, c) * smoothstep(0.0, 0.25, h);
+          c = smoothstep(0.55 - 0.45 * uRain, 0.85 - 0.25 * uRain, c) * smoothstep(0.0, 0.25 - 0.2 * uRain, h);
           vec3 cloudCol = mix(uHorizon * 1.05, vec3(1.0), 0.35) + uSunColor * pow(sd, 3.0) * 0.4;
           cloudCol = mix(cloudCol, vec3(0.12, 0.13, 0.2), uNight * 0.85);
-          col = mix(col, cloudCol, c * 0.7);
+          // rain: a low grey lid of cloud, darker in its folds
+          float fold = noise(cp * vec2(0.7, 1.8) + uTime * 0.01);
+          cloudCol = mix(cloudCol, mix(uHorizon, uZenith, 0.5) * (0.82 + 0.3 * fold), uRain);
+          col = mix(col, cloudCol, c * mix(0.7, 0.95, uRain));
         }
         // sun disc
-        col += uSunColor * (smoothstep(0.9993, 0.9997, sd) * 2.5) * (1.0 - uNight);
-        // stars + moon
-        if (uNight > 0.01 && h > 0.0) {
+        col += uSunColor * (smoothstep(0.9993, 0.9997, sd) * 2.5) * (1.0 - uNight) * (1.0 - uRain);
+        // stars + moon (not through rain clouds)
+        if (uNight > 0.01 && h > 0.0 && uRain < 0.98) {
           vec2 g = floor(d.xz / (h + 0.3) * 220.0);
           float s = step(0.9965, hash(g)) * (0.5 + 0.5 * sin(uTime * 2.0 + hash(g + 3.0) * 30.0));
-          col += vec3(s) * uNight * smoothstep(0.05, 0.3, h);
+          col += vec3(s) * uNight * (1.0 - uRain) * smoothstep(0.05, 0.3, h);
           vec3 moonDir = normalize(vec3(0.35, 0.62, 0.7));
           float md = dot(d, moonDir);
-          col += vec3(0.95, 0.93, 0.85) * smoothstep(0.9988, 0.9992, md) * uNight;
-          col += vec3(0.18, 0.2, 0.3) * pow(max(md, 0.0), 30.0) * uNight;
+          col += vec3(0.95, 0.93, 0.85) * smoothstep(0.9988, 0.9992, md) * uNight * (1.0 - uRain);
+          col += vec3(0.18, 0.2, 0.3) * pow(max(md, 0.0), 30.0) * uNight * (1.0 - uRain);
         }
         gl_FragColor = vec4(col, 1.0);
       }

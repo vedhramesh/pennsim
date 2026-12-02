@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { FLAG, type Look, type State } from '../../shared/mp';
 import { Character } from '../player/Character';
-import { OUTFITS, type RideTargets, type Style } from '../player/Human';
+import { OUTFITS, umbrellaFor, type RideTargets, type Style } from '../player/Human';
 import { RideScooter } from '../player/Scooter';
 import { surfaceAt } from '../world/terrain';
 import type { Peer } from './Multiplayer';
@@ -83,6 +83,8 @@ const disposeSprite = (s: THREE.Sprite) => {
 };
 
 export class RemotePlayers {
+  /** raining on your screen: everyone else walking about puts an umbrella up too (rain is per screen) */
+  rain = false;
   readonly group = new THREE.Group();
   private av = new Map<number, Avatar>();
   private tmp = new THREE.Vector3();
@@ -248,6 +250,7 @@ export class RemotePlayers {
         if (a.scooter) a.scooter.root.visible = riding;
         h.setRide(riding ? a.rideT : null);
       }
+      h.setUmbrella(this.rain && !flying && !riding ? umbrellaFor(((a.peer.id * 0.618034) % 1 + 1) % 1) : null);
       const root = a.char.root;
       root.position.copy(a.pos);
       if (riding && a.scooter) {

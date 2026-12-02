@@ -709,3 +709,34 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      the ground at the wall like the painted bands, so on this sloped site they came out as a slab
      across the front. That mismatch is a general bug for facades with lines on sloping sites; not
      fixed here.
+125. Round 39 — rain (R, or ☂ on phones). Vedh's picks: just on your own screen (no server change),
+     steady rain, puddles in low spots campus-wide, an umbrella for you automatically.
+     - Weather.ts ramps four levels: rain falling (2.5 s), overcast (5 s), wet (8 s on, 40 s to dry),
+       puddles (15 s to fill, ~70 s to drain), read by the shaders as uRain / uWet / uPuddle. ?rain=1
+       starts in it, already soaked.
+     - Sky: TimeOfDay.overcast greys the palette, cuts the sun ~90% (shadows fade with it), lifts
+       the sky light, pulls the fog in (never under 45 m: the haze term ramps from 40 m), and at
+       night adds the orange-grey glow of a city under low cloud. The sky shader closes the clouds
+       into a grey lid and hides the sun, moon and stars.
+     - Drops: 9000 thin quads (4000 on phones) in a 44 x 26 m box round the camera, fixed in the
+       world, moved entirely in the vertex shader, slanting with a gusting wind. Double-sided (each
+       quad's winding depends on the view; one-sided they were all culled). Splashes: a pool of rings
+       re-placed round you on paving and the bridge deck.
+     - Ground: paving darkens and picks up the sky at low angles; lawns, beds a little. Puddles:
+       build-data writes puddles.bin (1 m) from the LiDAR ground against the average paving within
+       6 m (paving only, so Locust sitting below its lawns isn't a puddle, but gutters, plaza dips
+       and road sags are), plus an oval at each foot of the Locust bridge (asked for by name). The
+       shader fills the deepest spots first as the level rises, with ragged edges and rain rings.
+       No reflection pass: the reflected ray is walked across the contact-shadow map, and where it
+       meets a building (taken as ~14 m tall) the puddle shows a dim wall, with lit windows after
+       dark; else the sky. Not on the bridge deck (it drains) or the curbs. Walls a shade darker,
+       more near the ground; trees too.
+     - People: 58% have an umbrella (black most, then navy, grey, Penn red/blue, red, green,
+       yellow, plum) and walk on with it; the rest put phones away and run (3-4.2 m/s). Each
+       reacts a moment after the last. The umbrella hangs off the right hand bone and is turned
+       upright every frame (the inverse of the rotations down the arm), with the arm posed so the
+       shaft runs up past the chin over the middle of the head. You get a Penn one (not on a
+       scooter or flying); other players get one on your screen when it's raining on your screen.
+     - Sound: a hiss, a crackle of nearby drops, drumming when you've an umbrella up, louder tyre
+       hiss, splashier steps, no birds.
+     - Not done: rain falls through the bridge deck and overhangs (there's no roof map).

@@ -1203,6 +1203,121 @@ function solve2(a: THREE.Vector3, t: THREE.Vector3, l1: number, l2: number, pole
 }
 let phoneGeo: THREE.BufferGeometry | null = null;
 let phoneMat: THREE.ShaderMaterial | null = null;
+
+// ---------------------------------------------------------------- umbrellas (rain, src/world/Weather.ts)
+/** canopy colours, as two alternating panels */
+const UMBRELLAS: [number[], number[]][] = [
+  [[0.06, 0.06, 0.07], [0.06, 0.06, 0.07]], // black
+  [[0.07, 0.09, 0.21], [0.07, 0.09, 0.21]], // navy
+  [[0.56, 0.07, 0.08], [0.56, 0.07, 0.08]], // red
+  [[0.6, 0.08, 0.12], [0.02, 0.12, 0.38]], // Penn red and blue
+  [[0.08, 0.23, 0.12], [0.08, 0.23, 0.12]], // green
+  [[0.86, 0.66, 0.1], [0.86, 0.66, 0.1]], // yellow
+  [[0.3, 0.31, 0.33], [0.3, 0.31, 0.33]], // grey
+  [[0.2, 0.09, 0.2], [0.2, 0.09, 0.2]], // plum
+];
+export const UMBRELLA_PENN = 3;
+/** how often each colour turns up (black most) */
+const UMBRELLA_ODDS = [0.36, 0.16, 0.1, 0.12, 0.08, 0.05, 0.09, 0.04];
+/** an umbrella colour for a random number in 0..1 */
+export function umbrellaFor(r: number): number {
+  let acc = 0;
+  for (let i = 0; i < UMBRELLA_ODDS.length; i++) if (r < (acc += UMBRELLA_ODDS[i]!)) return i;
+  return 0;
+}
+const umbGeos = new Map<number, THREE.BufferGeometry>();
+let umbMat: THREE.ShaderMaterial | null = null;
+/**
+ * An umbrella, open, in its own frame: grip at the origin, shaft straight up. Eight panels on ribs,
+ * a domed canopy ~1.05 m across with its rim 0.57 m over the grip, scalloped between the ribs;
+ * a darker underside; metal shaft, dark handle.
+ */
+function umbrellaGeometry(c: number): THREE.BufferGeometry {
+  const have = umbGeos.get(c);
+  if (have) return have;
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const col: number[] = [];
+  const cr = new THREE.Vector3();
+  const tri = (a: number[], b: number[], d: number[], cc: number[], up: boolean) => {
+    const A = new THREE.Vector3(...(a as [number, number, number]));
+    const B = new THREE.Vector3(...(b as [number, number, number]));
+    const D = new THREE.Vector3(...(d as [number, number, number]));
+    cr.subVectors(B, A).cross(new THREE.Vector3().subVectors(D, A)).normalize();
+    let pts = [a, b, d];
+    if ((cr.y > 0) !== up) {
+      pts = [a, d, b];
+      cr.negate();
+    }
+    for (const q of pts) {
+      pos.push(q[0]!, q[1]!, q[2]!);
+      nrm.push(cr.x, cr.y, cr.z);
+      col.push(cc[0]!, cc[1]!, cc[2]!);
+    }
+  };
+  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, cc: number[]) => {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).toNonIndexed();
+    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const P = g.getAttribute('position');
+    const N = g.getAttribute('normal');
+    for (let i = 0; i < P.count; i++) {
+      pos.push(P.getX(i), P.getY(i), P.getZ(i));
+      nrm.push(N.getX(i), N.getY(i), N.getZ(i));
+      col.push(cc[0]!, cc[1]!, cc[2]!);
+    }
+  };
+  const [pa, pb] = UMBRELLAS[c] ?? UMBRELLAS[0]!;
+  const RIBS = 8;
+  const R = 0.53;
+  const TOP = 0.8;
+  const RIM = 0.57;
+  const MR = 0.3;
+  const MY = 0.75;
+  const at = (r: number, y: number, a: number) => [r * Math.cos(a), y, r * Math.sin(a)];
+  for (let g = 0; g < RIBS; g++) {
+    const a0 = (g / RIBS) * Math.PI * 2;
+    const a1 = ((g + 1) / RIBS) * Math.PI * 2;
+    const am = (a0 + a1) / 2;
+    const apex = [0, TOP, 0];
+    const m0 = at(MR, MY, a0);
+    const m1 = at(MR, MY, a1);
+    const mm = at(MR * 0.96, MY + 0.008, am);
+    const r0 = at(R, RIM, a0);
+    const r1 = at(R, RIM, a1);
+    const rm = at(R * 0.9, RIM + 0.035, am); // the panel sags in between the ribs
+    const cc = g % 2 ? pb : pa;
+    const under = cc.map((v) => v * 0.55 + 0.02);
+    for (const [up, k] of [
+      [true, cc],
+      [false, under],
+    ] as const) {
+      tri(apex, m0, mm, k, up);
+      tri(apex, mm, m1, k, up);
+      tri(m0, r0, rm, k, up);
+      tri(m0, rm, mm, k, up);
+      tri(mm, rm, r1, k, up);
+      tri(mm, r1, m1, k, up);
+    }
+  }
+  box(-0.009, -0.03, -0.009, 0.009, TOP, 0.009, [0.55, 0.56, 0.58]); // shaft
+  box(-0.016, -0.17, -0.016, 0.016, -0.03, 0.016, [0.1, 0.08, 0.06]); // handle
+  box(-0.008, TOP, -0.008, 0.008, TOP + 0.06, 0.008, [0.1, 0.1, 0.1]); // tip
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('aEmissive', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1));
+  geo.computeBoundingSphere();
+  umbGeos.set(c, geo);
+  return geo;
+}
+/** Holding an umbrella up in the right hand: elbow down and in, forearm up across the chest, fist in front of the chin (shaft over the middle of the head). */
+const UMB = {
+  upper: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.65, 0, 0.5, 'XYZ')),
+  fore: new THREE.Quaternion().setFromEuler(new THREE.Euler(-2.2, 0, 0.5, 'XYZ')),
+  hand: new THREE.Quaternion(),
+};
+const UMB_CHAIN = [BI.spine, BI.chest, BI.shoulderR, BI.upperArmR, BI.foreArmR, BI.handR];
 /** a dark slab with a dim screen on both faces */
 function phoneGeometry(): THREE.BufferGeometry {
   if (phoneGeo) return phoneGeo;
@@ -1256,6 +1371,9 @@ export class Human {
   private pOut = new Pose();
   private leanQ = new THREE.Quaternion();
   private phone: THREE.Mesh | null = null;
+  private umb: THREE.Mesh | null = null;
+  private umbC = -1;
+  private readonly umbQ = new THREE.Quaternion();
   private ride: RideTargets | null = null;
   private gR: THREE.Quaternion[] = [];
   private gP: THREE.Vector3[] = [];
@@ -1396,6 +1514,22 @@ export class Human {
     }
   }
 
+  /** Hold an umbrella (colour index, see umbrellaFor) up over your head, or put it away (null). */
+  setUmbrella(c: number | null): void {
+    if ((c ?? -1) === this.umbC) return;
+    if (this.umb) {
+      this.umb.removeFromParent();
+      this.umb = null;
+    }
+    this.umbC = c ?? -1;
+    if (c === null) return;
+    this.umb = new THREE.Mesh(umbrellaGeometry(c), (umbMat ??= makeLitMaterial()));
+    this.umb.position.set(0, -0.075, 0.01); // the fist, a little way along the hand
+    this.umb.castShadow = true;
+    this.umb.frustumCulled = false;
+    this.bones[BI.handR]!.add(this.umb);
+  }
+
   get object(): THREE.SkinnedMesh {
     return this.mesh;
   }
@@ -1481,7 +1615,11 @@ export class Human {
     this.leanQ.setFromAxisAngle(Z_AXIS, this.lean);
 
     if (this.wFly > 0.002) for (const [b, q] of FLY) this.pOut.q[b]!.slerp(q, this.wFly);
-    if (this.phone && this.wFly < 0.5) {
+    if (this.umb && this.wFly < 0.5) {
+      this.pOut.q[BI.upperArmR]!.copy(UMB.upper);
+      this.pOut.q[BI.foreArmR]!.copy(UMB.fore);
+      this.pOut.q[BI.handR]!.copy(UMB.hand);
+    } else if (this.phone && this.wFly < 0.5) {
       this.pOut.q[BI.upperArmR]!.copy(PHONE.upper);
       this.pOut.q[BI.foreArmR]!.copy(PHONE.fore);
       this.pOut.q[BI.handR]!.copy(PHONE.hand);
@@ -1491,6 +1629,12 @@ export class Human {
     for (let k = 0; k < NB; k++) this.bones[k]!.quaternion.copy(this.pOut.q[k]!);
     this.bones[0]!.quaternion.premultiply(this.leanQ);
     this.bones[0]!.position.set(BIND[0]![0] + this.pOut.root.x, BIND[0]![1] + this.pOut.root.y, BIND[0]![2] + this.pOut.root.z);
+    if (this.umb) {
+      // keep the umbrella upright whatever the arm's doing: undo the rotations down to the hand
+      const q = this.umbQ.copy(this.bones[0]!.quaternion);
+      for (const b of UMB_CHAIN) q.multiply(this.bones[b]!.quaternion);
+      this.umb.quaternion.copy(q).invert();
+    }
   }
 
   /**

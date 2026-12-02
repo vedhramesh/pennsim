@@ -6,8 +6,11 @@
 // them are looking at their phones. Everyone keeps their own line across the path, drifts
 // out to pass slower people, and steps round you if they see you coming; you can't walk through
 // anyone: bump into someone and they stagger a step aside and carry on.
+// In the rain (R) a bit over half of them put up an umbrella (mostly black, some navy, red, Penn's
+// red and blue...) and walk on; the rest put their phones away and run for it. Each one reacts a
+// moment after the last, not all at once.
 import * as THREE from 'three';
-import { Human, M, SKINS, type HairStyle, type Look, type OutfitId, type Shape } from '../player/Human';
+import { Human, M, SKINS, umbrellaFor, type HairStyle, type Look, type OutfitId, type Shape } from '../player/Human';
 import { castShadows } from '../render/shadows';
 import { groundAt, surfaceAt } from '../world/terrain';
 
@@ -91,6 +94,12 @@ interface Walker {
   bumpDir: number;
   /** 0..1 fading in (spawned in view, far off) */
   fade: number;
+  /** in the rain: their umbrella's colour, or -1 (they run for it), and how fast they run */
+  umb: number;
+  run: number;
+  /** caught up with the weather yet (umbrella up / running), and a moment before they do */
+  wetOn: boolean;
+  wetT: number;
 }
 
 const GRID = 6;
@@ -103,6 +112,8 @@ const YOU_R = 0.3;
 
 export class People {
   readonly group = new THREE.Group();
+  /** raining (src/world/Weather.ts) */
+  rain = false;
   private walkers: Walker[] = [];
   /** how many people are within r of (x, z) (the crowd you hear) */
   countNear(x: number, z: number, r: number): number {
@@ -202,6 +213,13 @@ export class People {
     this.target = Math.min(this.cap, Math.round(area * DENSITY));
   }
 
+  /** Umbrella up (or run for it), phone away; or back to how they were. */
+  private weather(w: Walker, wet: boolean): void {
+    w.wetOn = wet;
+    w.h.setUmbrella(wet && w.umb >= 0 ? w.umb : null);
+    w.h.setPhone(!wet && w.phone);
+  }
+
   private spawn(px: number, pz: number, visible: (x: number, z: number) => boolean): void {
     const nr = this.near;
     if (!nr.idx.length) return;
@@ -246,7 +264,9 @@ export class People {
       h.setPhone(phone);
       castShadows(h.root);
       this.group.add(h.root);
-      const w: Walker = { h, kind, line: li, seg, t, dir, lat, latWant: lat, latV: 0, speed: (1.15 + Math.random() * 0.45) * (phone ? 0.85 : 1), v: 1.1, x: p[0], z: p[1], y: 0, yaw: 0, locust, phone, bump: 0, bumpDir: 0, fade: inView ? 0 : 1 };
+      const umb = Math.random() < 0.58 ? umbrellaFor(Math.random()) : -1;
+      const w: Walker = { h, kind, line: li, seg, t, dir, lat, latWant: lat, latV: 0, speed: (1.15 + Math.random() * 0.45) * (phone ? 0.85 : 1), v: 1.1, x: p[0], z: p[1], y: 0, yaw: 0, locust, phone, bump: 0, bumpDir: 0, fade: inView ? 0 : 1, umb, run: 3.0 + Math.random() * 1.2, wetOn: false, wetT: 0 };
+      if (this.rain) this.weather(w, true);
       const q = this.pos(w);
       w.x = q[0];
       w.z = q[1];
@@ -328,6 +348,7 @@ export class People {
       if ((dc > this.radius + 20 && d > 30 && (!this.filled || !visible(w.x, w.z))) || d > this.radius + 90) {
         this.group.remove(w.h.root);
         w.h.setPhone(false);
+        w.h.setUmbrella(null);
         this.walkers.splice(i, 1);
       }
     }
@@ -345,7 +366,11 @@ export class People {
       const b = l.pts[w.seg + 1]!;
       const len = Math.max(0.05, Math.hypot(b[0] - a[0], b[1] - a[1]));
       const room = this.room(w.line);
-      let want = w.speed;
+      // the rain: each catches up with it a moment after the last
+      if (w.wetOn !== this.rain) {
+        if ((w.wetT -= dt) <= 0) this.weather(w, this.rain);
+      } else w.wetT = 0.2 + Math.random() * 2.5;
+      let want = w.wetOn && w.umb < 0 ? w.run : w.speed;
       const [x, z, ux, uz] = this.pos(w);
       // you: seen coming (unless they're on their phone and you're nearly on top of them), they
       // step round you if there's room, or stop
@@ -353,7 +378,8 @@ export class People {
       const rz = player.z - w.z;
       const ahead = rx * ux + rz * uz;
       const side = rx * -uz + rz * ux; // + : you're to their right
-      const sees = (w.phone ? 1.0 : 3.2) + this.youV * (w.phone ? 0.15 : 0.6);
+      const onPhone = w.phone && !w.wetOn;
+      const sees = (onPhone ? 1.0 : 3.2) + this.youV * (onPhone ? 0.15 : 0.6);
       if (ahead > 0 && ahead < sees && Math.abs(side) < 0.75) {
         const away = side > 0 ? -1 : 1;
         const to = w.lat + away * 0.9;
@@ -371,7 +397,7 @@ export class People {
         const sd = ox * -uz + oz * ux;
         if (ah > 0 && ah < 2.2 && Math.abs(sd) < 0.6) {
           const same = o.line === w.line && o.dir === w.dir;
-          if (same && o.v < w.speed * 0.9 && room > 0.9) {
+          if (same && o.v < (w.wetOn && w.umb < 0 ? w.run : w.speed) * 0.9 && room > 0.9) {
             const go = w.lat + (w.lat > 0 ? -1 : 1) * 0.8;
             const alt = w.lat + (w.lat > 0 ? 1 : -1) * 0.8;
             if (Math.abs(go) <= room) w.latWant = go;

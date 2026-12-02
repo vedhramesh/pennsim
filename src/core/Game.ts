@@ -29,6 +29,8 @@ import { ChunkManager } from '../world/ChunkManager';
 import { ColBuilder } from '../world/GeoBuilder';
 import { LitBuilder } from '../world/LitBuilder';
 import { fetchBundle, fetchJson } from '../world/loader';
+import { Weather } from '../world/Weather';
+import { UMBRELLA_PENN } from '../player/Human';
 import { TimeOfDay } from '../world/TimeOfDay';
 import { params, saveSettings, type Settings } from './settings';
 
@@ -92,6 +94,8 @@ export class Game {
   private tmpF = new THREE.Vector3();
   private tmpR = new THREE.Vector3();
   private tmpDir = new THREE.Vector3();
+  /** rain (R): src/world/Weather.ts */
+  readonly weather: Weather;
 
   constructor(private canvas: HTMLCanvasElement, readonly manifest: Manifest, readonly settings: Settings) {
     this.pipeline = new Ps2Pipeline(canvas);
@@ -107,6 +111,13 @@ export class Game {
     this.traffic = new Traffic(mobile);
     this.people = new People(mobile);
     this.scene.add(this.traffic.group, this.people.group, this.leaves.mesh, this.scooters.group);
+    this.weather = new Weather(manifest, mobile);
+    this.scene.add(this.weather.group);
+    if (params.get('rain') === '1') {
+      // start in it (photos, tests): already wet, puddles full
+      this.weather.set(true);
+      this.weather.rain = this.weather.wet = this.weather.puddle = this.weather.sky = 1;
+    }
     this.rideScooter.root.visible = false;
     this.character.root.add(this.rideScooter.root);
     this.scene.add(this.grass.mesh);
@@ -237,6 +248,7 @@ export class Game {
     this.input.onFilter = () => this.toggleFilter();
     this.input.onPhoto = () => this.togglePhoto();
     this.input.onFly = () => this.toggleFly();
+    this.input.onRain = () => this.toggleRain();
     this.input.onShutter = () => {
       if (this.photo) this.snap();
       else if (!this.paused) this.onEnter?.();
@@ -679,6 +691,12 @@ export class Game {
     this.sound.clunk();
   }
 
+  /** R: rain on / off (just on your screen) */
+  toggleRain(): void {
+    const on = this.weather.toggle();
+    document.getElementById('btn-rain')?.classList.toggle('on', on);
+  }
+
   private promptShown = '';
   /** "Press T to ride" near a scooter; the touch button says what it'll do. */
   private bikePrompt(): void {
@@ -717,6 +735,7 @@ export class Game {
     this.timer.update();
     const dt = Math.min(0.05, this.timer.getDelta());
     U.uTime.value += dt;
+    this.time.overcast = this.weather.sky;
     this.time.update();
 
     if (this.debugTop && this.topCam) {
@@ -822,6 +841,16 @@ export class Game {
       this.traffic.update(dt, c.position, this.people.spots, (x, z) => visible(x, z, 330));
       this.leaves.update(dt, c.position.x, c.position.z, this.chunks);
     }
+    // rain: the levels, the drops and splashes round the camera; umbrellas up (yours too, unless
+    // you're on a scooter or flying)
+    this.weather.update(frozen ? 0 : dt, this.camera.position, (x, z) => {
+      const up = onDeck(x, z);
+      const g = groundTypeAt(x, z);
+      if (!up && g !== GROUND.road && g !== GROUND.sidewalk && g !== GROUND.path && g !== GROUND.brick && g !== GROUND.parking && g !== GROUND.setts) return null;
+      return surfaceAt(x, z);
+    });
+    this.people.rain = this.weather.raining;
+    this.character.human.setUmbrella(this.weather.raining && !this.onScooter && !c.flying ? UMBRELLA_PENN : null);
     this.traffic.render(c.position.x, c.position.z, this.chunks);
     this.scooters.update(c.position.x, c.position.z);
     this.bikePrompt();
@@ -870,6 +899,8 @@ export class Game {
       crowd: frozen ? 0 : this.people.countNear(this.camera.position.x, this.camera.position.z, 18),
       streetDist: this.streetDist,
       day: Math.max(0, Math.min(1, (this.time.elev + 4) / 10)),
+      rain: this.weather.rain,
+      umbrella: this.weather.raining && !this.onScooter && !c.flying,
     });
   }
 

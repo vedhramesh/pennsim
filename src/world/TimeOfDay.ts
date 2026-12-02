@@ -113,6 +113,8 @@ export class TimeOfDay {
   /** fixed golden hour: low WNW sun, warm and bright */
   static readonly GOLDEN = { elev: 10, az: 282 };
   private lastLive = 0;
+  /** overcast (rain, src/world/Weather.ts), 0..1: the sun goes behind a grey lid of cloud */
+  overcast = 0;
 
   update(): void {
     if (this.mode === 'golden') {
@@ -161,6 +163,7 @@ export class TimeOfDay {
     // aerial haze: strongest with a low sun, faint at midday, none at night
     U.uHaze.value = e < -4 ? 0 : 1 - 0.7 * Math.max(0, Math.min(1, (e - 12) / 25));
     U.uFogFar.value = k0.far + (k1.far - k0.far) * t;
+    if (this.overcast > 0.001) this.cloudOver(this.overcast);
 
     // Directional light: the sun, or the moon once the sun is well down.
     if (e > -3) {
@@ -169,6 +172,41 @@ export class TimeOfDay {
       U.uSunDir.value.set(Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el)).normalize();
     } else {
       U.uSunDir.value.set(0.35, 0.62, 0.7).normalize();
+    }
+  }
+
+  /**
+   * Rain: the sun's light mostly gone (soft shadows fade with it), the sky's light grey and a little
+   * brighter (it's all coming through the cloud now), grey fog drawn in closer, a grey sky.
+   */
+  private cloudOver(r: number): void {
+    const grey = (c: THREE.Color, k: number, tint = [0.96, 0.99, 1.05]) => {
+      const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+      c.setRGB(c.r + (l * tint[0]! - c.r) * k, c.g + (l * tint[1]! - c.g) * k, c.b + (l * tint[2]! - c.b) * k);
+    };
+    const sunL = U.uSunColor.value.r * 0.3 + U.uSunColor.value.g * 0.59 + U.uSunColor.value.b * 0.11;
+    U.uSunColor.value.multiplyScalar(1 - 0.88 * r);
+    grey(U.uSkyAmb.value, 0.85 * r);
+    // what the sun gave the shade comes through the cloud as soft light from everywhere
+    U.uSkyAmb.value.multiplyScalar(1 + r * Math.min(0.45, sunL * 0.28));
+    grey(U.uGroundAmb.value, 0.8 * r);
+    grey(U.uFogColor.value, 0.9 * r);
+    U.uFogColor.value.multiplyScalar(1 - 0.12 * r);
+    const fog = U.uFogColor.value;
+    U.uZenith.value.lerp(new THREE.Color(fog.r * 0.86, fog.g * 0.88, fog.b * 0.92), 0.9 * r);
+    U.uHorizon.value.lerp(new THREE.Color(fog.r * 1.02, fog.g * 1.03, fog.b * 1.05), 0.9 * r);
+    // (not under 45 m: the haze in fogAt() ramps in from 40 m)
+    U.uFogNear.value = Math.max(45, U.uFogNear.value * (1 - 0.75 * r));
+    U.uFogFar.value *= 1 - 0.5 * r;
+    // a soft veil of rain in the distance
+    U.uHaze.value += (1 - U.uHaze.value) * r;
+    // after dark the low cloud glows with the city's lights (sodium-orange grey), so the sky and
+    // everything wet that reflects it isn't black
+    const n = U.uNight.value * r;
+    if (n > 0.001) {
+      U.uZenith.value.add(new THREE.Color(0.1, 0.075, 0.06).multiplyScalar(n));
+      U.uHorizon.value.add(new THREE.Color(0.17, 0.12, 0.08).multiplyScalar(n));
+      U.uFogColor.value.add(new THREE.Color(0.08, 0.06, 0.045).multiplyScalar(n));
     }
   }
 

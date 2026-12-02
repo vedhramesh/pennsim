@@ -77,6 +77,7 @@ async function startMultiplayer(game: Game, base: string): Promise<void> {
     game.input.clearKeys();
   };
   game.frameHooks.push((dt) => {
+    remotes.rain = game.weather.raining;
     mp.update(game.netState(dt));
     remotes.update(dt, game.camera.position);
   });

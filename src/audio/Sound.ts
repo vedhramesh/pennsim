@@ -5,6 +5,8 @@
 //   - the crowd round you: a murmur that swells with how many people are near
 //   - the city: a low traffic hum, wind, birds in the daytime
 //   - the camera shutter in photo mode
+//   - rain (R): the hiss of it all round, a patter of nearby drops, drumming on your umbrella;
+//     wet tyres hiss louder, steps splash, no birds
 // Starts on the intro click (browsers only allow audio after a gesture); suspends when paused.
 import * as THREE from 'three';
 import { GROUND } from '../../shared/format';
@@ -48,6 +50,9 @@ export interface SoundFrame {
   streetDist: number;
   /** sun above the horizon (0 night .. 1 day) */
   day: number;
+  /** how hard it's raining (0..1), and whether you've an umbrella up */
+  rain: number;
+  umbrella: boolean;
 }
 
 const N_CARS = 6;
@@ -61,6 +66,10 @@ export class Sound {
   private murmur!: GainNode;
   private hum!: GainNode;
   private wind!: GainNode;
+  private rainHiss!: GainNode;
+  private rainPatter!: GainNode;
+  private rainDrum!: GainNode;
+  private rainAmt = 0;
   private windF!: BiquadFilterNode;
   private motor!: GainNode;
   private motorO!: OscillatorNode;
@@ -162,6 +171,56 @@ export class Sound {
     this.wind = ctx.createGain();
     this.wind.gain.value = 0;
     ws.connect(this.windF).connect(this.wind).connect(this.master);
+    // rain: a broad hiss, a closer crackle of drops (noise chopped up by a fast random-ish
+    // tremolo), and drumming on an umbrella (lower, thuddier)
+    {
+      const s = this.loopNoise(false);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 900;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 7500;
+      this.rainHiss = ctx.createGain();
+      this.rainHiss.gain.value = 0;
+      s.connect(hp).connect(lp).connect(this.rainHiss).connect(this.master);
+      const chop = (src: AudioNode, rates: number[], depth: number, out: GainNode) => {
+        const g = ctx.createGain();
+        g.gain.value = 0.5;
+        for (const r of rates) {
+          const o = ctx.createOscillator();
+          o.type = 'square';
+          o.frequency.value = r;
+          const og = ctx.createGain();
+          og.gain.value = depth / rates.length;
+          o.connect(og).connect(g.gain);
+          o.start();
+        }
+        src.connect(g).connect(out);
+      };
+      const ps = this.loopNoise(false);
+      const pb = ctx.createBiquadFilter();
+      pb.type = 'bandpass';
+      pb.frequency.value = 3200;
+      pb.Q.value = 0.7;
+      this.rainPatter = ctx.createGain();
+      this.rainPatter.gain.value = 0;
+      this.rainPatter.connect(this.master);
+      const pIn = ctx.createGain();
+      ps.connect(pb).connect(pIn);
+      chop(pIn, [13.1, 17.3, 23.9, 31.7], 0.9, this.rainPatter);
+      const ds = this.loopNoise(false);
+      const db = ctx.createBiquadFilter();
+      db.type = 'bandpass';
+      db.frequency.value = 650;
+      db.Q.value = 1.4;
+      this.rainDrum = ctx.createGain();
+      this.rainDrum.gain.value = 0;
+      this.rainDrum.connect(this.master);
+      const dIn = ctx.createGain();
+      ds.connect(db).connect(dIn);
+      chop(dIn, [9.3, 14.7, 19.1, 26.3, 37.7], 1.0, this.rainDrum);
+    }
     // the crowd: noise through three vowel-ish bands, each pulsing at a talking rhythm
     this.murmur = ctx.createGain();
     this.murmur.gain.value = 0;
@@ -288,6 +347,8 @@ export class Sound {
   private step(surface: Surface, run: boolean): void {
     const v = 0.85 + Math.random() * 0.3;
     const k = run ? 1.35 : 1;
+    // wet ground: a little splash on top of the step
+    if (this.rainAmt > 0.3 && surface !== 'soft') this.burst({ type: 'highpass', f: 2400 * v, gain: 0.1 * k * this.rainAmt, dur: 0.12 });
     switch (surface) {
       case 'brick':
         this.burst({ type: 'bandpass', f: 1100 * v, q: 1.4, gain: 0.32 * k, dur: 0.07, thump: 140 * v });
@@ -441,7 +502,7 @@ export class Sound {
       ramp(v.osc2.frequency, rpm * 1.5, 0.15);
       ramp(v.lp.frequency, 220 + c.v * 30, 0.2);
       ramp(v.eng.gain, 0.12 + Math.min(0.12, c.v * 0.01), 0.15);
-      ramp(v.hiss.gain, Math.min(0.2, c.v * 0.018), 0.15);
+      ramp(v.hiss.gain, Math.min(0.2, c.v * 0.018) * (1 + 1.6 * f.rain), 0.15);
     }
 
     // the crowd, the city hum (louder near streets), wind gusts, birds by day
@@ -454,7 +515,12 @@ export class Sound {
     this.birdT -= f.dt;
     if (this.birdT <= 0) {
       this.birdT = 3 + Math.random() * 9;
-      if (f.day > 0.2 && f.streetDist > 25 && Math.random() < 0.8) this.bird();
+      if (f.day > 0.2 && f.streetDist > 25 && f.rain < 0.2 && Math.random() < 0.8) this.bird();
     }
+    // rain
+    this.rainAmt = f.rain;
+    ramp(this.rainHiss.gain, 0.11 * f.rain, 0.4);
+    ramp(this.rainPatter.gain, 0.07 * f.rain, 0.4);
+    ramp(this.rainDrum.gain, f.umbrella ? 0.1 * f.rain : 0, 0.3);
   }
 }

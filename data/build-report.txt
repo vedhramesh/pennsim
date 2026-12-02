@@ -106,5 +106,6 @@ scooters: 344 at 107 racks
 traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 1996 walking lines, 2500 parked cars
 cuts: cleared 2 stairs, 0 doors
 contact shadows: 1942x1144 @ 1 m, 95.3 KB
+puddles: 1942x1144 @ 1 m, 7.00 ha of low paving (+ the bridge's feet), 236.3 KB
 skyline: 697 tall buildings outside the modelled area, 18861 triangles, 123.1 KB
-chunks: 68 (50 core), total 3.8 MB gzipped; polygon-clipping fallbacks: 1
+chunks: 68 (50 core), total 4.1 MB gzipped; polygon-clipping fallbacks: 1

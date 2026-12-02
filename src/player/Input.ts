@@ -30,6 +30,7 @@ export class Input {
   onShutter: (() => void) | null = null;
   onHide: (() => void) | null = null;
   onFly: (() => void) | null = null;
+  onRain: (() => void) | null = null;
 
   private keys = new Set<string>();
   /** touch: the jump button held down (climbs while flying) */
@@ -86,6 +87,7 @@ export class Input {
       if (k === 'KeyM') this.onMap?.();
       if (k === 'KeyF') this.onFilter?.();
       if (k === 'KeyY') this.onFly?.();
+      if (k === 'KeyR') this.onRain?.();
     }
     if (down) this.keys.add(k);
     else this.keys.delete(k);
@@ -140,6 +142,11 @@ export class Input {
       e.preventDefault();
       e.stopPropagation();
       this.onFly?.();
+    }, { passive: false });
+    document.getElementById('btn-rain')?.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onRain?.();
     }, { passive: false });
 
     const start = (e: TouchEvent) => {

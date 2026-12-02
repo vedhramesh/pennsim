@@ -216,6 +216,16 @@ body {
 #btn-fly.on {
   background: rgba(1, 31, 91, 0.55);
 }
+#btn-rain {
+  right: calc(112px + env(safe-area-inset-right));
+  bottom: calc(110px + env(safe-area-inset-bottom));
+  width: 46px;
+  height: 46px;
+  font-size: 20px;
+}
+#btn-rain.on {
+  background: rgba(1, 31, 91, 0.55);
+}
 
 #placard {
   position: absolute;

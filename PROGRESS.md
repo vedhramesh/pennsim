@@ -67,3 +67,5 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - Round 27: flying (Y). Round 28: Huntsman's tower roof and top floor, and the Penn Museum's Warden Garden, both from Vedh's photos (DECISIONS 112-113).
 - Round 29: street sidewalks paved to the curb with a setts band and tree pits (DECISIONS 114).
 - Round 30: multiplayer (rooms of 50, open chat with a slur filter and browser lock, visit counter) on Cloudflare's free plan (DECISIONS 115).
+- Rounds 31-38: solo / multiplayer pick, bodies and hair, name tags, players on the map, Huntsman / SDH / 1920 Commons from Vedh's photos, cache-busting data URLs, no ghost players (DECISIONS 116-124).
+- Round 39: rain (R): overcast sky, rain streaks and splashes, wet paving and walls, puddles in the low spots (data/puddles.bin from the LiDAR) and at the bridge's feet, umbrellas or running, rain sounds (DECISIONS 125).

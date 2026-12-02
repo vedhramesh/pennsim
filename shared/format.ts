@@ -240,6 +240,8 @@ export interface Manifest {
   traffic?: { url: string; bytes: number };
   /** contact-shadow map round building feet */
   ao?: { url: string; bytes: number };
+  /** where water stands in the rain: low spots on paving, 0..255 on a 1 m raster (puddles.bin) */
+  puddles?: { url: string; bytes: number };
   /** distant tall buildings (Center City etc.) drawn as a backdrop */
   skyline?: { url: string; bytes: number; buildings: number };
   /** lettering from photos: position (px, pz, ground py), facing angle a, and how it looks */

@@ -3808,6 +3808,132 @@ if (trafficGz) {
   log(`contact shadows: ${w}x${h} @ ${cell} m, ${fmtBytes(gz.length)}`);
 }
 
+// ---------------------------------------------------------------- puddles (rain mode)
+// Where water would stand on the paving: the LiDAR ground (1 m, lightly smoothed) against the
+// average of the paving within 6 m of it. Only paving counts toward that average, so a walk sunk
+// between lawns isn't a puddle, but a gutter below its curb, a dip in a plaza or a sag in the road
+// is. Plus a pool at each foot of the Locust Walk bridge (asked for by name; where the ramps meet the
+// walk). 0..255 = how low (full at 12 cm under its surroundings); the client fills the deepest first.
+var pudInfo: { url: string; bytes: number } | undefined;
+if (lidar) {
+  const pb = bboxOf([playablePoly[0]!]);
+  const cell = 1;
+  const x0 = Math.floor(pb.minX - 30);
+  const z0 = Math.floor(pb.minZ - 30);
+  const w = Math.ceil((pb.maxX + 30 - x0) / cell);
+  const h = Math.ceil((pb.maxZ + 30 - z0) / cell);
+  // the paving: ground layers that are paved, and the walk ribbons
+  const paved = new Uint8Array(w * h);
+  const fillPoly = (poly: Poly) => {
+    let mnz = Infinity;
+    let mxz = -Infinity;
+    for (const p of poly[0]!) {
+      mnz = Math.min(mnz, p[1]);
+      mxz = Math.max(mxz, p[1]);
+    }
+    for (let j = Math.max(0, Math.floor((mnz - z0) / cell)); j <= Math.min(h - 1, Math.ceil((mxz - z0) / cell)); j++) {
+      const z = z0 + (j + 0.5) * cell;
+      const xs: number[] = [];
+      for (const ring of poly)
+        for (let k = 0; k < ring.length; k++) {
+          const a = ring[k]!;
+          const c = ring[(k + 1) % ring.length]!;
+          if (a[1] <= z !== c[1] <= z) xs.push(a[0] + ((z - a[1]) / (c[1] - a[1])) * (c[0] - a[0]));
+        }
+      xs.sort((a, b) => a - b);
+      for (let q = 0; q + 1 < xs.length; q += 2)
+        for (let i = Math.max(0, Math.ceil((xs[q]! - x0) / cell - 0.5)); i <= Math.min(w - 1, Math.floor((xs[q + 1]! - x0) / cell - 0.5)); i++) paved[j * w + i] = 1;
+    }
+  };
+  const PAVED = new Set<number>([GROUND.road, GROUND.sidewalk, GROUND.path, GROUND.brick, GROUND.parking, GROUND.setts]);
+  for (const ch of chunks.values()) for (const [layer, region] of ch.ground?.regions ?? []) if (PAVED.has(layer)) for (const poly of region) fillPoly(poly);
+  for (const wl of walkLines) for (const pc of bufferPolylinePieces(wl.pts, wl.half)) fillPoly(pc);
+  // the ground: LiDAR where it has it, else the terrain; then a 3x3 mean to take out the noise
+  const g0 = new Float32Array(w * h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const x = x0 + (i + 0.5) * cell;
+      const z = z0 + (j + 0.5) * cell;
+      const li = Math.floor((x - lidar.x0) / lidar.cell);
+      const lj = Math.floor((z - lidar.z0) / lidar.cell);
+      const v = li >= 0 && lj >= 0 && li < lidar.w && lj < lidar.h ? lidar.ground[lj * lidar.w + li]! : NaN;
+      g0[j * w + i] = Number.isNaN(v) ? terrain.at(x, z) : v;
+    }
+  const g = new Float32Array(w * h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      let s = 0;
+      let n = 0;
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          const a = i + di;
+          const b = j + dj;
+          if (a < 0 || b < 0 || a >= w || b >= h) continue;
+          s += g0[b * w + a]!;
+          n++;
+        }
+      g[j * w + i] = s / n;
+    }
+  // the paving's average height within R (integral images of height x paved, and of paved)
+  const R = 6;
+  const W1 = w + 1;
+  const SG = new Float64Array(W1 * (h + 1));
+  const SM = new Float64Array(W1 * (h + 1));
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const m = paved[j * w + i]!;
+      const k = (j + 1) * W1 + i + 1;
+      SG[k] = (m ? g[j * w + i]! : 0) + SG[k - 1]! + SG[k - W1]! - SG[k - W1 - 1]!;
+      SM[k] = m + SM[k - 1]! + SM[k - W1]! - SM[k - W1 - 1]!;
+    }
+  const boxSum = (S: Float64Array, i0: number, j0: number, i1: number, j1: number) => S[j1 * W1 + i1]! - S[j0 * W1 + i1]! - S[j1 * W1 + i0]! + S[j0 * W1 + i0]!;
+  const p = new Uint8Array(w * h);
+  let wetCells = 0;
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      if (!paved[j * w + i]) continue;
+      const i0 = Math.max(0, i - R);
+      const j0 = Math.max(0, j - R);
+      const i1 = Math.min(w, i + R + 1);
+      const j1 = Math.min(h, j + R + 1);
+      const m = boxSum(SM, i0, j0, i1, j1);
+      if (m < 8) continue;
+      const low = boxSum(SG, i0, j0, i1, j1) / m - g[j * w + i]!;
+      const s = Math.max(0, Math.min(1, (low - 0.025) / 0.095));
+      if (s <= 0) continue;
+      p[j * w + i] = Math.round(255 * s * s * (3 - 2 * s));
+      if (s > 0.5) wetCells++;
+    }
+  // the feet of the Locust Walk bridge: a pool just off each end of the deck
+  const br = placements.find((q) => q.slug === 'locust-bridge');
+  if (br) {
+    const L = Number((br.label ?? '112').split('|')[0]) || 112;
+    const ux = Math.cos(br.rot);
+    const uz = Math.sin(br.rot);
+    for (const s of [-1, 1]) {
+      const cx = br.x + ux * s * (L / 2 + 2.2);
+      const cz = br.z + uz * s * (L / 2 + 2.2);
+      for (let dj = -6; dj <= 6; dj++)
+        for (let di = -6; di <= 6; di++) {
+          const i = Math.floor((cx - x0) / cell) + di;
+          const j = Math.floor((cz - z0) / cell) + dj;
+          if (i < 0 || j < 0 || i >= w || j >= h) continue;
+          const dx = x0 + (i + 0.5) * cell - cx;
+          const dz = z0 + (j + 0.5) * cell - cz;
+          // an oval 5 m along the walk, 3.4 m across
+          const e = Math.hypot((dx * ux + dz * uz) / 2.5, (-dx * uz + dz * ux) / 1.7);
+          const v = Math.round(255 * Math.max(0, Math.min(1, (1.25 - e) / 0.5)));
+          if (v > p[j * w + i]!) p[j * w + i] = v;
+        }
+    }
+  }
+  const gz = gzipSync(encodeBundle({ x0, z0, cell, w, h }, { p }), { level: 9 });
+  writeFileSync(join(OUT, 'puddles.bin'), gz);
+  totalBytes += gz.length;
+  pudInfo = { url: 'data/puddles.bin', bytes: gz.length };
+  log(`puddles: ${w}x${h} @ ${cell} m, ${((wetCells * cell * cell) / 1e4).toFixed(2)} ha of low paving (+ the bridge's feet), ${fmtBytes(gz.length)}`);
+}
+
 // distant skyline: tall buildings outside the modelled area (Center City etc.), as plain prisms
 // drawn far-to-near so the client can paint them as a backdrop without a depth buffer
 let skylineInfo: { url: string; bytes: number; buildings: number } | undefined;
@@ -3921,6 +4047,7 @@ const manifest: Manifest = {
   ...(dipInfo ? { dip: dipInfo } : {}),
   ...(trafficInfo ? { traffic: trafficInfo } : {}),
   ao: aoInfo,
+  ...(pudInfo ? { puddles: pudInfo } : {}),
   ...(skylineInfo ? { skyline: skylineInfo } : {}),
   signs: signs.map((g) => ({ ...g, px: Math.round(g.px * 100) / 100, pz: Math.round(g.pz * 100) / 100, py: Math.round(g.py * 100) / 100 })),
   facades: { width: FAC_W, rows: facadeRows.length, data: facadeRows.flat().map((v) => Math.round(v * 1000) / 1000), keys: facadeKeys },

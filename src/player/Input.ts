@@ -63,10 +63,13 @@ export class Input {
     this.keys.clear();
   }
 
+  /** The chat box is open: every key is for it (none open the map or menu behind it). */
+  typing = false;
+
   private onKey(e: KeyboardEvent, down: boolean) {
     // typing in a box (chat): the keys are for the box; a key let go still counts as let go
     const tg = e.target as HTMLElement | null;
-    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA') && (tg as HTMLInputElement).type !== 'checkbox' && (tg as HTMLInputElement).type !== 'range') {
+    if (this.typing || (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA') && (tg as HTMLInputElement).type !== 'checkbox' && (tg as HTMLInputElement).type !== 'range')) {
       if (!down) this.keys.delete(e.code);
       return;
     }

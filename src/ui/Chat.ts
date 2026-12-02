@@ -72,7 +72,8 @@ export class Chat {
     document.getElementById('chat')!.classList.add('open');
     this.lockedUi();
     this.onOpenChange?.(true);
-    setTimeout(() => this.input.focus(), 0);
+    // focus now, not on the next tick: keys typed in between would go to the game (M opens the map)
+    this.input.focus();
   }
 
   close(): void {

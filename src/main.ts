@@ -52,21 +52,27 @@ async function startMultiplayer(game: Game, base: string): Promise<void> {
   const chat = new Chat(mp, game.input.isTouch);
   const nameOf = (id: number) => (id === mp.me?.id ? mp.me.name : (mp.peers.get(id)?.name ?? 'someone'));
   mp.on = {
+    hi: (me) => remotes.setSelf(game.character.root, me.name),
     join: (p) => remotes.add(p),
     leave: (id) => remotes.remove(id),
     look: (id, l) => remotes.setLook(id, l),
     chat: (id, m) => {
       chat.line(nameOf(id), m, id === mp.me?.id);
-      if (id !== mp.me?.id) remotes.say(id, m);
+      if (id === mp.me?.id) remotes.saySelf(m);
+      else remotes.say(id, m);
     },
     lock: () => chat.system("Chat's locked on this browser."),
     slow: () => chat.system('Slow down a sec.'),
-    status: () => chat.refresh(),
+    status: () => {
+      chat.refresh();
+      if (!mp.me) remotes.setSelf(game.character.root, null);
+    },
   };
   game.onEnter = () => chat.open();
   game.onLookChange = () => mp.sendLook(game.netLook());
   chat.onOpenChange = (open) => {
     game.input.enabled = !open;
+    game.input.typing = open;
     game.input.clearKeys();
   };
   game.frameHooks.push((dt) => {

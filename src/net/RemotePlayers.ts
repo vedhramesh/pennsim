@@ -86,6 +86,45 @@ export class RemotePlayers {
   readonly group = new THREE.Group();
   private av = new Map<number, Avatar>();
   private tmp = new THREE.Vector3();
+  /** you: the same name tag and chat bubble over your own head, as the others see them */
+  private me: { root: THREE.Object3D; tag: THREE.Sprite | null; bubble: THREE.Sprite | null; t: number } | null = null;
+
+  /** Put your name over your own head (on joining a room; null when you leave it). */
+  setSelf(root: THREE.Object3D, name: string | null): void {
+    if (!this.me || this.me.root !== root) this.me = { root, tag: null, bubble: null, t: 0 };
+    const me = this.me;
+    if (me.tag) {
+      root.remove(me.tag);
+      disposeSprite(me.tag);
+      me.tag = null;
+    }
+    if (!name) {
+      if (me.bubble) {
+        root.remove(me.bubble);
+        disposeSprite(me.bubble);
+        me.bubble = null;
+      }
+      return;
+    }
+    me.tag = textSprite([name], 0.26);
+    me.tag.position.set(0, 2.12, 0);
+    root.add(me.tag);
+  }
+
+  /** What you just said, over your own head. */
+  saySelf(text: string): void {
+    const me = this.me;
+    if (!me) return;
+    if (me.bubble) {
+      me.root.remove(me.bubble);
+      disposeSprite(me.bubble);
+    }
+    const lines = wrap(text, 26);
+    me.bubble = textSprite(lines, 0.24 * lines.length + 0.1, true);
+    me.bubble.position.set(0, 2.42 + (0.24 * lines.length + 0.1) / 2, 0);
+    me.root.add(me.bubble);
+    me.t = 5 + text.length * 0.06;
+  }
 
   get count(): number {
     return this.av.size;
@@ -153,6 +192,11 @@ export class RemotePlayers {
 
   update(dt: number, cam: THREE.Vector3): void {
     const now = performance.now();
+    if (this.me?.bubble && (this.me.t -= dt) <= 0) {
+      this.me.root.remove(this.me.bubble);
+      disposeSprite(this.me.bubble);
+      this.me.bubble = null;
+    }
     for (const a of this.av.values()) {
       const s = a.peer.s;
       if (!s) continue;

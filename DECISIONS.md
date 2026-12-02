@@ -631,3 +631,8 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      multiplayer (the look is [outfit, skin, body, hair, hair colour]; an older game's two-number
      look still works, the rest default). Labelled Masculine / Feminine, which is how players
      will look for it.
+118. **Your own name tag and chat bubble** (Vedh): in multiplayer you now see over your own head
+     what the others see (your generated name; what you last said, for 5 s plus a bit per
+     character, same as theirs). Also fixed while testing: opening chat focused the box a tick
+     late, and the map key still worked behind it, so a fast "m" opened the map; the box now
+     takes focus at once and the game ignores every key while it's open.

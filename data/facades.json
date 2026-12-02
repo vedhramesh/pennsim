@@ -339,7 +339,7 @@
    "doorStyle": "glass"
   },
   "re:^Steinberg[- ]Dietrich Hall$|^Steinberg Hall[- ]Dietrich Hall$": {
-   "src": "facilities.upenn.edu Steinberg-Dietrich.jpg (Locust Walk front: centre glass bay, entrance up a few steps); plaque text from Commons 'The Wharton School - UPenn 20240528'",
+   "src": "facilities.upenn.edu Steinberg-Dietrich.jpg (Locust Walk front: centre glass bay, entrance up a few steps); plaque text from Commons 'The Wharton School - UPenn 20240528'; window proportions from Vedh's photo from Locust Walk",
    "bands": [
     {
      "to": 0,
@@ -349,11 +349,11 @@
      "win": {
       "type": "punched",
       "col": 2.7,
-      "w": 0.34,
-      "h": 0.55,
-      "sill": 0.24,
+      "w": 0.44,
+      "h": 0.5,
+      "sill": 0.28,
       "frame": "dark",
-      "span": -0.1
+      "panes": 2
      }
     }
    ],
@@ -1028,12 +1028,12 @@
    ],
    "doorStyle": "glass",
    "drum": {
-    "src": "Vedh's sunset photo of the tower from the west, high up: under the eave a plain brick parapet about 3.9 m tall; then the top floor, ~7 m of deep-set openings between broad brick piers (glass in the lower part, a shaded recess above); then floors of ~4.3 m with one window per ~4.5 m bay, lined up with the openings above",
+    "src": "Vedh's sunset photo of the tower from the west, high up: under the eave a plain brick parapet about 3.9 m tall; then the top floor, ~7 m of deep-set openings between broad brick piers (glass in the lower part, a shaded recess above); then floors of ~4.3 m with one window per ~4.5 m bay, lined up with the openings above; and Vedh's photo from Walnut St: the tower comes down to the ground on the same bays: a two-storey base of orange sandstone blocks, then six floors of windows (2x2 panes, light grey frames), then the top floor's openings, each with a grey metal sunshade across its upper third (the hoods are geometry: placement huntsman-hoods)",
     "bands": [
      {
-      "to": -19.6,
-      "mat": "brick",
-      "color": "#b56450",
+      "to": 7.6,
+      "mat": "stone",
+      "color": "#c47a58",
       "win": {
        "type": "none"
       }
@@ -1078,6 +1078,11 @@
      }
     ],
     "lines": [
+     {
+      "at": 7.6,
+      "h": 0.35,
+      "color": "#d29a7c"
+     },
      {
       "at": -11.05,
       "h": 0.3,

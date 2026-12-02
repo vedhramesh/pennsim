@@ -3,7 +3,7 @@
   "buildings": [
     {
       "match": "Huntsman Hall$",
-      "photo": "aerial photo supplied by Vedh (from over 38th St looking east): the round tower with a three-tier stepped grey metal roof, and the 38th St wing with a three-band stepped metal roof between brick end walls, a brick pier at the Locust end; drum from Vedh's sunset photo (from the west, high up): a flat ledge with a railing at the wall, then three steep stepped bands of standing-seam metal (breaks at about 0.94, 0.8 and 0.68 of the radius, matching the LiDAR's slope changes) to a broad flat-looking crown",
+      "photo": "aerial photo supplied by Vedh (from over 38th St looking east): the round tower with a three-tier stepped grey metal roof, and the 38th St wing with a three-band stepped metal roof between brick end walls, a brick pier at the Locust end; drum from Vedh's sunset photo (from the west, high up): a flat ledge with a railing at the wall, then three steep stepped bands of standing-seam metal (breaks at about 0.94, 0.8 and 0.68 of the radius, matching the LiDAR's slope changes) to a broad flat-looking crown; from Walnut St (Vedh's photo) the tower comes right down to a two-storey sandstone base, on the same window bays all the way",
       "split": [
         [
           -392.62,
@@ -43,7 +43,8 @@
         ],
         "step": 0.4,
         "rail": 1.1,
-        "bays": 33
+        "bays": 33,
+        "ground": true
       },
       "wings": [
         {

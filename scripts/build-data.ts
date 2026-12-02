@@ -412,8 +412,10 @@ interface RoofSpec {
    * the crown. The roof starts inside a flat ledge at the wall (with a railing `rail` m tall), and
    * each band starts `step` m above the last one ends. Every height is read off the LiDAR.
    * bays: window bays round the tower (from a photo): the wall is built with one face per bay.
+   * ground: the tower's walls go down to the ground (it's cut out of the main piece), so its own
+   * facade (`drum` in facades.json) runs all the way down.
    */
-  drum?: { cx: number; cz: number; r: number; bands?: number; tiers?: [number, number][]; step?: number; rail?: number; bays?: number };
+  drum?: { cx: number; cz: number; r: number; bands?: number; tiers?: [number, number][]; step?: number; rail?: number; bays?: number; ground?: boolean };
   wings?: RoofWing[];
 }
 const roofFile = existsSync(join(ROOT, 'data/roofs.json'))
@@ -1043,8 +1045,18 @@ if (lidar) {
         roofs = [[3, d.cx, d.cz, d.r, yE, d.rail ?? 0, rIt, yIn, pts.length / 2, ...pts].map((v) => +v.toFixed(3))];
         report2.push(`drum tiers: ${d.tiers.map((_, k) => `${pts[k * 4 + 1]!.toFixed(1)}-${pts[k * 4 + 3]!.toFixed(1)} m`).join(', ')}`);
       }
-      // the tower stands on the main piece's eave and goes up to its own
-      const minH = mainEave + mainBase - base;
+      // the tower stands on the main piece's eave and goes up to its own; or, with `ground`, it
+      // stands on the ground (cut out of the main piece) so its own windows run all the way down
+      let minH = mainEave + mainBase - base;
+      if (d.ground) {
+        minH = 0;
+        const parts = difference(b.parts, [[ring]]).filter((p) => Math.abs(signedArea(p[0]!)) > 2);
+        if (parts.length) {
+          b.parts = parts;
+          b.bbox = bboxOf(parts.flatMap((p) => p));
+          b.area = parts.reduce((s2, p) => s2 + multiArea([p]), 0);
+        }
+      }
       roofExtra.push({ ...b, id: `${b.id}~d`, parts: [[ring]], height: yE, minHeight: minH, flags: b.flags | BFLAG.customRoof, bbox: bboxOf([ring]), area: Math.abs(signedArea(ring)), centroid: [d.cx, d.cz], roofs, roof: 0, roofH: 0 });
       report2.push(`drum: walls ${minH.toFixed(1)}-${yE.toFixed(1)} m, crown ${yC.toFixed(1)} m at r ${rC} m, centre ${yIn.toFixed(1)} m inside r ${rI} m`);
     }

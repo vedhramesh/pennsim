@@ -67,6 +67,42 @@
       "rotDeg": 42.6,
       "note": "Penn Museum's Warden Garden from Vedh's photo (src/hero/museumGarden.ts). Origin: the middle of the garden's path along the terrace (OSM); rotDeg: the garden's axis toward South Street. fixed: the garden is laid out from this point, so it isn't nudged away from the museum.",
       "fixed": true
+    },
+    {
+      "slug": "huntsman-hoods",
+      "kind": "huntsmanHoods",
+      "lat": 39.9532597,
+      "lon": -75.1982088,
+      "rotDeg": 0,
+      "fixed": true,
+      "note": "Huntsman's tower: a grey sunshade over the top third of each top-floor opening (Vedh's photo from Walnut St). Origin: the tower's centre (data/roofs.json)."
+    },
+    {
+      "slug": "huntsman-pergola",
+      "kind": "huntsmanPergola",
+      "lat": 39.9532538,
+      "lon": -75.197843,
+      "rotDeg": 90,
+      "fixed": true,
+      "note": "Huntsman: the brick-pier timber pergola beside the tower (Vedh's photo from Walnut St; where and how tall from the LiDAR: a 12 m strip east of the tower, outside the footprint, z -213 to -185). Origin: the middle of the row of piers; rotDeg: out from the building."
+    },
+    {
+      "slug": "huntsman-locust",
+      "kind": "huntsmanLocust",
+      "lat": 39.9525068,
+      "lon": -75.1981414,
+      "rotDeg": 189.2,
+      "fixed": true,
+      "note": "Huntsman's Locust Walk entrance (Vedh's photo): glass wall between sandstone piers, steel doors, the name. Origin: on the south wall where the footpath from Locust Walk meets it."
+    },
+    {
+      "slug": "sdh-front",
+      "kind": "sdhFront",
+      "lat": 39.9519884,
+      "lon": -75.1960466,
+      "rotDeg": 8.8,
+      "fixed": true,
+      "note": "Steinberg-Dietrich's Locust Walk front (Vedh's photo; heights from the LiDAR): terrace, steps, glass bay, the two pergolas. Origin: the recessed centre's wall, at the entrance."
     }
   ],
   "spawn": {

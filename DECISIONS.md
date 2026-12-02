@@ -641,3 +641,17 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      ~450 m across; the big map redraws 4 times a second while open so the dots move. It draws
      what the game already has for their bodies, so it adds no messages and nothing to the free
      plan's limits. Only your room shows (rooms don't talk to each other).
+120. **Huntsman and Steinberg-Dietrich, from Vedh's photos** (src/hero/wharton.ts).
+     Huntsman's tower now stands on the ground (`drum.ground`: cut out of the main piece) so its
+     own bays run all the way down: a two-storey orange sandstone base, six floors of 2x2
+     windows with light frames, the top floor's openings with a grey metal sunshade across their
+     upper third (placement huntsman-hoods). The brick-pier timber pergola beside the tower
+     (huntsman-pergola): where and how tall from the LiDAR, a 12 m strip just east of the tower,
+     outside the footprint (the old note putting it on 38th St was wrong: that's street trees).
+     The Locust Walk entrance (huntsman-locust): glass wall between orange sandstone piers, two
+     pairs of steel doors with the name on the frame, topiaries; placed where the footpath from
+     Locust Walk meets the south wall (OSM has no entrance tag, so that's the best evidence).
+     Steinberg-Dietrich's front (sdh-front): the LiDAR has the terrace 0.8 m over the walk and the
+     pergolas ~5 m tall, ~15 m long, ~4.5 m deep in front of each wing; built with white columns,
+     planter walls, steps up the middle and the glass bay over the recessed entrance (the porch's
+     floor now sits at terrace level). Its windows are wider and shorter, per the photo.

@@ -619,3 +619,7 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      tools/chatFilterGen.py. The visit counter is the same server: once per tab session, shown
      on the intro; it's saved on every visit (a once-a-minute save would lose counts whenever
      the object went to sleep). No accounts; nothing about players is stored but the count.
+116. **Multiplayer or solo, on the intro** (Vedh): two buttons instead of "click anywhere".
+     Solo never opens a connection (nothing sent, nothing counted against the free plan but the
+     visit). The last pick is remembered (localStorage) and highlighted; arrows / A / D switch,
+     Enter or Space starts. With ?mp=off there's only a Start button. Switching means reloading.

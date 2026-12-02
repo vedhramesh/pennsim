@@ -387,11 +387,49 @@ body {
   color: var(--accent);
   text-align: right;
 }
-#intro .start {
+#intro .modes {
   margin-top: 22px;
-  font-size: 17px;
-  letter-spacing: 0.1em;
-  animation: blink 1.2s steps(2, start) infinite;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#intro .mode {
+  flex: 1 1 180px;
+  display: grid;
+  gap: 3px;
+  padding: 12px 16px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 240, 220, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+}
+#intro .mode span {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+#intro .mode small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+#intro .mode:hover {
+  border-color: rgba(255, 240, 220, 0.6);
+}
+#intro .mode.picked {
+  border-color: var(--accent);
+  background: rgba(255, 170, 80, 0.14);
+}
+#intro .mode.picked span {
+  color: var(--accent);
+}
+#intro .start {
+  margin-top: 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
 }
 @keyframes blink {
   to {

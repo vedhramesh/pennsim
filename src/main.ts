@@ -117,12 +117,33 @@ async function boot(): Promise<void> {
     return;
   }
   wireSettings(game);
-  // the intro: the controls, and wait for a click / tap (screenshot runs with hud=0 skip it)
+  // the intro: the controls, and multiplayer or solo (screenshot runs with hud=0 skip it, and stay
+  // solo unless they name a server with ?mp=)
+  let multiplayer = params.get('hud') === '0' ? !!params.get('mp') : true;
   if (params.get('hud') !== '0') {
     const touch = game.input.isTouch;
     $('controls-desk').classList.toggle('hidden', touch);
     $('controls-touch').classList.toggle('hidden', !touch);
-    $('start-text').textContent = touch ? 'Tap anywhere to start' : 'Click anywhere to start';
+    // two ways in: multiplayer or solo (your last pick is highlighted; Enter starts it)
+    const canMp = !!mpBase();
+    const mpBtn = $<HTMLButtonElement>('go-mp');
+    const soloBtn = $<HTMLButtonElement>('go-solo');
+    mpBtn.classList.toggle('hidden', !canMp);
+    if (!canMp) soloBtn.querySelector('span')!.textContent = 'Start';
+    let lastMode = 'mp';
+    try {
+      lastMode = localStorage.getItem('pennsim.mode') ?? 'mp';
+    } catch {
+      /* private mode */
+    }
+    let pick: HTMLButtonElement = canMp && lastMode !== 'solo' ? mpBtn : soloBtn;
+    const highlight = (b: HTMLButtonElement) => {
+      pick = b;
+      mpBtn.classList.toggle('picked', b === mpBtn);
+      soloBtn.classList.toggle('picked', b === soloBtn);
+    };
+    highlight(pick);
+    $('start-text').textContent = touch ? '' : canMp ? '← → to choose · Enter to start' : 'Enter to start';
     for (const id of ['loading-fill', 'loading-text', 'loading-tip']) ($(id).parentElement?.classList.contains('bar') ? $(id).parentElement! : $(id)).classList.add('hidden');
     $('intro').classList.remove('hidden');
     const base = mpBase();
@@ -131,16 +152,31 @@ async function boot(): Promise<void> {
     screen.classList.add('ready');
     game.input.enabled = false;
     (document.body as HTMLElement).dataset.ready = '1';
-    await new Promise<void>((go) => {
-      const start = (e: Event) => {
-        if (e instanceof KeyboardEvent && ['Shift', 'Meta', 'Alt', 'Control', 'Tab'].includes(e.key)) return;
-        e.preventDefault();
-        screen.removeEventListener('pointerdown', start);
-        window.removeEventListener('keydown', start);
-        go();
+    multiplayer = await new Promise<boolean>((go) => {
+      const done = (b: HTMLButtonElement) => {
+        window.removeEventListener('keydown', key);
+        try {
+          localStorage.setItem('pennsim.mode', b === mpBtn ? 'mp' : 'solo');
+        } catch {
+          /* private mode */
+        }
+        go(b === mpBtn);
       };
-      screen.addEventListener('pointerdown', start);
-      window.addEventListener('keydown', start);
+      const key = (e: KeyboardEvent) => {
+        if (canMp && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'KeyA', 'KeyD'].includes(e.code)) {
+          e.preventDefault();
+          highlight(pick === mpBtn ? soloBtn : mpBtn);
+        } else if (e.key === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          done(pick);
+        }
+      };
+      window.addEventListener('keydown', key);
+      for (const b of [mpBtn, soloBtn])
+        b.addEventListener('click', (e) => {
+          e.preventDefault();
+          done(b);
+        });
     });
     game.input.enabled = true;
     // sound can only start from a click / tap / key: this one
@@ -155,7 +191,7 @@ async function boot(): Promise<void> {
   }
   if (params.get('scan') === '1') (await import('./debug/colscan')).installScanner(game);
   const mpb = mpBase();
-  if (mpb) await startMultiplayer(game, mpb).catch((e) => console.warn('multiplayer failed', e));
+  if (mpb && multiplayer) await startMultiplayer(game, mpb).catch((e) => console.warn('multiplayer failed', e));
   (document.body as HTMLElement).dataset.ready = '1';
 }
 

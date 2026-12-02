@@ -343,10 +343,15 @@ interface FacadeSpec {
   tint?: string;
   /** bands for LiDAR height tiers above the main roof */
   upper?: FacadeBand[];
+  /**
+   * cladding panels: the joints between panels (h x w m, from the photo) drawn over the given bands
+   * (indices into bands). Up to two panel sizes.
+   */
+  panels?: { h: number; w: number; bands: number[] }[];
   /** bands (and lines) for a round tower from data/roofs.json (its own photo) */
   drum?: { src?: string; bands: FacadeBand[]; lines?: { at: number; h: number; color: string }[] };
 }
-const FAC_W = 25;
+const FAC_W = 26;
 /** bearing (deg) of each photo-facade building's front wall, from its first photo door */
 const frontOf = new Map<string, number>();
 const facadeRows: number[][] = [];
@@ -355,7 +360,7 @@ const MAT: Record<string, PresetName> = { brick: 'collegiate', furness: 'furness
 const WIN: Record<string, number> = { none: 0, punched: 1, ribbon: 2, curtain: 3, arched: 4 };
 const FRAME: Record<string, number> = { light: 0, dark: 1, bronze: 2, recessed: 3, red: 4, white: 5 };
 const TINT: Record<string, number> = { '': 0, green: 1, bronze: 2, clear: 3, amber: 4 };
-const DOOR: Record<string, number> = { wood: 0, glass: 1, rowhouse: 2, gothic: 3, canopy: 4 };
+const DOOR: Record<string, number> = { wood: 0, glass: 1, rowhouse: 2, gothic: 3, canopy: 4, 'glass-white': 5 };
 interface DoorSpec {
   face: string;
   at: number;
@@ -475,7 +480,14 @@ function facadeRow(key: string, spec: FacadeSpec, height: number, front = -1): n
     put(base + 2, [c ? c[0] : -1, c ? c[1] : 0, c ? c[2] : 0, FRAME[w.frame ?? 'light'] ?? 0]);
     put(base + 3, [b.recess ? 1 : 0, w.panes ?? 1, TINT[w.tint ?? ''] ?? 0, w.span ?? 0]);
   });
-  put(24, [front, 45, 0, 0]);
+  // panel joints: texel 25 holds two sizes, texel 24.z which size each band uses (2 bits a band)
+  const pan = (spec.panels ?? []).slice(0, 2);
+  let sel = 0;
+  pan.forEach((pn, s) => {
+    for (const k of pn.bands) if (k >= 0 && k < 4) sel += (s + 1) * 4 ** k;
+  });
+  put(24, [front, 45, sel, 0]);
+  put(25, [pan[0]?.h ?? 0, pan[0]?.w ?? 0, pan[1]?.h ?? 0, pan[1]?.w ?? 0]);
   facadeRows.push(T);
   facadeKeys.push(id);
   return facadeRows.length - 1;
@@ -2830,6 +2842,61 @@ if (osm) {
     }
     log(`doors: ${ns} from photos + ${nd} where a mapped entrance, path, walk or stair meets a building wall`);
     for (const e of doorFile) if (!e.hits) log(`  doors.json: nothing matches ${e.re.source}`);
+    // ---- the Locust Walk bridge runs right along some fronts (1920 Commons, whose entrance is at
+    // the deck's level): a photo door within a metre of the deck's edge stands on the deck, and the
+    // railing and its curb open across it so you can walk off the bridge into the building
+    const bridgeP = placements.find((p) => p.slug === 'locust-bridge');
+    /** the deck's walking surface at (x, z), up to `slack` m past its edge; null off it */
+    const deckAt = (x: number, z: number, slack = 0): number | null => {
+      if (!bridgeP?.profile || bridgeP.profile.length < 5) return null;
+      const [lenS, widS] = (bridgeP.label ?? '112|8').split('|');
+      const L = Number(lenS) || 112;
+      const hw = (Number(widS) || 8) / 2;
+      const dx = x - bridgeP.x;
+      const dz = z - bridgeP.z;
+      const along = dx * Math.cos(bridgeP.rot) + dz * Math.sin(bridgeP.rot);
+      const across = -dx * Math.sin(bridgeP.rot) + dz * Math.cos(bridgeP.rot);
+      // not within 4 m of the ends (the client blends the deck into Locust's paving there)
+      if (Math.abs(along) > L / 2 - 4 || Math.abs(across) > hw + slack) return null;
+      const pr = bridgeP.profile;
+      const k = Math.min(pr.length - 1.001, Math.max(0, (along + L / 2) / 2));
+      const i = Math.floor(k);
+      return pr[i]! + (pr[i + 1]! - pr[i]!) * (k - i) + 0.03;
+    };
+    if (bridgeP) {
+      const [lenS, widS] = (bridgeP.label ?? '112|8').split('|');
+      const L = Number(lenS) || 112;
+      const hw = (Number(widS) || 8) / 2;
+      const cr = Math.cos(bridgeP.rot);
+      const sr = Math.sin(bridgeP.rot);
+      const gaps: number[] = [];
+      for (const [id, pds] of photoDoors)
+        for (const pd of pds) {
+          const dx = pd.q[0] - bridgeP.x;
+          const dz = pd.q[1] - bridgeP.z;
+          const along = dx * cr + dz * sr;
+          const across = -dx * sr + dz * cr;
+          if (Math.abs(along) > L / 2 || Math.abs(across) > hw + 1.2) continue;
+          gaps.push(+(along - pd.rec.w / 2 - 0.4).toFixed(2), +(along + pd.rec.w / 2 + 0.4).toFixed(2), across < 0 ? -1 : 1);
+          const dk = deckAt(pd.q[0], pd.q[1], 1.2);
+          let lift = 0;
+          if (dk !== null && dk > pd.rec.y) {
+            lift = dk - pd.rec.y;
+            pd.rec.y = dk;
+            pd.rec.rise = 0;
+            for (const sg of pd.signs) sg.py += lift;
+          }
+          report.push(`  bridge: railing opened at a door of ${buildings.find((b) => b.id === id)?.name ?? id} (${along.toFixed(1)} m along; door raised ${lift.toFixed(2)} m to the deck)`);
+        }
+      if (gaps.length) bridgeP.gaps = gaps;
+      // placements standing on an entrance at deck level get the deck's height over the ground (label)
+      for (const p of placements)
+        if (p.kind === 'commons1920Bay') {
+          const dk = deckAt(p.x, p.z, 1.5);
+          if (dk !== null) p.label = (dk - terrain.at(p.x, p.z)).toFixed(2);
+        }
+    }
+
     // ---- porches (data/porches.json): carve the photo's porch / loggia / recess out of the wall the
     // photo door is on. Each becomes [Ax, Az, Bx, Bz, depth, ceiling, floor, arch (0 flat, 1 round,
     // 2 pointed), front thickness, then (from, to, top) per opening in metres along A->B]; A->B runs
@@ -2901,7 +2968,10 @@ if (osm) {
               door.n = wall.n;
             }
             const t: Pt = [(wall.e[0] - wall.a[0]) / wall.L, (wall.e[1] - wall.a[1]) / wall.L];
-            const uq = (door.q[0] - wall.a[0]) * t[0] + (door.q[1] - wall.a[1]) * t[1];
+            // centred on the door, or on the middle of the doors when the photo has several on this wall
+            const onWall = doorsHere.filter((dr) => Math.abs((dr.q[0] - wall.a[0]) * wall.n[0] + (dr.q[1] - wall.a[1]) * wall.n[1]) < 0.3);
+            const us = (onWall.length ? onWall : [door]).map((dr) => (dr.q[0] - wall.a[0]) * t[0] + (dr.q[1] - wall.a[1]) * t[1]);
+            const uq = (Math.min(...us) + Math.max(...us)) / 2;
             const W = sp.w === 'edge' || sp.w === undefined ? wall.L : Math.min(sp.w, wall.L - 0.2);
             const u0 = sp.w === 'edge' || sp.w === undefined ? 0 : Math.max(0.1, Math.min(wall.L - W - 0.1, uq - W / 2));
             spans.push({ a: wall.a, e: wall.e, L: wall.L, n: wall.n, u0, u1: u0 + W });
@@ -2911,6 +2981,11 @@ if (osm) {
             const W = s0.u1 - s0.u0;
             const A: Pt = [s0.a[0] + t[0] * s0.u0, s0.a[1] + t[1] * s0.u0];
             const B: Pt = [s0.a[0] + t[0] * s0.u1, s0.a[1] + t[1] * s0.u1];
+            // an entrance at the bridge deck's level: the floor is the deck's (a negative floor tells
+            // the client it's level with what's in front: no steps)
+            const fm: Pt = [(A[0] + B[0]) / 2 + s0.n[0] * 1.0, (A[1] + B[1]) / 2 + s0.n[1] * 1.0];
+            const dkF = deckAt(fm[0], fm[1], 0.5);
+            const fl = dkF !== null ? -Math.max(0.03, dkF - terrain.at(fm[0], fm[1])) : floor;
             // does A->B run left to right as seen from outside? (photo fractions are read that way)
             const ltr = t[0] * s0.n[1] - t[1] * s0.n[0] > 0;
             let ops: [number, number, number][] = [];
@@ -2947,19 +3022,19 @@ if (osm) {
                 const dz = -s0.n[1] * sp.d;
                 dr.rec.x += dx;
                 dr.rec.z += dz;
-                dr.rec.y += floor;
+                if (dkF === null) dr.rec.y += floor;
                 dr.rec.rise = 0;
                 for (const sg of dr.signs) {
                   if ((sg.up ?? 0) >= floor + sp.h - 0.1) continue;
                   sg.px += dx;
                   sg.pz += dz;
-                  sg.py += floor;
+                  if (dkF === null) sg.py += floor;
                 }
               }
             }
             ops = ops.filter(([o0, o1]) => o1 - o0 > 0.4).sort((x, y) => x[0] - y[0]);
             if (!ops.length) continue;
-            out.push([A[0], A[1], B[0], B[1], sp.d, sp.h, floor, ARCH[sp.arch ?? 'flat'], T, ...ops.flat()].map((v) => +v.toFixed(3)));
+            out.push([A[0], A[1], B[0], B[1], sp.d, sp.h, fl, ARCH[sp.arch ?? 'flat'], T, ...ops.flat()].map((v) => +v.toFixed(3)));
             nP++;
           }
         }

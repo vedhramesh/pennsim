@@ -199,6 +199,8 @@ export interface Placement {
   poly?: [number, number][];
   /** optional height profile (m, every 2 m along the length), e.g. a LiDAR bridge deck */
   profile?: number[];
+  /** optional openings along it, as [from, to, side] (m along its length from the middle; side -1 / 1), e.g. a bridge's railing at a door */
+  gaps?: number[];
 }
 
 export interface HeroBuilding {

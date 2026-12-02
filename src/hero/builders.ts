@@ -4,3 +4,4 @@ import './photoLandmarks';
 import './statues';
 import './museumGarden';
 import './wharton';
+import './commons1920';

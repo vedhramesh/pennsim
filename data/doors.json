@@ -16,23 +16,16 @@
     },
     {
       "match": "^Class of 1920 Commons$|^1920 Commons$",
-      "photo": "data/facades.json photo (door position); steps not visible or none",
+      "photo": "Vedh's photo (Locust Walk front): two pairs of glass doors in light frames (standard 6 ft x ~7.4 ft), at the back of the recess under the lettered beam, at the bridge deck's level (the build stands doors near the deck's edge on it). The lettering is drawn by src/hero/commons1920.ts.",
       "doors": [
         {
           "face": "toward:^Locust Walk$",
           "at": 0.5,
-          "w": 2.2,
-          "style": "glass",
-          "signs": [
-            {
-              "text": "CLASS OF 1920 COMMONS",
-              "up": 3.55,
-              "size": 0.3,
-              "color": "#3b3b3b",
-              "font": "sans",
-              "spacing": 0.35
-            }
-          ],
+          "w": 1.83,
+          "h": 2.25,
+          "count": 2,
+          "gap": 2.5,
+          "style": "glass-white",
           "path": "brick"
         }
       ]

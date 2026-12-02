@@ -1,5 +1,5 @@
 {
- "comment": "Per-building facades, each written from a photo (see 'src'). Keys: 're:' regex or exact building name. bands go bottom->top; 'to' = metres above the local ground (>0), metres below the eave (<0), or 0 = to the roof. win.type: none | punched | arched | ribbon | curtain. frame: light | dark | bronze | recessed. doors: face = compass side the door is on, at = 0..1 along that wall from its left end as you face it from outside.",
+ "comment": "Per-building facades, each written from a photo (see 'src'). Keys: 're:' regex or exact building name. bands go bottom->top; 'to' = metres above the local ground (>0), metres below the eave (<0), or 0 = to the roof. win.type: none | punched | arched | ribbon | curtain. frame: light | dark | bronze | recessed. doors: face = compass side the door is on, at = 0..1 along that wall from its left end as you face it from outside. panels: [{h, w, bands}] draws the joints between cladding panels h x w m over the listed bands (indices into bands; up to two sizes). door style: wood | glass | glass-white (light aluminium frames) | rowhouse | gothic | canopy; count / gap: several doors gap m apart (centre to centre).",
  "facades": {
   "re:^(Claudia )?Cohen Hall$|^Logan Hall$": {
    "src": "facilities.upenn.edu bi0310 (Claudia Cohen / Logan Hall): green serpentine stone, dark stone base, arched windows with red frames",
@@ -287,53 +287,65 @@
    "doorStyle": "gothic"
   },
   "re:^Class of 1920 Commons$|^1920 Commons$": {
-   "src": "facilities.upenn.edu bi0080 (Locust Walk side): white plinth, continuous glass band above; lettering over the entrance from the same photo",
+   "src": "Vedh's photo (the Locust Walk front, from the 38th St bridge), scaled off the doors (two standard 6 ft pairs, ~60 px/m): concrete to 3.75 m above the entrance floor, a glass band to ~6 m, silver metal panels above. The entrance floor is the bridge deck's level, ~1.05 m over the ground under it (build: deck profile), so every height here is that much higher: they count from the ground.",
    "preset": "stucco",
    "bands": [
     {
-     "to": 4.0,
+     "to": 4.8,
      "mat": "stucco",
-     "color": "#e5e2da",
+     "color": "#d9d6cf",
      "win": {
       "type": "none"
      }
     },
     {
-     "to": 0,
+     "to": 7.05,
      "mat": "stucco",
-     "color": "#e5e2da",
-     "floorH": 4.2,
+     "color": "#cfd0ce",
+     "floorH": 2.25,
      "win": {
       "type": "curtain",
-      "col": 1.7,
-      "frame": "white",
+      "col": 1.25,
+      "sill": 0,
+      "frame": "light",
       "tint": "clear"
+     }
+    },
+    {
+     "to": 0,
+     "mat": "stucco",
+     "color": "#cfd0ce",
+     "win": {
+      "type": "none"
      }
     }
    ],
-   "lines": [
+   "panels": [
     {
-     "at": 4.0,
-     "h": 0.3,
-     "color": "#f1efe9"
+     "h": 1.2,
+     "w": 2.4,
+     "bands": [
+      0
+     ]
+    },
+    {
+     "h": 0.62,
+     "w": 1.5,
+     "bands": [
+      2
+     ]
     }
    ],
+   "lines": [],
    "doors": [
     {
      "face": "toward:^Locust Walk$",
      "at": 0.5,
-     "w": 2.2,
-     "style": "glass",
-     "signs": [
-      {
-       "text": "CLASS OF 1920 COMMONS",
-       "up": 3.55,
-       "size": 0.3,
-       "color": "#3b3b3b",
-       "font": "sans",
-       "spacing": 0.35
-      }
-     ]
+     "w": 1.83,
+     "h": 2.25,
+     "count": 2,
+     "gap": 2.5,
+     "style": "glass-white"
     }
    ],
    "doorStyle": "glass"

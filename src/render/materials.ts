@@ -344,6 +344,24 @@ export function makeBuildingMaterial(): THREE.ShaderMaterial {
             return c2 * (0.9 + 0.15 * tx.r);
           }
         }
+        // cladding panel joints (facades.json "panels"): thin dark seams, each panel a shade off
+        {
+          float sel = mod(floor(FT(24).z / pow(4.0, float(k)) + 0.01), 4.0);
+          if (sel > 0.5 && hg >= 0.0) {
+            vec4 PJ = FT(25);
+            vec2 ps = sel < 1.5 ? PJ.yx : PJ.wz;
+            if (ps.x > 0.05 && ps.y > 0.05) {
+              vec2 g = vec2(vUV.x, hg - lo) / ps;
+              vec2 cellJ = floor(g);
+              vec2 fj = fract(g);
+              float dm = min(min(fj.x, 1.0 - fj.x) * ps.x, min(fj.y, 1.0 - fj.y) * ps.y);
+              float pxJ = length(fwidth(vUV));
+              float fade = 1.0 - smoothstep(0.03, 0.09, pxJ);
+              col *= 0.96 + 0.08 * hash12(cellJ + seed * 53.0) * fade;
+              col *= 1.0 - 0.38 * fade * (1.0 - smoothstep(0.012, 0.012 + pxJ, dm));
+            }
+          }
+        }
         int wt = int(A.z + 0.5);
         // the photographed front (bearing of the wall with the main door): centre bays live only there
         vec4 fr0 = FT(24);

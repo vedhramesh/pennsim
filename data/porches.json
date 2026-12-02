@@ -107,6 +107,20 @@
           "doors": "recess"
         }
       ]
+    },
+    {
+      "match": "^Class of 1920 Commons$|^1920 Commons$",
+      "photo": "Vedh's photo (Locust Walk front), at ~60 px/m: one recess ~5.2 m wide from the entrance floor (the bridge deck's level, no steps) up to a wood soffit ~6 m; the doors at the back; the lettered concrete beam across its front from 2.4 to 3.75 m and the glazing behind it above are drawn by src/hero/commons1920.ts. Depth 1.3 m is a guess (the photo is square-on).",
+      "porches": [
+        {
+          "at": "door",
+          "w": 5.2,
+          "d": 1.3,
+          "h": 6.0,
+          "arch": "flat",
+          "doors": "recess"
+        }
+      ]
     }
   ],
   "needPhotos": [
@@ -117,10 +131,6 @@
     {
       "building": "Saint Anthony Hall (the Castle)",
       "what": "the arched stone entrance porch at the foot of the tower (Commons 'UPenn Castle blizzard.jpg' shows it in snow): a photo square-on to the porch and one from the side to get its depth"
-    },
-    {
-      "building": "Class of 1920 Commons",
-      "what": "the entrance under the overhang by the 38th St bridge (Commons 'Walking bridge along locust walk...' shows a column and recessed doors, but not how far the recess runs): the whole Locust Walk front"
     },
     {
       "building": "Stiteler Hall",

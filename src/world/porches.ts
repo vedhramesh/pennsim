@@ -2,7 +2,7 @@
 // the data build). A building's walls are its footprint extruded, so the space under a porch would
 // be solid: here the wall a porch sits on is rebuilt with the porch carved out of its ground floor.
 //
-// Porch record: [Ax, Az, Bx, Bz, depth, ceiling, floor, arch (0 flat, 1 round, 2 pointed),
+// Porch record: [Ax, Az, Bx, Bz, depth, ceiling, floor (< 0: |floor|, level with a deck in front, no steps), arch (0 flat, 1 round, 2 pointed),
 // front thickness, then (from, to, top) per opening, metres along A->B]. A and B lie on one footprint
 // edge and A->B runs the same way the edge does. Heights are above the building's base (the mesher
 // lifts everything onto the terrain afterwards).
@@ -28,6 +28,8 @@ export interface Porch {
   uB: number;
   /** ground in front of the porch above the building's base (set by the mesher) */
   g: number;
+  /** level with what's in front of it (a bridge deck): no steps up */
+  flat: boolean;
 }
 
 export function parsePorches(raw: number[][] | undefined): Porch[] {
@@ -36,7 +38,7 @@ export function parsePorches(raw: number[][] | undefined): Porch[] {
     const ops: [number, number, number][] = [];
     for (let k = 9; k + 2 < p.length; k += 3) ops.push([p[k]!, p[k + 1]!, p[k + 2]!]);
     ops.sort((x, y) => x[0] - y[0]);
-    return { A: [p[0]!, p[1]!], B: [p[2]!, p[3]!], d: p[4]!, h: p[5]!, f: Math.max(0.03, p[6]!), arch: p[7]!, T: Math.min(p[8]!, p[4]!), ops, uA: 0, uB: 0, g: 0 };
+    return { A: [p[0]!, p[1]!], B: [p[2]!, p[3]!], d: p[4]!, h: p[5]!, f: Math.max(0.03, Math.abs(p[6]!)), arch: p[7]!, T: Math.min(p[8]!, p[4]!), ops, uA: 0, uB: 0, g: 0, flat: p[6]! < 0 };
   });
 }
 
@@ -230,7 +232,7 @@ export function meshPorchEdge(
       // floor through the opening, and steps up to it
       rect(o0, o1, 0, T, f, true, IN);
       colRect(o0, o1, 0, T, f);
-      if (f - g > 0.15) {
+      if (f - g > 0.15 && !p.flat) {
         const nS = Math.ceil((f - g) / 0.17);
         const r = (f - g) / nS;
         for (let k = 0; k < nS; k++) {

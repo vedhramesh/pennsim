@@ -103,12 +103,21 @@
       "rotDeg": 8.8,
       "fixed": true,
       "note": "Steinberg-Dietrich's Locust Walk front (Vedh's photo; heights from the LiDAR): terrace, steps, glass bay, the two pergolas. Origin: the recessed centre's wall, at the entrance."
+    },
+    {
+      "slug": "commons1920-bay",
+      "kind": "commons1920Bay",
+      "lat": 39.9525075,
+      "lon": -75.1993725,
+      "rotDeg": 9.35,
+      "fixed": true,
+      "note": "1920 Commons' Locust Walk entrance (Vedh's photo): the lettered beam across the recess, the glazing behind it and the wood soffit. Origin: the middle of the two door pairs on the wall; the build puts the entrance floor's height over the ground (the bridge deck's) in its label."
     }
   ],
   "spawn": {
     "at": "compass",
     "toward": 270,
-    "note": "You start standing on the compass at 37th & Locust, looking west down Locust Walk into the sunset (the golden-hour sun sets at ~282\u00b0). lat / lon / headingDeg are the fallback if there's no compass or no Locust Walk near it.",
+    "note": "You start standing on the compass at 37th & Locust, looking west down Locust Walk into the sunset (the golden-hour sun sets at ~282°). lat / lon / headingDeg are the fallback if there's no compass or no Locust Walk near it.",
     "lat": 39.95202,
     "lon": -75.1938466,
     "headingDeg": 180

@@ -653,6 +653,12 @@ registerPlacement('locustBridge', (ctx) => {
   ctx.extras.push(new THREE.Mesh(g, getWalkMaterial()));
 
   const PL = 0.45; // plinth height above the deck
+  // openings in the railing (and its curb) where a building's door opens onto the deck (build-data)
+  const gaps = ctx.gaps ?? [];
+  const inGap = (a: number, b: number, s: number) => {
+    for (let k = 0; k + 2 < gaps.length; k += 3) if (gaps[k + 2] === s && b > gaps[k]! && a < gaps[k + 1]!) return true;
+    return false;
+  };
   for (let i = 0; i < xs.length - 1; i++) {
     const x0 = xs[i]!;
     const x1 = xs[i + 1]!;
@@ -670,6 +676,7 @@ registerPlacement('locustBridge', (ctx) => {
     const h0 = railH(x0);
     const h1 = railH(x1);
     for (const s of [-1, 1]) {
+      if (inGap(x0, x1, s)) continue;
       const zi = s * hw;
       const zo = s * (hw + 0.4);
       // plinth: inner face, top, outer face down to the soffit (open span) or the ground

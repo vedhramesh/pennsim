@@ -289,7 +289,7 @@ export class Game {
       const l0 = lit.pos.length;
       const c0 = col.pos.length;
       try {
-        b({ x: p.x, z: p.z, rot: p.rot, label: p.label, poly: p.poly, profile: p.profile, lit, col, extras });
+        b({ x: p.x, z: p.z, rot: p.rot, label: p.label, poly: p.poly, profile: p.profile, gaps: p.gaps, lit, col, extras });
       } catch (e) {
         console.warn('placement failed', p.slug, e);
       }

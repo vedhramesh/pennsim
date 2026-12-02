@@ -673,3 +673,39 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      the server drops any socket that's sent nothing, not even a keep-alive ping, for 2 min
      (IDLE_MS), checked when someone joins and every 30 s while anyone's moving, so it costs no
      extra requests. Needs a server redeploy.
+123. Round 38 — 1920 Commons from Vedh's photo (Locust Walk front). It was a white box with a
+     single dark door under a dark glass wall. Now: light concrete base (4.45 m) with panel joints,
+     a glass band round the curve to 7.2 m, silver metal panels to the roof (joints 0.62 x 1.5 m);
+     CLASS OF 1920 COMMONS big (0.5 m letters) on the concrete over two pairs of light-framed glass
+     doors set back 1.5 m under it (porches.json; the depth is a guess); and the glass centre bay
+     over the entrance glazed up to a wood soffit (src/hero/commons1920.ts). The real bay is set
+     back into the wall; ours has its jambs and head standing out instead, which reads the same
+     from the walk. New facade option "panels" (joint sizes per band, texel 25 of the facade
+     table, FAC_W 26) and door style glass-white. The porch now centres on the middle of a
+     building's photo doors when there are several on that wall.
+     Found on the way: the Locust Walk bridge deck (straight OSM line, 8 m wide) runs right along
+     the front, its south railing inside the wall. Carving the entrance exposed it across the
+     doors, so build-data now opens the railing and curb wherever a photo door is within ~1 m of
+     the deck's edge (placement gaps). LiDAR has that front's roof ~1.3 m lower than the game
+     (19.9 vs 21.6 m: the build's roof tiers can't split levels under 3 m apart), so the panel band
+     is that much taller than the photo's; the other walls of the building are a guess (same
+     cladding).
+124. Round 38b — 1920 Commons' heights, fixed (Vedh: doors stunted, lettering too low). Two
+     mistakes. (1) Everything was measured from the ground under the Locust Walk bridge, but the
+     entrance is at the deck's level, ~1.1 m higher (build: door sills 10.65 m, deck 11.70 m), so the
+     bottom metre of the doors and the whole front was buried under the deck. Photo doors within a
+     metre of the deck's edge now stand on the deck (build-data deckAt, from the bridge's LiDAR
+     profile), and their porch's floor is the deck's with no steps (a negative porch floor = level
+     with what's in front). (2) The photo's scale: the door pairs are standard 6 ft doors, not 2.2 m,
+     i.e. ~60 px/m, which is also the only scale where the panels running off the top of the photo
+     fit under the LiDAR roof. Re-measured from the entrance floor: doors 2.25 m, the lettered beam
+     2.4-3.75 m (letters ~0.45 m, ~9.7 m long), glass band to ~6 m. And the centre bay isn't glazed
+     higher: it's set back, the wood strip being the overhang's underside seen from below. Now one
+     recess (porches.json, 5.2 m wide, 6 m tall, 1.3 m deep — the depth is a guess) with the doors at
+     the back, and src/hero/commons1920.ts draws the beam across it (back to the glass, as the floor
+     above), the glazing behind, the soffit and the lettering. Facade bands are counted from the
+     ground, so they're the photo's heights + 1.05 m. Dropped the photo 'lines' here: the build
+     turns them into real ledges measured from the building's lowest corner (6.5 m, by Spruce), not
+     the ground at the wall like the painted bands, so on this sloped site they came out as a slab
+     across the front. That mismatch is a general bug for facades with lines on sloping sites; not
+     fixed here.

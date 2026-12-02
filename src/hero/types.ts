@@ -40,6 +40,8 @@ export interface PlacementContext {
   poly?: [number, number][];
   /** optional height profile (every 2 m along the length) */
   profile?: number[];
+  /** optional openings, [from, to, side] triples (e.g. the bridge railing at a door) */
+  gaps?: number[];
   lit: LitBuilder;
   col: ColBuilder;
   /** extra objects (e.g. textured meshes) */

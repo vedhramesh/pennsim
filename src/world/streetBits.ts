@@ -396,9 +396,11 @@ export function buildDoors(chunk: ChunkData, lit: LitBuilder, col?: ColBuilder):
     const hw = w / 2;
     const glass = [0.2, 0.26, 0.31];
     const frame = [0.13, 0.14, 0.15];
-    let H = hOver > 0 ? hOver : style === 1 || style === 4 ? 2.6 : 2.5;
-    if (style === 1 || style === 4) {
-      quad(-hw - 0.08, 0, hw + 0.08, H + 0.12, 0.04, frame);
+    let H = hOver > 0 ? hOver : style === 1 || style === 4 || style === 5 ? 2.6 : 2.5;
+    if (style === 1 || style === 4 || style === 5) {
+      // 5: the same glass doors in light aluminium frames (e.g. 1920 Commons)
+      const fr = style === 5 ? [0.8, 0.81, 0.8] : frame;
+      quad(-hw - 0.08, 0, hw + 0.08, H + 0.12, 0.04, fr);
       const leaves = Math.max(1, Math.round(w / 0.95));
       for (let q = 0; q < leaves; q++) {
         const t0 = -hw + (w * q) / leaves + 0.03;

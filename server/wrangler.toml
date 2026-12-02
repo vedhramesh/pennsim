@@ -1,0 +1,26 @@
+# Penn Simulator's multiplayer server: a Cloudflare Worker with two kinds of Durable Object,
+# one per room (up to 50 players) and one that counts visits. Free plan (SQLite-backed objects).
+name = "pennsim-mp"
+main = "src/index.ts"
+workers_dev = false
+compatibility_date = "2026-11-20"
+
+# the server answers on mp.upennsim.com (Cloudflare adds the DNS record on deploy, since the
+# domain is on the same account)
+routes = [{ pattern = "mp.upennsim.com", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Stats"]
+
+[vars]
+# pages allowed to connect (so other sites can't use up the free plan's daily requests)
+ORIGINS = "https://upennsim.com,https://www.upennsim.com"

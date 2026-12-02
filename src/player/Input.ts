@@ -58,7 +58,18 @@ export class Input {
     else this.setupMouse();
   }
 
+  /** Let go of every key (e.g. when the chat box takes the keyboard). */
+  clearKeys(): void {
+    this.keys.clear();
+  }
+
   private onKey(e: KeyboardEvent, down: boolean) {
+    // typing in a box (chat): the keys are for the box; a key let go still counts as let go
+    const tg = e.target as HTMLElement | null;
+    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA') && (tg as HTMLInputElement).type !== 'checkbox' && (tg as HTMLInputElement).type !== 'range') {
+      if (!down) this.keys.delete(e.code);
+      return;
+    }
     if (!this.enabled && e.code !== 'Escape' && e.code !== 'KeyM') return;
     if (e.code === 'Space' && this.photo) e.preventDefault();
     const k = e.code;

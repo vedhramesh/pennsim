@@ -603,3 +603,93 @@ body.photo #filter-switch {
   }
 }
 /* the joystick stays usable in photo mode (it flies the camera) */
+
+/* ---- multiplayer: chat (bottom left on a computer, under the top-left buttons on a phone) */
+#btn-chat {
+  left: calc(116px + env(safe-area-inset-left));
+  font-size: 19px;
+}
+#chat {
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  width: min(380px, 70vw);
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #fff;
+}
+#chat.touch {
+  bottom: auto;
+  top: calc(112px + env(safe-area-inset-top));
+  width: min(300px, 62vw);
+  font-size: 12px;
+}
+#chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 34vh;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.chat-line {
+  background: rgba(10, 14, 30, 0.55);
+  padding: 3px 8px;
+  border-radius: 6px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition: opacity 1.2s;
+}
+.chat-line b {
+  color: #9cc3ff;
+  font-weight: 700;
+}
+.chat-line.mine b {
+  color: #ffd27a;
+}
+.chat-line.sys {
+  color: #ffd9c2;
+  font-style: italic;
+}
+.chat-line.old {
+  opacity: 0;
+}
+#chat.open .chat-line.old {
+  opacity: 1;
+}
+#chat-box {
+  margin-top: 6px;
+  pointer-events: auto;
+}
+#chat-box input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 15px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 14, 30, 0.8);
+  color: #fff;
+  outline: none;
+}
+#chat-box input.off {
+  color: #ffd9c2;
+}
+#chat-status {
+  margin-top: 5px;
+  font-size: 11px;
+  opacity: 0.75;
+  text-shadow: 0 1px 2px #000;
+}
+#chat-status.on {
+  opacity: 0.9;
+}
+#intro .visits {
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: 0.7;
+  letter-spacing: 0.06em;
+}

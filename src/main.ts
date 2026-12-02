@@ -15,6 +15,67 @@ const TIPS = [
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** The multiplayer server (server/): on by default on the real site; ?mp=off turns it off,
+ *  ?mp=ws://127.0.0.1:8787 points at a local one (npm run dev in server/). Screenshot / scan runs
+ *  (hud=0, scan=1) stay offline unless they name a server. */
+function mpBase(): string | null {
+  const p = params.get('mp');
+  if (p === 'off') return null;
+  if (p) return p.replace(/\/$/, '');
+  if (params.get('hud') === '0' || params.get('scan') === '1') return null;
+  return ((import.meta.env.VITE_MP_URL as string | undefined) ?? 'wss://mp.upennsim.com').replace(/\/$/, '');
+}
+
+/** The visit counter on the intro: counts once per browser tab session (reloads don't add one). */
+async function showVisits(base: string): Promise<void> {
+  const el = $('visits');
+  try {
+    let n = Number(sessionStorage.getItem('pennsim.visits') ?? 0);
+    if (!n) {
+      const r = await fetch(base.replace(/^ws/, 'http') + '/visit', { method: 'POST' });
+      if (!r.ok) return;
+      n = Number(((await r.json()) as { visits?: number }).visits ?? 0);
+      if (n) sessionStorage.setItem('pennsim.visits', String(n));
+    }
+    if (n) el.textContent = `${n.toLocaleString()} visit${n === 1 ? '' : 's'} so far`;
+  } catch {
+    /* no server: no counter */
+  }
+}
+
+/** Other players, chat and the room count (src/net, src/ui/Chat.ts). */
+async function startMultiplayer(game: Game, base: string): Promise<void> {
+  const [{ Multiplayer }, { RemotePlayers }, { Chat }] = await Promise.all([import('./net/Multiplayer'), import('./net/RemotePlayers'), import('./ui/Chat')]);
+  const mp = new Multiplayer(base, () => game.netLook());
+  const remotes = new RemotePlayers();
+  game.scene.add(remotes.group);
+  const chat = new Chat(mp, game.input.isTouch);
+  const nameOf = (id: number) => (id === mp.me?.id ? mp.me.name : (mp.peers.get(id)?.name ?? 'someone'));
+  mp.on = {
+    join: (p) => remotes.add(p),
+    leave: (id) => remotes.remove(id),
+    look: (id, l) => remotes.setLook(id, l),
+    chat: (id, m) => {
+      chat.line(nameOf(id), m, id === mp.me?.id);
+      if (id !== mp.me?.id) remotes.say(id, m);
+    },
+    lock: () => chat.system("Chat's locked on this browser."),
+    slow: () => chat.system('Slow down a sec.'),
+    status: () => chat.refresh(),
+  };
+  game.onEnter = () => chat.open();
+  game.onLookChange = () => mp.sendLook(game.netLook());
+  chat.onOpenChange = (open) => {
+    game.input.enabled = !open;
+    game.input.clearKeys();
+  };
+  game.frameHooks.push((dt) => {
+    mp.update(game.netState(dt));
+    remotes.update(dt, game.camera.position);
+  });
+  mp.start();
+}
+
 function hasWebGL2(): boolean {
   try {
     const c = document.createElement('canvas');
@@ -64,6 +125,8 @@ async function boot(): Promise<void> {
     $('start-text').textContent = touch ? 'Tap anywhere to start' : 'Click anywhere to start';
     for (const id of ['loading-fill', 'loading-text', 'loading-tip']) ($(id).parentElement?.classList.contains('bar') ? $(id).parentElement! : $(id)).classList.add('hidden');
     $('intro').classList.remove('hidden');
+    const base = mpBase();
+    if (base) void showVisits(base);
     const screen = $('loading');
     screen.classList.add('ready');
     game.input.enabled = false;
@@ -91,6 +154,8 @@ async function boot(): Promise<void> {
     setTimeout(() => $('help').classList.add('hidden'), 9000);
   }
   if (params.get('scan') === '1') (await import('./debug/colscan')).installScanner(game);
+  const mpb = mpBase();
+  if (mpb) await startMultiplayer(game, mpb).catch((e) => console.warn('multiplayer failed', e));
   (document.body as HTMLElement).dataset.ready = '1';
 }
 

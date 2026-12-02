@@ -66,3 +66,4 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - Round 4: fixed LiDAR received (ground in 63% of cells). public/data rebuilt with it. The Locust bridge isn't in the bridge-deck class, so its profile comes from the top surface (lower envelope).
 - Round 27: flying (Y). Round 28: Huntsman's tower roof and top floor, and the Penn Museum's Warden Garden, both from Vedh's photos (DECISIONS 112-113).
 - Round 29: street sidewalks paved to the curb with a setts band and tree pits (DECISIONS 114).
+- Round 30: multiplayer (rooms of 50, open chat with a slur filter and browser lock, visit counter) on Cloudflare's free plan (DECISIONS 115).

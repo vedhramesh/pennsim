@@ -599,3 +599,23 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      intersections (junctions = street vertices with 3+ arms; the gap reaches the widest street
      there + 6 m) so the corners stay concrete. Where OSM maps a sidewalk further back than that,
      the gap to the curb is paved too (up to 11 m from the curb; anything wider is a real lawn).
+115. **Multiplayer, on Cloudflare's free plan** (server/, src/net/, src/ui/Chat.ts, shared/mp.ts).
+     A Worker with SQLite-backed Durable Objects: one per room of 50 (a full room points to the
+     next), using the WebSocket hibernation API so an idle room sleeps; keep-alive pings are
+     answered by Cloudflare without waking it. The free plan counts what players send (20
+     incoming messages = 1 request, 100k requests a day) and not what the server sends, so a
+     player only sends when the others would otherwise see them wrong: they're carried along at
+     their last speed and direction, and a message goes out when they drift 25 cm off that,
+     turn, change speed or stop, or start or stop flying / riding / falling (at most every
+     250 ms). Standing still sends nothing; walking straight about one every two seconds. The
+     room sends everyone's changes back in batches 5 times a second. Names are generated
+     ("Quaker 1234"), looks are the outfit and skin each player picked, NPCs and cars stay local.
+     Open chat (Vedh): every line goes through shared/chatFilter.ts, in the game and again on the
+     server; a line it catches isn't sent and locks chat in that browser (localStorage; the
+     server also locks that connection and honours the lock on reconnect). The filter undoes
+     leetspeak, look-alike letters, accents/zalgo, zero-width characters, spacing and stretched
+     letters; long slurs match anywhere, short ones as whole words, with an allowlist of
+     innocent words (tested against ~40 dodges and ~60 innocent phrases). Lists live ROT13 in
+     tools/chatFilterGen.py. The visit counter is the same server: once per tab session, shown
+     on the intro; it's saved on every visit (a once-a-minute save would lose counts whenever
+     the object went to sleep). No accounts; nothing about players is stored but the count.

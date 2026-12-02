@@ -23,7 +23,7 @@ import { Traffic } from '../traffic/Traffic';
 import { ParkedScooters, RideScooter, type ParkedScooter } from '../player/Scooter';
 import type { RideTargets } from '../player/Human';
 import { Leaves } from '../world/leaves';
-import { playerOutfit, type OutfitId } from '../player/Human';
+import { OUTFITS, playerOutfit, type OutfitId } from '../player/Human';
 import { Minimap } from '../ui/Minimap';
 import { ChunkManager } from '../world/ChunkManager';
 import { ColBuilder } from '../world/GeoBuilder';
@@ -239,6 +239,7 @@ export class Game {
     this.input.onFly = () => this.toggleFly();
     this.input.onShutter = () => {
       if (this.photo) this.snap();
+      else if (!this.paused) this.onEnter?.();
     };
     this.input.onHide = () => {
       if (this.photo) this.setPhotoHide(!this.photoHide);
@@ -417,6 +418,49 @@ export class Game {
     this.settings.skin = skin;
     this.character.setLook(outfit, skin);
     saveSettings(this.settings);
+    this.onLookChange?.();
+  }
+
+  // ---- multiplayer hooks (src/main.ts wires them to src/net)
+  /** Enter outside photo mode (opens chat) */
+  onEnter: (() => void) | null = null;
+  /** you changed clothes */
+  onLookChange: (() => void) | null = null;
+  /** every frame, before drawing */
+  readonly frameHooks: ((dt: number) => void)[] = [];
+  private netPrev = new THREE.Vector3();
+  private netV = new THREE.Vector3();
+  private netInit = false;
+  /** You, for the other players: [x, y, z, facing, vx, vy, vz, flags] (shared/mp.ts). */
+  private netT = 0;
+  netState(_dt: number): number[] {
+    const c = this.controller;
+    const p = c.position;
+    // real time between frames (the others carry you along in real time, so a stutter or a slowed
+    // simulation mustn't make your speed look wrong)
+    const now = performance.now();
+    const dt = (now - this.netT) / 1000;
+    this.netT = now;
+    if (!this.netInit || dt <= 0 || dt > 1) {
+      this.netPrev.copy(p);
+      this.netInit = true;
+    } else {
+      // your actual velocity (whatever's moving you: walking, a scooter, flying, a teleport)
+      const vx = (p.x - this.netPrev.x) / dt;
+      const vy = (p.y - this.netPrev.y) / dt;
+      const vz = (p.z - this.netPrev.z) / dt;
+      const k = 1 - Math.exp(-dt * 12);
+      if (Math.hypot(vx, vz) > 40) this.netV.set(0, 0, 0);
+      else this.netV.set(this.netV.x + (vx - this.netV.x) * k, this.netV.y + (vy - this.netV.y) * k, this.netV.z + (vz - this.netV.z) * k);
+      this.netPrev.copy(p);
+    }
+    const still = Math.hypot(this.netV.x, this.netV.z) < 0.08;
+    const flags = (c.onGround ? 1 : 0) | (c.flying ? 2 : 0) | (this.onScooter ? 4 : 0);
+    return [p.x, p.y, p.z, c.facing, still ? 0 : this.netV.x, Math.abs(this.netV.y) < 0.08 ? 0 : this.netV.y, still ? 0 : this.netV.z, flags];
+  }
+  /** [outfit, skin] for the other players */
+  netLook(): [number, number] {
+    return [Math.max(0, OUTFITS.findIndex((o) => o.id === this.settings.outfit)), this.settings.skin];
   }
 
   /** shadow map size / reach per look; phones get the cheaper map */
@@ -772,6 +816,7 @@ export class Game {
     this.scooters.update(c.position.x, c.position.z);
     this.bikePrompt();
 
+    for (const f of this.frameHooks) f(dt);
     this.minimap.draw(c.position.x, c.position.z, this.compassHeading());
     this.updateLabels(dt);
     this.updateStats(dt);

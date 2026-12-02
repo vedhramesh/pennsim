@@ -3,7 +3,7 @@ import { Game } from './core/Game';
 import { BODIES, HAIR_COLORS, HAIRS, OUTFITS, SKINS } from './player/Human';
 import { loadSettings, params, saveSettings } from './core/settings';
 import './hero/builders';
-import { fetchJson } from './world/loader';
+import { fetchJson, setDataVersion } from './world/loader';
 import { TimeOfDay } from './world/TimeOfDay';
 
 const TIPS = [
@@ -108,7 +108,9 @@ async function boot(): Promise<void> {
   progress(0.02, 'Fetching manifest...');
   let manifest: Manifest;
   try {
-    manifest = await fetchJson<Manifest>('data/manifest.json');
+    // always fresh; its fingerprint then versions every other file (src/world/loader.ts)
+    manifest = await fetchJson<Manifest>('data/manifest.json', true);
+    setDataVersion(manifest.build ?? manifest.builtAt);
   } catch (e) {
     text.textContent = `Couldn't load the campus data (${(e as Error).message}). Did you run npm run build:data?`;
     return;

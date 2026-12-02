@@ -655,3 +655,11 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      pergolas ~5 m tall, ~15 m long, ~4.5 m deep in front of each wing; built with white columns,
      planter walls, steps up the middle and the glass bay over the recessed entrance (the porch's
      floor now sits at terrace level). Its windows are wider and shorter, per the photo.
+121. Round 36 — stale buildings and the Huntsman walkway. The "multiplayer has the old museum"
+     thing wasn't multiplayer: the world files (chunks/*.bin etc.) keep the same names every build,
+     so a tab that had cached them kept serving old geometry. build:data now fingerprints its output
+     (sha1 of every file, first 12 hex) into manifest.build; the manifest is fetched with
+     cache:'no-store' and every other data URL gets ?v=<build>, so a new build means new URLs.
+     Identical data gives the same fingerprint, so unchanged builds stay cached. data/paths.json
+     gained "add" for footways OSM doesn't have; the first is a 6 m grey walk from Huntsman's Locust
+     doors north to Locust Walk (endpoints from the huntsman-locust placement and the Walk's line).

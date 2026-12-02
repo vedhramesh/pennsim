@@ -215,6 +215,8 @@ export interface HeroBuilding {
 export interface Manifest {
   version: number;
   builtAt: string;
+  /** fingerprint of the built data: the game asks for every file with ?v=<build> */
+  build?: string;
   origin: { lat: number; lon: number };
   chunkSize: number;
   hasOsm: boolean;

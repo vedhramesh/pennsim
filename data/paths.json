@@ -1,9 +1,26 @@
 {
-  "comment": "Footways to draw as brick paving whatever OSM's surface tag says, from photos. The Penn Museum's Warden Garden paths are tagged cobblestone but are brick herringbone in Vedh's photo (they are the only cobblestone footways on the map).",
+  "comment": "Footways to draw as brick paving whatever OSM's surface tag says, from photos. The Penn Museum's Warden Garden paths are tagged cobblestone but are brick herringbone in Vedh's photo (they are the only cobblestone footways on the map). add: footpaths OSM doesn't have (game x, z), drawn like any OSM footway (width in m).",
   "brick": [
     "w190322366",
     "w190322374",
     "w190322380",
     "w190509928"
+  ],
+  "add": [
+    {
+      "id": "x-huntsman-locust",
+      "note": "Huntsman's Locust Walk entrance (placement huntsman-locust; Vedh's photo shows grey stone paving in front of the doors) straight out to Locust Walk",
+      "width": 6,
+      "pts": [
+        [
+          -377.0,
+          -116.0
+        ],
+        [
+          -379.1,
+          -103.2
+        ]
+      ]
+    }
   ]
 }

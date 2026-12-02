@@ -8,7 +8,8 @@
 // Outputs: public/data/manifest.json, public/data/chunks/*.bin, public/data/minimap.bin, data/build-report.txt
 
 import earcut from 'earcut';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { CHUNK_SIZE_M, ORIGIN } from '../shared/config';
@@ -108,7 +109,10 @@ const registry = readJson<{ buildings: { slug: string; match: string; preset?: P
 );
 const overrides = readJson<Record<string, any>>('data/overrides/buildings.json');
 /** data/paths.json: footways that are brick in photos whatever OSM's surface says */
-const brickWays = new Set<string>(existsSync(join(ROOT, 'data', 'paths.json')) ? readJson<{ brick: string[] }>('data/paths.json').brick : []);
+const pathsCfg = existsSync(join(ROOT, 'data', 'paths.json')) ? readJson<{ brick?: string[]; add?: { id: string; pts: Pt[]; width?: number; surface?: string }[] }>('data/paths.json') : {};
+const brickWays = new Set<string>(pathsCfg.brick ?? []);
+// footpaths OSM doesn't have (from photos), drawn like any other footway
+if (osm) for (const a of pathsCfg.add ?? []) osm.lines.push({ id: a.id, tags: { highway: 'footway', ...(a.width ? { width: String(a.width) } : {}), ...(a.surface ? { surface: a.surface } : {}) }, pts: a.pts, closed: false });
 const facadeCfg = existsSync(join(ROOT, 'data', 'facades.json')) ? readJson<{ facades: Record<string, FacadeSpec> }>('data/facades.json').facades : {};
 const placementsCfg = readJson<{
   items: { slug: string; kind: string; label?: string; lat: number; lon: number; osm?: string; radius?: number; rotDeg?: number; cross?: string[]; fixed?: boolean }[];
@@ -3851,6 +3855,15 @@ const manifest: Manifest = {
     ...(lidar ? ['Elevation: City of Philadelphia 2022 LiDAR (PASDA)'] : []),
   ],
 };
+// a fingerprint of everything the game loads, so a new build gets new URLs (?v=...) and browsers /
+// Cloudflare can't keep serving old chunks under the same names (see src/world/loader.ts)
+{
+  const h = createHash('sha1');
+  const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+  for (const f of walk(OUT).filter((f) => !/manifest\.json$|LICENSE/.test(f)).sort()) h.update(f.slice(OUT.length)).update(readFileSync(f));
+  h.update(JSON.stringify({ ...manifest, builtAt: '' }));
+  (manifest as Manifest & { build?: string }).build = h.digest('hex').slice(0, 12);
+}
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest));
 writeFileSync(
   join(OUT, 'LICENSE-DATA.md'),

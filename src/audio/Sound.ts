@@ -15,7 +15,7 @@ export function surfaceOf(ground: number, onDeck: boolean): Surface {
   if (onDeck) return 'deck';
   if (ground === GROUND.brick) return 'brick';
   if (ground === GROUND.road || ground === GROUND.parking) return 'asphalt';
-  if (ground === GROUND.grass || ground === GROUND.mulch || ground === GROUND.pitch || ground === GROUND.base) return 'soft';
+  if (ground === GROUND.grass || ground === GROUND.mulch || ground === GROUND.pit || ground === GROUND.pitch || ground === GROUND.base) return 'soft';
   return 'concrete';
 }
 

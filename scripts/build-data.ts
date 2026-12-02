@@ -1096,6 +1096,8 @@ interface RoadLine {
   lanes: number;
   /** parallel parking on the [left, right] side (as you go along pts) */
   park: [boolean, boolean];
+  /** has sidewalks (a street with a curb, not tagged sidewalk=no) */
+  sw?: boolean;
 }
 /** OSM footway=sidewalk centerlines and crossings (for people walking) */
 const sidewalkLines: Pt[][] = [];
@@ -1168,10 +1170,11 @@ if (osm) {
         park[0] = false;
         park[1] = false;
       }
-      roadLines.push({ pts: l.pts, half, cls: t.highway, name: t.name, ow, lanes, park });
+      roadLines.push({ pts: l.pts, half, cls: t.highway, name: t.name, ow, lanes, park, sw: SIDEWALK_ROADS.has(t.highway) && t.sidewalk !== 'no' && t.sidewalk !== 'none' });
       for (const pc of bufferPolylinePieces(l.pts, half)) addSrc(GROUND.road, pc);
       if (SIDEWALK_ROADS.has(t.highway) && t.sidewalk !== 'no' && t.sidewalk !== 'none') {
-        for (const pc of bufferPolylinePieces(l.pts, half + 3)) addSrc(GROUND.sidewalk, pc);
+        // a Penn street's sidewalk: ~1.7 m of setts with the trees, then ~3.5 m of concrete (photo)
+        for (const pc of bufferPolylinePieces(l.pts, half + 5.2)) addSrc(GROUND.sidewalk, pc);
       }
     } else if (t.highway && PATH_W[t.highway] !== undefined) {
       if (t.footway === 'sidewalk') {
@@ -1409,6 +1412,100 @@ for (const [wi, w] of walkLines.entries()) {
 }
 log(`walk paving stops at car roads: ${walkCuts} crossings`);
 
+// ---- street edges (Vedh's photo of a Penn sidewalk): no lawn between the curb and the sidewalk.
+// Along the curb a strip of grey granite setts, ~2 m, that the street trees stand in (their soil
+// pits are stamped once the trees are placed); between it and the mapped sidewalk, concrete. The
+// setts stop short of intersections, where the corners are concrete.
+{
+  const swRoads = roadLines.filter((r) => r.sw);
+  // junctions: street vertices with three or more arms (a way's end is one arm, a way passing
+  // through two), so a street that's just split into two ways isn't one; the corner left concrete
+  // reaches past the widest street there
+  const arms = new Map<string, { n: number; half: number }>();
+  for (const r of swRoads)
+    r.pts.forEach((p, i) => {
+      const k = `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+      const e = arms.get(k) ?? { n: 0, half: 0 };
+      e.n += i === 0 || i === r.pts.length - 1 ? 1 : 2;
+      e.half = Math.max(e.half, r.half);
+      arms.set(k, e);
+    });
+  const jGrid = new Map<string, [number, number, number][]>();
+  for (const [k, e] of arms) {
+    if (e.n < 3) continue;
+    const p = k.split(',').map(Number) as Pt;
+    const gk = `${Math.floor(p[0] / 25)},${Math.floor(p[1] / 25)}`;
+    jGrid.set(gk, [...(jGrid.get(gk) ?? []), [p[0], p[1], e.half + 6]]);
+  }
+  const nearJunction = (p: Pt) => {
+    const gi = Math.floor(p[0] / 25);
+    const gj = Math.floor(p[1] / 25);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [x, z, r] of jGrid.get(`${gi + a},${gj + b}`) ?? []) if (Math.hypot(x - p[0], z - p[1]) < r) return true;
+    return false;
+  };
+  let bandM = 0;
+  for (const r of swRoads) {
+    for (const side of [-1, 1]) {
+      const off = offsetPolyline(r.pts, side * (r.half + 1.2));
+      // runs of the offset line that stay clear of junctions (corner radius: this road + a crossing one)
+      let run: Pt[] = [];
+      const flush = () => {
+        if (run.length > 1) for (const pc of bufferPolylinePieces(run, 1.0)) addSrc(GROUND.setts, pc);
+        run = [];
+      };
+      for (let i = 1; i < off.length; i++) {
+        const a = off[i - 1]!;
+        const b = off[i]!;
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const n = Math.max(1, Math.ceil(L / 2));
+        for (let k = 0; k <= n; k++) {
+          if (i > 1 && k === 0) continue;
+          const p: Pt = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+          if (nearJunction(p)) flush();
+          else {
+            if (run.length) bandM += Math.hypot(p[0] - run[run.length - 1]![0], p[1] - run[run.length - 1]![1]);
+            run.push(p);
+          }
+        }
+      }
+      flush();
+    }
+  }
+  // concrete between a mapped sidewalk and its street's curb (past the 5.2 m every street gets)
+  const near = (p: Pt) => {
+    let best: { d: number; q: Pt; r: RoadLine } | null = null;
+    for (const r of swRoads)
+      for (let i = 1; i < r.pts.length; i++) {
+        const a = r.pts[i - 1]!;
+        const b = r.pts[i]!;
+        if (Math.min(a[0], b[0]) - 15 > p[0] || Math.max(a[0], b[0]) + 15 < p[0] || Math.min(a[1], b[1]) - 15 > p[1] || Math.max(a[1], b[1]) + 15 < p[1]) continue;
+        const dx = b[0] - a[0];
+        const dz = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        const q: Pt = [a[0] + dx * t, a[1] + dz * t];
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (!best || d < best.d) best = { d, q, r };
+      }
+    return best;
+  };
+  let fills = 0;
+  for (const sl of sidewalkLines)
+    for (let i = 1; i < sl.length; i++) {
+      const a = sl[i - 1]!;
+      const b = sl[i]!;
+      const na = near(a);
+      const nb = near(b);
+      if (!na || !nb || na.r !== nb.r) continue;
+      const ga = na.d - na.r.half;
+      const gb = nb.d - nb.r.half;
+      if (Math.max(ga, gb) < 5.8 || Math.max(ga, gb) > 11) continue;
+      const toward = (p: Pt, h: { d: number; q: Pt }, g: number): Pt => [p[0] + ((h.q[0] - p[0]) / h.d) * (g - 0.05), p[1] + ((h.q[1] - p[1]) / h.d) * (g - 0.05)];
+      addSrc(GROUND.sidewalk, [[a, b, toward(b, nb, gb), toward(a, na, ga)]]);
+      fills++;
+    }
+  log(`street edges: ${(bandM / 1000).toFixed(1)} km of setts along curbs; ${fills} sidewalk pieces paved to the curb`);
+}
+
 // exclusive, coplanar ground regions per chunk
 let lawnFill = 0;
 if (osm) {
@@ -1464,15 +1561,20 @@ function layerAt(p: Pt): number {
   return GROUND.base;
 }
 
+const treePits: MultiPoly = [];
+
 /** Pave `poly` as `layer` after the fact: higher layers keep their ground, lower ones give it up. */
-function stampGround(layer: number, poly: Poly): void {
-  const bb = bboxOf(poly);
+function stampGround(layer: number, poly: Poly | MultiPoly): void {
+  const multi: MultiPoly = typeof poly[0]![0]![0] === 'number' ? [poly as Poly] : (poly as MultiPoly);
+  const bb = bboxOf(multi.flatMap((p) => p));
   const pri = (l: number) => (l === GROUND.base ? 1e3 : GROUND_PRIORITY.indexOf(l));
   for (const ch of chunks.values()) {
     if (!ch.ground) continue;
     const box: BBox2 = { minX: ch.i * C, minZ: ch.j * C, maxX: (ch.i + 1) * C, maxZ: (ch.j + 1) * C };
     if (!bboxHit(bb, box)) continue;
-    let piece: MultiPoly = intersect([poly], [squarePoly(box)]);
+    const cand = multi.length > 1 ? multi.filter((p) => bboxHit(bboxOf(p), box)) : multi;
+    if (!cand.length) continue;
+    let piece: MultiPoly = intersect(cand, [squarePoly(box)]);
     for (const [l, region] of ch.ground.regions) if (pri(l) < pri(layer) && piece.length) piece = difference(piece, region);
     if (!piece.length || multiArea(piece) < 0.05) continue;
     for (const [l, region] of [...ch.ground.regions]) {
@@ -2295,7 +2397,17 @@ if (osm) {
     if (!SIDEWALK_ROADS.has(r.cls)) continue;
     for (const side of [-1, 1]) {
       const pts = offsetPolyline(r.pts, side * (r.half + 1.6));
-      for (const s of samplePolyline(pts, 11, 4 + R() * 6)) if (R() < 0.7 && tryTree(s.p, 0.5, 0.75 + R() * 0.4, new Set([GROUND.sidewalk, GROUND.base, GROUND.grass]))) propCounts.streetTrees++;
+      for (const s of samplePolyline(pts, 11, 4 + R() * 6))
+        if (R() < 0.7 && tryTree(s.p, 0.5, 0.75 + R() * 0.4, new Set([GROUND.setts, GROUND.sidewalk, GROUND.base, GROUND.grass]))) {
+          propCounts.streetTrees++;
+          // its pit of bare soil in the setts, 2 m along the curb by 1.1 m
+          if (layerAt(s.p) === GROUND.setts) {
+            const c = Math.cos(s.dir);
+            const sn = Math.sin(s.dir);
+            const P = (u: number, v: number): Pt => [s.p[0] + c * u - sn * v, s.p[1] + sn * u + c * v];
+            treePits.push([[P(-1, -0.55), P(1, -0.55), P(1, 0.55), P(-1, 0.55)]]);
+          }
+        }
       const lampPts = offsetPolyline(r.pts, side * (r.half + 0.7));
       for (const s of samplePolyline(lampPts, 34, side > 0 ? 6 : 23)) {
         if (bGrid.hit(s.p, 0.6) || blockedForTrees(s.p)) continue;
@@ -2304,6 +2416,10 @@ if (osm) {
         if (q && addProp(q, PROP.lamp, 1.15, 0)) propCounts.roadLamps++;
       }
     }
+  }
+  if (treePits.length) {
+    stampGround(GROUND.pit, treePits);
+    log(`street trees: ${treePits.length} soil pits in the setts`);
   }
   for (const pl of pathLines) {
     if (pl.half > 4 || pl.brick) {

@@ -671,7 +671,7 @@ export function makeGroundMaterial(): THREE.ShaderMaterial {
       varying float vType;
       void main() {
         int t = int(vType + 0.5);
-        int ti = t > 9 ? 0 : t;   // mulch (10) has no texture layer: it's drawn procedurally below
+        int ti = t > 9 ? 4 : t;   // mulch (10), setts (11), tree pits (12): drawn procedurally below
         vec2 uv = vWorld.xz / uTile[ti];
         if (t == 2) uv += vec2(uTime * 0.013, uTime * 0.007);
         vec4 tx = texture(uGroundTex, vec3(uv, float(ti)));
@@ -712,6 +712,25 @@ export function makeGroundMaterial(): THREE.ShaderMaterial {
           vec3 chips = mix(vec3(0.17, 0.1, 0.07), vec3(0.36, 0.22, 0.13), h1) * (1.0 + step(0.82, h2) * 0.35);
           vec3 far_ = vec3(0.26, 0.16, 0.1) * (0.85 + big * 0.3);
           col = mix(far_, chips * (0.85 + big * 0.3), near);
+        } else if (t == 11) {
+          // granite setts along the curb: small grey blocks in rows, each row shifted, dark joints
+          vec2 sw = vec2(0.11, 0.1);
+          float row = floor(vWorld.z / sw.y);
+          vec2 q = vec2(vWorld.x + hash12(vec2(row, 3.0)) * sw.x, vWorld.z);
+          vec2 c2 = floor(q / sw);
+          vec2 f = fract(q / sw);
+          float h = hash12(c2);
+          vec2 e = min(f, 1.0 - f);
+          float joint = 1.0 - smoothstep(0.04, 0.12, min(e.x, e.y));
+          vec3 stone = vec3(0.64, 0.64, 0.62) * (0.84 + 0.26 * h) * (0.9 + 0.2 * big);
+          vec3 far_ = vec3(0.5, 0.5, 0.49) * (0.88 + 0.24 * big);
+          col = mix(far_, mix(stone, vec3(0.36, 0.36, 0.35), joint * 0.7), near);
+        } else if (t == 12) {
+          // a street tree's pit: bare dark soil, a few crumbs and fallen leaves
+          float h1 = hash12(floor(vWorld.xz * 18.0));
+          col = vec3(0.17, 0.14, 0.12) * (0.8 + 0.4 * h1) * (0.9 + 0.2 * big);
+          float leaf = hash12(cell + 5.0);
+          if (leaf > 0.97 && near > 0.2) col = mix(col, vec3(0.7, 0.45, 0.15), near * 0.8);
         } else if (t == 3) {
           // asphalt: tar-sealed cracks and the odd patch
           float patchy = texture(uGroundTex, vec3(vWorld.xz / 31.0 + 9.1, 0.0)).r;

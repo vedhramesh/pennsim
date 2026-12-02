@@ -33,7 +33,8 @@ roof: John M. Huntsman Hall: 38th St wing: eave 24.4 m, ridge 32.8 m, pier at th
 ground sources: water=4, grass=193, parking=112, path=8999, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=38, mulch=38
 Locust serpentine paving: from its west end (40th St) to x -112 (36th St)
 walk paving stops at car roads: 0 crossings
-unmapped campus ground turned to lawn: 66.1 ha
+street edges: 136.7 km of setts along curbs; 282 sidewalk pieces paved to the curb
+unmapped campus ground turned to lawn: 63.9 ha
 Locust dip: 30 cm below its surroundings, beds 2.6 m wide sloping to the curb; 0.92 ha lowered
 placement heart: OSM "Love" (50 m from estimate)
 placement zipper: OSM "Split Button" (41 m from estimate)
@@ -50,7 +51,8 @@ photo facades: 34 buildings; no building matched: re:^(Claudia )?Cohen Hall$|^Lo
 facade ledges: 19 belt courses / cornices from photo facades
 shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground floor
 paths: levelled 3032 roads, paths and walks (smoothed along their length, flat across)
-Locust avenue: 94 trees from the LiDAR canopy, trunks in the beds
+Locust avenue: 93 trees from the LiDAR canopy, trunks in the beds
+street trees: 1737 soil pits in the setts
 furniture: bench=133, bin=59, bikeRack=108, bollard=12, hydrant=192, bluePhone=4, picnic=2, bikeShare=10, flagpole=3, fountain=1
 barriers: 108 from OSM, 22 green railing runs along Locust (1041 m of its 1238 m of edges)
 stairs: 164 of 171 OSM steps (6 indoor skipped)
@@ -88,7 +90,7 @@ doors: 24 from photos + 147 where a mapped entrance, path, walk or stair meets a
 porches: 8 carved from photos (data/porches.json)
 door paths to Locust Walk: 10
 road markings: 4367 pieces
-props: osmTrees=291, rowTrees=0, parkTrees=933, streetTrees=1888, osmLamps=101, pathLamps=1059, roadLamps=1082
+props: osmTrees=291, rowTrees=0, parkTrees=939, streetTrees=1893, osmLamps=101, pathLamps=1059, roadLamps=1082
 spawn: on the compass, looking down Locust Walk at 279°
 stop signs: 2 all-way junctions, 10 single approaches
 scooters: 344 at 107 racks
@@ -96,4 +98,4 @@ traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 19
 cuts: cleared 2 stairs, 0 doors
 contact shadows: 1942x1144 @ 1 m, 95.4 KB
 skyline: 697 tall buildings outside the modelled area, 18861 triangles, 123.1 KB
-chunks: 68 (50 core), total 2.7 MB gzipped; polygon-clipping fallbacks: 1
+chunks: 68 (50 core), total 3.8 MB gzipped; polygon-clipping fallbacks: 1

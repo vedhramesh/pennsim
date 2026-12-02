@@ -592,3 +592,10 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      The museum's "hip roof" override is gone: it skipped the LiDAR height tiers, so every part
      stood at one height and the two-storey wings round the garden were as tall as the pavilion.
      They now stand at their LiDAR heights, with the hospital behind, as in the photo.
+114. **Street sidewalks, from Vedh's photo**: no lawn between a curb and its sidewalk. Every street
+     with sidewalks is paved 5.2 m past the curb (was 3 m), and its first ~2 m is a band of grey
+     granite setts (new ground type 11) that the street trees stand in, each in a 2 x 1.1 m pit
+     of bare soil (type 12, stamped once the trees are placed). The band stops short of
+     intersections (junctions = street vertices with 3+ arms; the gap reaches the widest street
+     there + 6 m) so the corners stay concrete. Where OSM maps a sidewalk further back than that,
+     the gap to the curb is paved too (up to 11 m from the curb; anything wider is a real lawn).

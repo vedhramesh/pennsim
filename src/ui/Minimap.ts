@@ -10,6 +10,8 @@ const GROUND_COL: Record<number, string> = {
   [GROUND.path]: '#b3a990',
   [GROUND.brick]: '#a9573f',
   [GROUND.mulch]: '#5a3e2b',
+  [GROUND.setts]: '#8c8a85',
+  [GROUND.pit]: '#3b2e25',
   [GROUND.parking]: '#4b4b50',
   [GROUND.pitch]: '#4f8f36',
   [GROUND.rail]: '#5a4c40',
@@ -67,7 +69,7 @@ export class Minimap {
     const ringStart: Uint32Array = a.g_ringStart;
     const gxz: Int16Array = a.g_xz;
     const gType: Uint8Array = a.g_type;
-    const order = [GROUND.grass, GROUND.mulch, GROUND.pitch, GROUND.parking, GROUND.sidewalk, GROUND.path, GROUND.brick, GROUND.rail, GROUND.road, GROUND.water];
+    const order = [GROUND.grass, GROUND.mulch, GROUND.pitch, GROUND.parking, GROUND.sidewalk, GROUND.setts, GROUND.pit, GROUND.path, GROUND.brick, GROUND.rail, GROUND.road, GROUND.water];
     for (const layer of order) {
       g.fillStyle = GROUND_COL[layer] ?? '#777';
       g.beginPath();

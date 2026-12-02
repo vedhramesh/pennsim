@@ -123,6 +123,8 @@ export const GROUND = {
   pitch: 8, // sports fields
   rail: 9,
   mulch: 10, // the planted beds either side of Locust Walk
+  setts: 11, // granite setts: the strip along the curb that the street trees stand in
+  pit: 12, // the bare soil round a street tree, in the setts
 } as const;
 export const GROUND_PRIORITY: number[] = [
   GROUND.water,
@@ -130,6 +132,8 @@ export const GROUND_PRIORITY: number[] = [
   GROUND.rail,
   GROUND.brick,
   GROUND.path,
+  GROUND.pit,
+  GROUND.setts,
   GROUND.sidewalk,
   GROUND.parking,
   GROUND.pitch,

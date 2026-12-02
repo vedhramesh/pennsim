@@ -69,6 +69,7 @@ async function startMultiplayer(game: Game, base: string): Promise<void> {
     },
   };
   game.onEnter = () => chat.open();
+  game.minimap.others = () => remotes.positions();
   game.onLookChange = () => mp.sendLook(game.netLook());
   chat.onOpenChange = (open) => {
     game.input.enabled = !open;

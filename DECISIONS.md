@@ -636,3 +636,8 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      character, same as theirs). Also fixed while testing: opening chat focused the box a tick
      late, and the map key still worked behind it, so a fast "m" opened the map; the box now
      takes focus at once and the game ignores every key while it's open.
+119. **Other players on the map** (Vedh): a blue dot per player in your room on the minimap and
+     the big map, with names on the big map when there are 15 or fewer or you're zoomed in under
+     ~450 m across; the big map redraws 4 times a second while open so the dots move. It draws
+     what the game already has for their bodies, so it adds no messages and nothing to the free
+     plan's limits. Only your room shows (rooms don't talk to each other).

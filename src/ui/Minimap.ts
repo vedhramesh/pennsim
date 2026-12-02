@@ -160,6 +160,24 @@ export class Minimap {
     g.restore();
   }
 
+  /**
+   * Other players in your room (multiplayer): a blue dot each, on the minimap and the big map
+   * (with their names on the big map when there's room). It's what the game already knows to draw
+   * their bodies, so it costs the server nothing.
+   */
+  others: (() => { x: number; z: number; name: string }[]) | null = null;
+  private bigT = 0;
+
+  private dot(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+    g.fillStyle = '#3d8bff';
+    g.strokeStyle = '#fff';
+    g.lineWidth = Math.max(1, r * 0.45);
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  }
+
   /** heading: compass radians (0 = north, clockwise) */
   draw(x: number, z: number, heading: number): void {
     const cv = this.canvas;
@@ -181,6 +199,18 @@ export class Minimap {
     g.scale(scale, scale);
     g.drawImage(this.world, -sx, -sz);
     g.restore();
+    const others = this.others?.() ?? [];
+    const k = this.zoom * dpr;
+    for (const o of others) {
+      const ox = W / 2 + (o.x - x) * k;
+      const oy = W / 2 + (o.z - z) * k;
+      if (Math.hypot(ox - W / 2, oy - W / 2) < W / 2 - 5 * dpr) this.dot(g, ox, oy, 3.5 * dpr);
+    }
+    // the big map, while it's open, follows them too (4 times a second)
+    if (others.length && this.big.offsetParent && performance.now() - this.bigT > 250) {
+      this.bigT = performance.now();
+      this.renderBig();
+    }
     this.drawArrow(g, W / 2, W / 2, heading, 9 * dpr);
     // north tick
     g.fillStyle = '#fff';
@@ -295,6 +325,21 @@ export class Minimap {
       g.fillText(l.name, lx + 1, ly + 1);
       g.fillStyle = '#ffe2b0';
       g.fillText(l.name, lx, ly);
+    }
+    // other players: dots, and their names when zoomed in enough (or there aren't many)
+    const others = this.others?.() ?? [];
+    const named = others.length <= 15 || cv.width / this.vs < 450;
+    g.font = `bold ${10 * dpr}px sans-serif`;
+    for (const o of others) {
+      const [ox, oy] = this.toCanvas(o.x, o.z);
+      if (ox < -20 || oy < -20 || ox > cv.width + 20 || oy > cv.height + 20) continue;
+      this.dot(g, ox, oy, 5 * dpr);
+      if (named) {
+        g.fillStyle = 'rgba(0,0,0,0.7)';
+        g.fillText(o.name, ox + 1, oy - 8 * dpr + 1);
+        g.fillStyle = '#cfe2ff';
+        g.fillText(o.name, ox, oy - 8 * dpr);
+      }
     }
     const [px, py] = this.toCanvas(this.player.x, this.player.z);
     if (this.marker) {

@@ -130,6 +130,13 @@ export class RemotePlayers {
     return this.av.size;
   }
 
+  /** Where everyone is (as drawn), for the map. */
+  positions(): { x: number; z: number; name: string }[] {
+    const out: { x: number; z: number; name: string }[] = [];
+    for (const a of this.av.values()) if (a.placed) out.push({ x: a.pos.x, z: a.pos.z, name: a.peer.name });
+    return out;
+  }
+
   add(p: Peer): void {
     if (this.av.has(p.id)) return;
     const char = new Character(outfitOf(p.look[0]), p.look[1], styleOf(p.look));

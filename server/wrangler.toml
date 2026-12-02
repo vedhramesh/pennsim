@@ -1,6 +1,7 @@
 # Penn Simulator's multiplayer server: a Cloudflare Worker with two kinds of Durable Object,
 # one per room (up to 50 players) and one that counts visits. Free plan (SQLite-backed objects).
 name = "pennsim-mp"
+account_id = "5c640816b0a91662b84c442b92ca7110"
 main = "src/index.ts"
 workers_dev = false
 compatibility_date = "2026-11-20"

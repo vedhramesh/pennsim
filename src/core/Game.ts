@@ -23,7 +23,7 @@ import { Traffic } from '../traffic/Traffic';
 import { ParkedScooters, RideScooter, type ParkedScooter } from '../player/Scooter';
 import type { RideTargets } from '../player/Human';
 import { Leaves } from '../world/leaves';
-import { OUTFITS, playerOutfit, type OutfitId } from '../player/Human';
+import { OUTFITS, playerOutfit, type OutfitId, type Style } from '../player/Human';
 import { Minimap } from '../ui/Minimap';
 import { ChunkManager } from '../world/ChunkManager';
 import { ColBuilder } from '../world/GeoBuilder';
@@ -98,7 +98,7 @@ export class Game {
     const look = (params.get('look') as RenderMode | null) ?? (params.get('crisp') === '1' ? 'hd' : settings.look);
     this.pipeline.mode = this.debugTop ? 'hd' : look === 'hd' ? 'hd' : 'ps2';
     this.shadows.enabled = params.has('shadows') ? params.get('shadows') !== '0' : settings.shadows;
-    this.character = new Character(playerOutfit(params.get('outfit') ?? settings.outfit), params.has('skin') ? Number(params.get('skin')) : settings.skin);
+    this.character = new Character(playerOutfit(params.get('outfit') ?? settings.outfit), params.has('skin') ? Number(params.get('skin')) : settings.skin, this.style());
     this.configureShadows();
     this.collision.setBoundary(manifest.playable);
     this.chunks = new ChunkManager(manifest, this.collision);
@@ -413,10 +413,19 @@ export class Game {
     saveSettings(this.settings);
   }
 
-  setOutfit(outfit: OutfitId, skin: number): void {
+  /** your body and hair, from the settings */
+  style(): Style {
+    const s = this.settings;
+    return { body: s.body ?? 0, hair: s.hair ?? 0, hairColor: s.hairColor ?? 0 };
+  }
+
+  setOutfit(outfit: OutfitId, skin: number, style: Style = this.style()): void {
     this.settings.outfit = outfit;
     this.settings.skin = skin;
-    this.character.setLook(outfit, skin);
+    this.settings.body = style.body;
+    this.settings.hair = style.hair;
+    this.settings.hairColor = style.hairColor;
+    this.character.setLook(outfit, skin, style);
     saveSettings(this.settings);
     this.onLookChange?.();
   }
@@ -458,9 +467,10 @@ export class Game {
     const flags = (c.onGround ? 1 : 0) | (c.flying ? 2 : 0) | (this.onScooter ? 4 : 0);
     return [p.x, p.y, p.z, c.facing, still ? 0 : this.netV.x, Math.abs(this.netV.y) < 0.08 ? 0 : this.netV.y, still ? 0 : this.netV.z, flags];
   }
-  /** [outfit, skin] for the other players */
-  netLook(): [number, number] {
-    return [Math.max(0, OUTFITS.findIndex((o) => o.id === this.settings.outfit)), this.settings.skin];
+  /** [outfit, skin, body, hair, hair colour] for the other players (shared/mp.ts) */
+  netLook(): number[] {
+    const st = this.style();
+    return [Math.max(0, OUTFITS.findIndex((o) => o.id === this.settings.outfit)), this.settings.skin, st.body, st.hair, st.hairColor];
   }
 
   /** shadow map size / reach per look; phones get the cheaper map */

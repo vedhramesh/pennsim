@@ -4,9 +4,9 @@
 // change (at most 4 times a second), and the server batches everyone's changes 5 times a second.
 //
 // game -> server
-//   { t: 'hello', look: [outfit, skin], lock: 0 | 1 }      first thing after connecting
+//   { t: 'hello', look: Look, lock: 0 | 1 }                 first thing after connecting
 //   { t: 's', s: State }                                   you moved / changed
-//   { t: 'look', look: [outfit, skin] }                    you changed clothes
+//   { t: 'look', look: Look }                              you changed clothes / hair
 //   { t: 'c', m: string }                                  chat
 //   'ping'                                                 keep-alive (answered without waking the server)
 // server -> game
@@ -43,9 +43,11 @@ export function cleanState(s: unknown): State | null {
   return out;
 }
 
-/** [outfit 0-2 (OUTFITS), skin 0-4 (SKINS)] */
-export function cleanLook(l: unknown): [number, number] {
+/** [outfit 0-2 (OUTFITS), skin 0-4 (SKINS), body 0-1 (BODIES), hair 0-5 (HAIRS), hair colour 0-5
+ *  (HAIR_COLORS)]; an older game sends only the first two, and the rest default to 0 */
+export type Look = [number, number, number, number, number];
+export function cleanLook(l: unknown): Look {
   const a = Array.isArray(l) ? l : [];
   const n = (v: unknown, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(hi, Math.round(v))) : 0);
-  return [n(a[0], 2), n(a[1], 4)];
+  return [n(a[0], 2), n(a[1], 4), n(a[2], 1), n(a[3], 5), n(a[4], 5)];
 }

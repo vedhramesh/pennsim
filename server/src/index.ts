@@ -12,7 +12,7 @@
 // on that connection (the game then locks it in that browser).
 import { DurableObject } from 'cloudflare:workers';
 import { cleanChat, isBlocked } from '../../shared/chatFilter';
-import { CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, ROOM_CAP, TICK_MS, cleanLook, cleanState, type State } from '../../shared/mp';
+import { CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, ROOM_CAP, TICK_MS, cleanLook, cleanState, type Look, type State } from '../../shared/mp';
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -51,7 +51,7 @@ export default {
 interface Who {
   id: number;
   name: string;
-  look: [number, number];
+  look: Look;
   s: State | null;
   /** said hello yet */
   in: 0 | 1;
@@ -111,7 +111,7 @@ export class Room extends DurableObject<Env> {
     const taken = new Set(others.map((ws) => this.who(ws)?.id));
     let id = 1;
     while (taken.has(id)) id++;
-    const who: Who = { id, name: '', look: [0, 2], s: null, in: 0, lock: 0, lastChat: 0, room: n };
+    const who: Who = { id, name: '', look: [0, 2, 0, 0, 0], s: null, in: 0, lock: 0, lastChat: 0, room: n };
     server.serializeAttachment(who);
     return new Response(null, { status: 101, webSocket: client });
   }

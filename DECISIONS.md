@@ -623,3 +623,11 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      Solo never opens a connection (nothing sent, nothing counted against the free plan but the
      visit). The last pick is remembered (localStorage) and highlighted; arrows / A / D switch,
      Enter or Space starts. With ?mp=off there's only a Start button. Switching means reloading.
+117. **Body, hair and hair colour for the player** (settings, next to Outfit and Skin tone). The
+     NPCs already had two builds (the default, and narrower shoulders and waist, wider hips, a
+     bust) and six hairstyles; the player was stuck with the default build and short black hair,
+     so every player read as a man. Now any build, any hairstyle (short, buzz, curly, long,
+     ponytail, bun) and any of six hair colours go with any outfit, and they're synced in
+     multiplayer (the look is [outfit, skin, body, hair, hair colour]; an older game's two-number
+     look still works, the rest default). Labelled Masculine / Feminine, which is how players
+     will look for it.

@@ -9,6 +9,10 @@ export interface Settings {
   shadows: boolean;
   outfit: OutfitId;
   skin: number;
+  /** body build, hairstyle and hair colour (Human.ts: BODIES, HAIRS, HAIR_COLORS) */
+  body: number;
+  hair: number;
+  hairColor: number;
   timeMode: TimeMode;
   manualHour: number;
   sensitivity: number;
@@ -21,7 +25,7 @@ export interface Settings {
 }
 
 const KEY = 'pennsim.settings.v1';
-const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false, volume: 0.7, v: 2 };
+const DEFAULTS: Settings = { crisp: false, look: 'ps2', shadows: true, outfit: 'quarterzip', skin: 2, body: 0, hair: 0, hairColor: 0, timeMode: 'golden', manualHour: 18.5, sensitivity: 1, invertY: false, showFps: false, volume: 0.7, v: 2 };
 
 export function loadSettings(): Settings {
   try {

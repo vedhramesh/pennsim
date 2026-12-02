@@ -304,7 +304,46 @@ interface Look {
 }
 export type HairStyle = 'short' | 'buzz' | 'curly' | 'long' | 'ponytail' | 'bun';
 export type { Look };
-function lookFor(id: OutfitId, skin: number[]): Look {
+
+/** The player's body and hair (settings; synced to other players), any of them with any outfit. */
+export interface Style {
+  /** index into BODIES */
+  body: number;
+  /** index into HAIRS */
+  hair: number;
+  /** index into HAIR_COLORS */
+  hairColor: number;
+}
+export const DEFAULT_STYLE: Style = { body: 0, hair: 0, hairColor: 0 };
+/** the NPCs' two builds: the default, and narrower shoulders and waist, wider hips, a bust */
+export const BODIES: { name: string; shape?: Shape }[] = [{ name: 'Masculine' }, { name: 'Feminine', shape: { shoulder: 0.9, hip: 1.1, waist: 0.9, bust: 0.018 } }];
+export const HAIRS: { id: HairStyle; name: string }[] = [
+  { id: 'short', name: 'Short' },
+  { id: 'buzz', name: 'Buzz cut' },
+  { id: 'curly', name: 'Curly' },
+  { id: 'long', name: 'Long' },
+  { id: 'ponytail', name: 'Ponytail' },
+  { id: 'bun', name: 'Bun' },
+];
+export const HAIR_COLORS: { name: string; rgb: number[] }[] = [
+  { name: 'Black', rgb: [0.075, 0.06, 0.05] },
+  { name: 'Dark brown', rgb: [0.16, 0.1, 0.06] },
+  { name: 'Brown', rgb: [0.3, 0.18, 0.09] },
+  { name: 'Blonde', rgb: [0.72, 0.6, 0.38] },
+  { name: 'Red', rgb: [0.5, 0.2, 0.08] },
+  { name: 'Grey', rgb: [0.55, 0.54, 0.52] },
+];
+const pickOf = <T,>(a: T[], i: number): T => a[Math.max(0, Math.min(a.length - 1, Math.round(i) || 0))]!;
+
+function lookFor(id: OutfitId, skin: number[], style: Style = DEFAULT_STYLE): Look {
+  const look = lookFor0(id, skin);
+  look.hair = pickOf(HAIR_COLORS, style.hairColor).rgb;
+  look.hairStyle = pickOf(HAIRS, style.hair).id;
+  const sh = pickOf(BODIES, style.body).shape;
+  if (sh) look.shape = sh;
+  return look;
+}
+function lookFor0(id: OutfitId, skin: number[]): Look {
   const hair = [0.075, 0.06, 0.05];
   switch (id) {
     case 'quarterzip':
@@ -337,7 +376,7 @@ function lookFor(id: OutfitId, skin: number[]): Look {
     case 'overcoat':
     default:
       // (people on the street build their own coats; a player asking for this gets the first outfit)
-      return lookFor('quarterzip', skin);
+      return lookFor0('quarterzip', skin);
   }
 }
 
@@ -1224,9 +1263,11 @@ export class Human {
   private static cache = new Map<string, THREE.BufferGeometry>();
 
   /** `npc`: a custom look; bodies with the same key share one geometry. */
-  constructor(outfit: OutfitId = 'overcoat', skin = 2, npc?: { look: Look; key: string }) {
+  private style: Style = DEFAULT_STYLE;
+  constructor(outfit: OutfitId = 'overcoat', skin = 2, npc?: { look: Look; key: string }, style: Style = DEFAULT_STYLE) {
     this.outfit = outfit;
     this.skin = skin;
+    this.style = style;
     for (let i = 0; i < NB; i++) {
       const b = new THREE.Bone();
       b.name = BONE_NAMES[i]!;
@@ -1241,7 +1282,7 @@ export class Human {
     if (npc) {
       geo = Human.cache.get(npc.key) ?? buildBody(npc.look);
       Human.cache.set(npc.key, geo);
-    } else geo = buildBody(lookFor(outfit, SKINS[skin]!.rgb));
+    } else geo = buildBody(lookFor(outfit, pickOf(SKINS, skin).rgb, style));
     this.mesh = new THREE.SkinnedMesh(geo, this.material);
     this.mesh.add(this.bones[0]!);
     this.mesh.bind(new THREE.Skeleton(this.bones));
@@ -1359,12 +1400,13 @@ export class Human {
     return this.mesh;
   }
 
-  setLook(outfit: OutfitId, skin: number): void {
-    if (outfit === this.outfit && skin === this.skin) return;
+  setLook(outfit: OutfitId, skin: number, style: Style = this.style): void {
+    if (outfit === this.outfit && skin === this.skin && style.body === this.style.body && style.hair === this.style.hair && style.hairColor === this.style.hairColor) return;
     this.outfit = outfit;
     this.skin = skin;
+    this.style = { ...style };
     const old = this.mesh.geometry;
-    this.mesh.geometry = buildBody(lookFor(outfit, SKINS[Math.max(0, Math.min(SKINS.length - 1, skin))]!.rgb));
+    this.mesh.geometry = buildBody(lookFor(outfit, pickOf(SKINS, skin).rgb, style));
     old.dispose();
   }
 

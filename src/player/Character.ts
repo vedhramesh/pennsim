@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { makeBlobShadowMaterial, U } from '../render/materials';
 import { castShadows } from '../render/shadows';
-import { Human, type OutfitId } from './Human';
+import { Human, type OutfitId, type Style } from './Human';
 
 export class Character {
   readonly root = new THREE.Group();
   readonly human: Human;
   private shadow: THREE.Mesh;
 
-  constructor(outfit: OutfitId = 'quarterzip', skin = 2) {
-    this.human = new Human(outfit, skin);
+  constructor(outfit: OutfitId = 'quarterzip', skin = 2, style?: Style) {
+    this.human = new Human(outfit, skin, undefined, style);
     this.root.add(this.human.root);
     castShadows(this.human.root);
     const sh = new THREE.PlaneGeometry(1.1, 1.1);
@@ -24,8 +24,8 @@ export class Character {
     return this.shadow;
   }
 
-  setLook(outfit: OutfitId, skin: number): void {
-    this.human.setLook(outfit, skin);
+  setLook(outfit: OutfitId, skin: number, style?: Style): void {
+    this.human.setLook(outfit, skin, style);
   }
 
   /** speed in m/s; grounded flag; groundY = surface under the player (for the blob shadow). */

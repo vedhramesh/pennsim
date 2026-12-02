@@ -4,9 +4,9 @@
 // messages a second still look smooth. On a scooter they stand on one (with the riding pose);
 // flying, they fly. Nobody collides with them. Past ~160 m they aren't drawn or animated.
 import * as THREE from 'three';
-import { FLAG, type State } from '../../shared/mp';
+import { FLAG, type Look, type State } from '../../shared/mp';
 import { Character } from '../player/Character';
-import { OUTFITS, type RideTargets } from '../player/Human';
+import { OUTFITS, type RideTargets, type Style } from '../player/Human';
 import { RideScooter } from '../player/Scooter';
 import { surfaceAt } from '../world/terrain';
 import type { Peer } from './Multiplayer';
@@ -29,6 +29,7 @@ interface Avatar {
 }
 
 const outfitOf = (i: number) => OUTFITS[Math.max(0, Math.min(OUTFITS.length - 1, i))]!.id;
+const styleOf = (l: Look): Style => ({ body: l[2], hair: l[3], hairColor: l[4] });
 
 /** A sprite of text on a dark rounded card, `h` m tall in the world. */
 function textSprite(lines: string[], h: number, big = false): THREE.Sprite {
@@ -92,7 +93,7 @@ export class RemotePlayers {
 
   add(p: Peer): void {
     if (this.av.has(p.id)) return;
-    const char = new Character(outfitOf(p.look[0]), p.look[1]);
+    const char = new Character(outfitOf(p.look[0]), p.look[1], styleOf(p.look));
     const tag = textSprite([p.name], 0.26);
     char.root.add(tag);
     tag.position.set(0, 2.12, 0);
@@ -132,8 +133,8 @@ export class RemotePlayers {
     for (const id of [...this.av.keys()]) this.remove(id);
   }
 
-  setLook(id: number, look: [number, number]): void {
-    this.av.get(id)?.char.setLook(outfitOf(look[0]), look[1]);
+  setLook(id: number, look: Look): void {
+    this.av.get(id)?.char.setLook(outfitOf(look[0]), look[1], styleOf(look));
   }
 
   say(id: number, text: string): void {

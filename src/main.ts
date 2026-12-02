@@ -1,6 +1,6 @@
 import type { Manifest } from '../shared/format';
 import { Game } from './core/Game';
-import { OUTFITS, SKINS } from './player/Human';
+import { BODIES, HAIR_COLORS, HAIRS, OUTFITS, SKINS } from './player/Human';
 import { loadSettings, params, saveSettings } from './core/settings';
 import './hero/builders';
 import { fetchJson } from './world/loader';
@@ -203,6 +203,16 @@ function wireSettings(game: Game): void {
   const skin = $<HTMLSelectElement>('set-skin');
   for (const o of OUTFITS) outfit.add(new Option(o.name, o.id));
   SKINS.forEach((k, i) => skin.add(new Option(k.name, String(i))));
+  const body = $<HTMLSelectElement>('set-body');
+  const hair = $<HTMLSelectElement>('set-hair');
+  const hairColor = $<HTMLSelectElement>('set-haircolor');
+  BODIES.forEach((k, i) => body.add(new Option(k.name, String(i))));
+  HAIRS.forEach((k, i) => hair.add(new Option(k.name, String(i))));
+  HAIR_COLORS.forEach((k, i) => hairColor.add(new Option(k.name, String(i))));
+  const st = game.style();
+  body.value = String(st.body);
+  hair.value = String(st.hair);
+  hairColor.value = String(st.hairColor);
   const mode = $<HTMLSelectElement>('set-time');
   const hour = $<HTMLInputElement>('set-hour');
   const hourLabel = $('slider-label');
@@ -240,9 +250,9 @@ function wireSettings(game: Game): void {
     sw.checked = m === 'ps2';
   };
   shadows.onchange = () => game.setShadows(shadows.checked);
-  const wear = () => game.setOutfit(outfit.value as Game['settings']['outfit'], Number(skin.value));
-  outfit.onchange = wear;
-  skin.onchange = wear;
+  const wear = () =>
+    game.setOutfit(outfit.value as Game['settings']['outfit'], Number(skin.value), { body: Number(body.value), hair: Number(hair.value), hairColor: Number(hairColor.value) });
+  for (const el of [outfit, skin, body, hair, hairColor]) el.onchange = wear;
   mode.onchange = () => {
     game.time.mode = mode.value as Game['time']['mode'];
     s.timeMode = game.time.mode;

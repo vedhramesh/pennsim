@@ -10,12 +10,12 @@
 // every 250 ms, those last ones straight away). Standing still costs nothing (a keep-alive ping
 // every 25 s is answered by Cloudflare without waking the room).
 import { cleanChat, isBlocked } from '../../shared/chatFilter';
-import { CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, SEND_MS, cleanLook, type State } from '../../shared/mp';
+import { CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, SEND_MS, cleanLook, type Look, type State } from '../../shared/mp';
 
 export interface Peer {
   id: number;
   name: string;
-  look: [number, number];
+  look: Look;
   s: State | null;
   /** performance.now() when s arrived */
   t: number;
@@ -25,7 +25,7 @@ export interface MpEvents {
   hi(me: { id: number; name: string; room: number }): void;
   join(p: Peer): void;
   leave(id: number): void;
-  look(id: number, look: [number, number]): void;
+  look(id: number, look: Look): void;
   chat(id: number, m: string): void;
   /** the server locked your chat */
   lock(): void;
@@ -68,7 +68,7 @@ export class Multiplayer {
 
   constructor(
     private readonly base: string,
-    private readonly lookNow: () => [number, number],
+    private readonly lookNow: () => number[],
   ) {}
 
   start(): void {
@@ -232,7 +232,7 @@ export class Multiplayer {
     }
   }
 
-  sendLook(look: [number, number]): void {
+  sendLook(look: number[]): void {
     this.put({ t: 'look', look });
   }
 

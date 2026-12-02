@@ -9,8 +9,11 @@
 // you are, turned, sped up or stopped, or started / stopped flying, riding or falling (at most
 // every 250 ms, those last ones straight away). Standing still costs nothing (a keep-alive ping
 // every 25 s is answered by Cloudflare without waking the room).
+//
+// A tab left in the background for AWAY_MS leaves the room (it can't move or ping in there, so
+// to everyone else it'd be a frozen ghost) and rejoins as soon as you come back to it.
 import { cleanChat, isBlocked } from '../../shared/chatFilter';
-import { CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, SEND_MS, cleanLook, type Look, type State } from '../../shared/mp';
+import { AWAY_MS, CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, SEND_MS, cleanLook, cleanState, type Look, type State } from '../../shared/mp';
 
 export interface Peer {
   id: number;
@@ -65,6 +68,12 @@ export class Multiplayer {
   private pingT = 0;
   private chatT = -1e9;
   private locked = chatLocked();
+  /** where you were on the last frame (sent or not) */
+  private cur: State | null = null;
+  /** left the room because the tab's in the background */
+  private away = false;
+  private awayT = 0;
+  private retryT = 0;
 
   constructor(
     private readonly base: string,
@@ -72,7 +81,37 @@ export class Multiplayer {
   ) {}
 
   start(): void {
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(this.awayT);
+      if (document.hidden) this.awayT = window.setTimeout(() => document.hidden && this.leave(), AWAY_MS);
+      else if (this.away) {
+        this.away = false;
+        this.tries = 0;
+        this.connect();
+      }
+    });
     this.connect();
+  }
+
+  /** Leave the room for now (the tab's been in the background a while). */
+  private leave(): void {
+    this.away = true;
+    clearTimeout(this.retryT);
+    const ws = this.ws;
+    this.ws = null;
+    if (ws) {
+      ws.onclose = null;
+      try {
+        ws.close(1000, 'away');
+      } catch {
+        /* gone */
+      }
+    }
+    for (const id of [...this.peers.keys()]) this.on.leave?.(id);
+    this.peers.clear();
+    this.me = null;
+    this.status = 'connecting';
+    this.on.status?.();
   }
 
   get chatIsLocked(): boolean {
@@ -80,6 +119,8 @@ export class Multiplayer {
   }
 
   private connect(): void {
+    clearTimeout(this.retryT);
+    if (this.away) return;
     this.status = 'connecting';
     let ws: WebSocket;
     try {
@@ -95,7 +136,9 @@ export class Multiplayer {
       opened = true;
       this.tries = 0;
       this.last = null;
-      ws.send(JSON.stringify({ t: 'hello', look: this.lookNow(), lock: this.locked ? 1 : 0 }));
+      // where you are (standing still) so you show up for everyone before you've moved
+      const s = this.cur ? this.cur.map((v, i) => (i >= 4 && i <= 6 ? 0 : Math.round(v * 100) / 100)) : undefined;
+      ws.send(JSON.stringify({ t: 'hello', look: this.lookNow(), lock: this.locked ? 1 : 0, s }));
     };
     ws.onmessage = (e) => {
       if (typeof e.data !== 'string' || e.data === 'pong') return;
@@ -133,7 +176,7 @@ export class Multiplayer {
     }
     this.status = 'connecting';
     this.on.status?.();
-    setTimeout(() => this.connect(), wait);
+    this.retryT = window.setTimeout(() => this.connect(), wait);
   }
 
   private handle(d: { t?: string; [k: string]: unknown }): void {
@@ -152,7 +195,7 @@ export class Multiplayer {
         break;
       }
       case 'j': {
-        const p: Peer = { id: Number(d.id), name: String(d.name), look: cleanLook(d.look), s: null, t: now };
+        const p: Peer = { id: Number(d.id), name: String(d.name), look: cleanLook(d.look), s: cleanState(d.s), t: now };
         this.peers.set(p.id, p);
         this.on.join?.(p);
         this.on.status?.();
@@ -201,6 +244,7 @@ export class Multiplayer {
 
   /** Call every frame with where you are; sends only what the others need (see the top). */
   update(s: State): void {
+    this.cur = s;
     if (!this.me) return;
     const now = performance.now();
     if (now - this.pingT > 25000) {

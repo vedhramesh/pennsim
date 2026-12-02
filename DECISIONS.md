@@ -663,3 +663,13 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      Identical data gives the same fingerprint, so unchanged builds stay cached. data/paths.json
      gained "add" for footways OSM doesn't have; the first is a 6 m grey walk from Huntsman's Locust
      doors north to Locust Walk (endpoints from the huntsman-locust placement and the Walk's line).
+122. Round 37 — "2 here" but nobody on the map. Someone could be in the room with no position:
+     a tab in the background doesn't run frames, so if its connection dropped and came back while
+     hidden it said hello and never said where it was (counted, no dot, no avatar). And a dead
+     client (laptop shut, wifi gone) stayed "here" until Cloudflare noticed, which can take ages.
+     Fixes: hello now carries where you are (velocity zeroed) and the server passes it on in the
+     join, so everyone's placed from the start; a tab in the background for 60 s (AWAY_MS) leaves
+     the room and rejoins when you come back to it (with a fresh Quaker name, same as a reload);
+     the server drops any socket that's sent nothing, not even a keep-alive ping, for 2 min
+     (IDLE_MS), checked when someone joins and every 30 s while anyone's moving, so it costs no
+     extra requests. Needs a server redeploy.

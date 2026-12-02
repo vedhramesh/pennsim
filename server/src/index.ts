@@ -9,10 +9,12 @@
 // answered by Cloudflare without waking it. Positions are rebroadcast in batches every TICK_MS
 // while anyone is moving (outgoing messages are free; only what players send is billed).
 // Chat goes through the same filter as the game; a line it catches is dropped and locks chat
-// on that connection (the game then locks it in that browser).
+// on that connection (the game then locks it in that browser). A socket that's gone quiet for
+// IDLE_MS (no moves, no pings: the laptop died or the wifi went) is dropped, checked when someone
+// joins and every 30 s while anyone's moving, so dead players don't pile up in the count.
 import { DurableObject } from 'cloudflare:workers';
 import { cleanChat, isBlocked } from '../../shared/chatFilter';
-import { CHAT_GAP_MS, CHAT_MAX, MAX_ROOMS, ROOM_CAP, TICK_MS, cleanLook, cleanState, type Look, type State } from '../../shared/mp';
+import { CHAT_GAP_MS, CHAT_MAX, IDLE_MS, MAX_ROOMS, ROOM_CAP, TICK_MS, cleanLook, cleanState, type Look, type State } from '../../shared/mp';
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -58,12 +60,15 @@ interface Who {
   lock: 0 | 1;
   lastChat: number;
   room: number;
+  /** Date.now() of their last message */
+  seen: number;
 }
 
 export class Room extends DurableObject<Env> {
   private dirty = new Set<WebSocket>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private idle = 0;
+  private pruneT = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -100,6 +105,7 @@ export class Room extends DurableObject<Env> {
     const n = Number(new URL(req.url).pathname.split('/')[2]);
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
+    this.prune(true);
     this.ctx.acceptWebSocket(server);
     const others = this.ctx.getWebSockets().filter((ws) => ws !== server && this.who(ws));
     if (others.length >= ROOM_CAP) {
@@ -111,7 +117,7 @@ export class Room extends DurableObject<Env> {
     const taken = new Set(others.map((ws) => this.who(ws)?.id));
     let id = 1;
     while (taken.has(id)) id++;
-    const who: Who = { id, name: '', look: [0, 2, 0, 0, 0], s: null, in: 0, lock: 0, lastChat: 0, room: n };
+    const who: Who = { id, name: '', look: [0, 2, 0, 0, 0], s: null, in: 0, lock: 0, lastChat: 0, room: n, seen: Date.now() };
     server.serializeAttachment(who);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -131,6 +137,9 @@ export class Room extends DurableObject<Env> {
       w.in = 1;
       w.look = cleanLook(d.look);
       w.lock = d.lock ? 1 : 0;
+      w.seen = Date.now();
+      // where they are, so everyone can place them before they've moved
+      w.s = cleanState(d.s) ?? w.s;
       const names = new Set(this.players().map(([, o]) => o.name));
       do w.name = `Quaker ${1000 + Math.floor(Math.random() * 9000)}`;
       while (names.has(w.name));
@@ -139,7 +148,7 @@ export class Room extends DurableObject<Env> {
         .filter(([o]) => o !== ws)
         .map(([, o]) => [o.id, o.name, o.look, o.s]);
       this.send(ws, { t: 'hi', id: w.id, name: w.name, room: w.room, all });
-      this.broadcast({ t: 'j', id: w.id, name: w.name, look: w.look }, ws);
+      this.broadcast({ t: 'j', id: w.id, name: w.name, look: w.look, s: w.s }, ws);
       return;
     }
     if (!w.in) return;
@@ -147,6 +156,7 @@ export class Room extends DurableObject<Env> {
       const s = cleanState(d.s);
       if (!s) return;
       w.s = s;
+      w.seen = Date.now();
       ws.serializeAttachment(w);
       this.dirty.add(ws);
       this.tick();
@@ -181,6 +191,7 @@ export class Room extends DurableObject<Env> {
         if (w?.in && w.s) s.push([w.id, ...w.s]);
       }
       this.dirty.clear();
+      this.prune();
       if (s.length) {
         this.idle = 0;
         this.broadcast({ t: 'w', s });
@@ -190,6 +201,25 @@ export class Room extends DurableObject<Env> {
         this.idle = 0;
       }
     }, TICK_MS);
+  }
+
+  /** Drop sockets that have gone quiet (see the top); at most every 30 s unless forced. */
+  private prune(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.pruneT < 30_000) return;
+    this.pruneT = now;
+    for (const ws of this.ctx.getWebSockets()) {
+      const w = this.who(ws);
+      if (!w) continue;
+      const ping = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0;
+      if (now - Math.max(w.seen ?? 0, ping) < IDLE_MS) continue;
+      this.gone(ws);
+      try {
+        ws.close(4000, 'idle');
+      } catch {
+        /* already gone */
+      }
+    }
   }
 
   private gone(ws: WebSocket): void {

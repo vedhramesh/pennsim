@@ -4,7 +4,7 @@
 // change (at most 4 times a second), and the server batches everyone's changes 5 times a second.
 //
 // game -> server
-//   { t: 'hello', look: Look, lock: 0 | 1 }                 first thing after connecting
+//   { t: 'hello', look: Look, lock: 0 | 1, s?: State }     first thing after connecting (s: where you are)
 //   { t: 's', s: State }                                   you moved / changed
 //   { t: 'look', look: Look }                              you changed clothes / hair
 //   { t: 'c', m: string }                                  chat
@@ -12,7 +12,7 @@
 // server -> game
 //   { t: 'full', next: room }                              this room is full, try that one
 //   { t: 'hi', id, name, room, all: [[id, name, look, State | null]] }
-//   { t: 'j', id, name, look } / { t: 'l', id }            someone joined / left
+//   { t: 'j', id, name, look, s } / { t: 'l', id }         someone joined (s: where, or null) / left
 //   { t: 'w', s: [[id, ...State]] }                        everyone who changed since the last batch
 //   { t: 'lk', id, look }                                  someone changed clothes
 //   { t: 'c', id, m }                                      chat (yours comes back too)
@@ -28,6 +28,10 @@ export const MAX_ROOMS = 20;
 export const TICK_MS = 200;
 export const SEND_MS = 250;
 export const CHAT_MAX = 120;
+/** the server drops a socket that's sent nothing (not even a ping) for this long: a dead laptop, lost wifi */
+export const IDLE_MS = 120_000;
+/** a tab that's been in the background this long leaves the room (and rejoins when you come back) */
+export const AWAY_MS = 60_000;
 /** at most one chat line this often (the server enforces a little less, for lag) */
 export const CHAT_GAP_MS = 1500;
 

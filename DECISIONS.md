@@ -740,3 +740,18 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      - Sound: a hiss, a crackle of nearby drops, drumming when you've an umbrella up, louder tyre
        hiss, splashier steps, no birds.
      - Not done: rain falls through the bridge deck and overhangs (there's no roof map).
+126. Round 40 — patios. Unmapped ground on campus became lawn, and OSM maps campus walks as lines
+     (paved to their width) but almost none of the plazas, patios, courtyards and forecourts round
+     them (a census of OSM areas found a handful). Source: the City of Philadelphia's impervious
+     surfaces (2015, traced off 3" leaf-off aerials; PASDA pasda/CityPhilly/MapServer/11), which
+     has every paved walking surface ('sidewalks' 2210, the whole campus walk network as a few
+     big polygons with the lawns as holes), 'slabs' 2220 (patios, terraces, courts, turf), parking
+     2200, driveways 2230, alleys 2240. scripts/fetch-paving.ts pulls them into data/raw (gitignored,
+     like the other raw data). build-data lays 2210/2220 at a build-only layer under every mapped
+     layer but over lawn, then merges it into `path`; parking, driveways and alleys go in as parking.
+     OSM sports areas (stadium, track, pitch, sports centre) are kept clear, or Franklin Field's
+     track came out as concrete pavers. Tested here on a 0.5 m rendering of the same layer
+     (the sandbox can't reach PASDA; the vectors come from the fetch): 14.9 ha of lawn became
+     paving, lawns on College Green etc. stay lawn. Caveats: 2015 data; buildings and OSM win
+     where things changed since, but a lawn planted on old paving would come out paved. All of it
+     uses the `path` paving look; the map doesn't say concrete vs brick vs bluestone.

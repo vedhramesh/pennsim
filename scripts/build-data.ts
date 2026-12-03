@@ -4,6 +4,7 @@
 //
 // Inputs:  data/raw/city-footprints.geojson(.gz)  (required)
 //          data/raw/osm.json(.gz)                  (optional; ground layers, names, trees, lamps, boundary snapping)
+//          data/raw/paving.geojson(.gz)            (optional; the city's paved surfaces: plazas, patios, lots)
 //          data/boundary.json, data/hero/registry.json, data/overrides/buildings.json, data/placements.json
 // Outputs: public/data/manifest.json, public/data/chunks/*.bin, public/data/minimap.bin, data/build-report.txt
 
@@ -1234,6 +1235,55 @@ if (osm) {
   log(`ground sources: ${[...sources].map(([k, v]) => `${Object.keys(GROUND).find((n) => (GROUND as any)[n] === k)}=${v.length}`).join(', ')}`);
 }
 
+// ---------------------------------------------------------------- paving the city traced
+// data/raw/paving.geojson (npm run fetch:paving): the City of Philadelphia's impervious surfaces,
+// traced off its 2015 aerials. OSM maps campus walks as lines (we pave each to its width) and
+// leaves the plazas, patios, courtyards and building forecourts round them unmapped, so they came
+// out as lawn. The city's 'sidewalks' (every paved walking surface) and 'slabs' (patios, terraces)
+// pave whatever OSM doesn't already say something about: they're laid at a build-only layer that
+// loses to every mapped layer but beats lawn, then join the `path` ground. Its parking lots,
+// driveways and alleys pave as parking. Where the campus changed after 2015 the buildings and
+// OSM win; a new lawn on old paving would come out paved.
+const PLAZA = 100;
+/** where the city's 'slabs' are sports surfaces (Franklin Field's track, courts): never paved */
+const noPave: Src[] = [];
+{
+  for (const a of osm?.areas ?? [])
+    if (/^(stadium|track|sports_centre|pitch)$/.test(a.tags.leisure ?? '')) for (const poly of a.poly) noPave.push({ poly, bbox: bboxOf(poly) });
+  const text = readMaybeGz(join(RAW, 'paving.geojson'));
+  if (!text) log('paving: data/raw/paving.geojson missing (npm run fetch:paving); unmapped campus ground stays lawn');
+  else {
+    const fc = JSON.parse(text) as { features: { geometry: { type: string; coordinates: any } | null; properties: { FCODE?: number } | null }[] };
+    const near = { minX: -1e9, minZ: -1e9, maxX: 1e9, maxZ: 1e9 };
+    const pb = bboxOf(playable.flatMap((p) => p));
+    near.minX = pb.minX - 200;
+    near.minZ = pb.minZ - 200;
+    near.maxX = pb.maxX + 200;
+    near.maxZ = pb.maxZ + 200;
+    const got = new Map<number, number>();
+    for (const f of fc.features) {
+      const code = Number(f.properties?.FCODE);
+      const layer = code === 2210 || code === 2220 ? PLAZA : code === 2200 || code === 2230 || code === 2240 ? GROUND.parking : -1;
+      if (layer < 0 || !f.geometry) continue;
+      const polys: number[][][][] = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      for (const poly of polys) {
+        const rings: Ring[] = [];
+        for (const ring of poly) {
+          const r = cleanRing(ring.map(([lon, lat]) => P.toXZ(lat!, lon!) as Pt), 0.25);
+          if (r && Math.abs(signedArea(r)) > 0.5) rings.push(r);
+          else if (!rings.length) break;
+        }
+        if (!rings.length) continue;
+        const bb = bboxOf([rings[0]!]);
+        if (!bboxHit(bb, near)) continue;
+        addSrc(layer, orient(rings));
+        got.set(code, (got.get(code) ?? 0) + Math.abs(signedArea(rings[0]!)));
+      }
+    }
+    log(`paving (city impervious surfaces 2015): ${[...got].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}=${(v / 1e4).toFixed(1)} ha`).join(', ')}`);
+  }
+}
+
 // ---------------------------------------------------------------- chunks
 
 const C = CHUNK_SIZE_M;
@@ -1536,6 +1586,7 @@ log(`walk paving stops at car roads: ${walkCuts} crossings`);
 
 // exclusive, coplanar ground regions per chunk
 let lawnFill = 0;
+let plazaFill = 0;
 if (osm) {
   let n = 0;
   for (const ch of chunks.values()) {
@@ -1543,7 +1594,8 @@ if (osm) {
     const sq: MultiPoly = [squarePoly(box)];
     let covered: MultiPoly = [];
     const regions = new Map<number, MultiPoly>();
-    for (const layer of GROUND_PRIORITY) {
+    // the city's paving fills in under everything mapped, over lawn
+    for (const layer of [...GROUND_PRIORITY.filter((l) => l !== GROUND.grass), PLAZA, GROUND.grass]) {
       const cands = (sources.get(layer) ?? []).filter((s) => bboxHit(s.bbox, box)).map((s) => s.poly);
       if (!cands.length) continue;
       // clip big areas first (cheap), then union
@@ -1553,10 +1605,21 @@ if (osm) {
         return inside ? [poly] : intersect([poly], sq);
       });
       let region = union(clipped);
+      if (layer === PLAZA) {
+        const keep = noPave.filter((s) => bboxHit(s.bbox, box)).map((s) => s.poly);
+        if (keep.length) region = difference(region, union(keep));
+      }
       region = difference(region, covered);
       if (!region.length || multiArea(region) < 0.5) continue;
       regions.set(layer, region);
       covered = covered.length ? union([...covered, ...region]) : region;
+    }
+    const plaza = regions.get(PLAZA);
+    if (plaza) {
+      regions.delete(PLAZA);
+      const pth = regions.get(GROUND.path);
+      regions.set(GROUND.path, pth ? union([...pth, ...plaza]) : plaza);
+      plazaFill += multiArea(plaza);
     }
     let base = difference(sq, covered);
     // unmapped open ground on campus is lawn (it read as bare olive dirt); off campus it stays plain
@@ -1575,7 +1638,7 @@ if (osm) {
     if (++n % 10 === 0) process.stdout.write(`\r  ground: ${n}/${chunks.size} chunks`);
   }
   process.stdout.write('\n');
-  log(`unmapped campus ground turned to lawn: ${(lawnFill / 1e4).toFixed(1)} ha`);
+  log(`unmapped campus ground turned to lawn: ${(lawnFill / 1e4).toFixed(1)} ha; paved from the city's map: ${(plazaFill / 1e4).toFixed(1)} ha`);
 }
 
 function layerAt(p: Pt): number {

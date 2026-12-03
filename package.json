@@ -18,7 +18,8 @@
     "assets": "tsx tools/assets.ts",
     "commons": "tsx tools/commons.ts",
     "fetch:lidar": "tsx scripts/fetch-lidar.ts",
-    "fetch:skyline": "tsx scripts/fetch-skyline.ts"
+    "fetch:skyline": "tsx scripts/fetch-skyline.ts",
+    "fetch:paving": "tsx scripts/fetch-paving.ts"
   },
   "devDependencies": {
     "@types/earcut": "^3.0.0",

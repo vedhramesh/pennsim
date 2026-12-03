@@ -69,3 +69,4 @@ Inputs: data/raw/city-footprints.geojson(.gz) (have it), data/raw/osm.json.gz (p
 - Round 30: multiplayer (rooms of 50, open chat with a slur filter and browser lock, visit counter) on Cloudflare's free plan (DECISIONS 115).
 - Rounds 31-38: solo / multiplayer pick, bodies and hair, name tags, players on the map, Huntsman / SDH / 1920 Commons from Vedh's photos, cache-busting data URLs, no ghost players (DECISIONS 116-124).
 - Round 39: rain (R): overcast sky, rain streaks and splashes, wet paving and walls, puddles in the low spots (data/puddles.bin from the LiDAR) and at the bridge's feet, umbrellas or running, rain sounds (DECISIONS 125).
+- Round 40: campus plazas, patios and courtyards paved from the City's impervious-surface map (npm run fetch:paving) instead of lawn (DECISIONS 126).

@@ -31,10 +31,11 @@ cut: ^Penn Museum$: 1 building(s)
 roofs: LiDAR re-measured 250 building heights; 194 buildings split into height tiers (+434 tier parts)
 roof: John M. Huntsman Hall: 38th St wing: eave 24.4 m, ridge 32.8 m, pier at the gable end to 37.0 m; Locust Walk wing: eave 16.7 m, ridge 23.4 m, pier at the gable end to 27.4 m; drum tiers: 44.9-47.3 m, 47.7-52.0 m, 52.4-54.6 m; drum: walls 0.0-44.9 m, crown 54.6 m at r 13 m, centre 51.0 m inside r 11 m
 ground sources: water=4, grass=193, parking=112, path=9000, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=38, mulch=38
+paving (city impervious surfaces 2015): 2200=37.7 ha, 2210=72.5 ha, 2220=21.8 ha, 2230=14.6 ha, 2240=0.3 ha
 Locust serpentine paving: from its west end (40th St) to x -112 (36th St)
 walk paving stops at car roads: 0 crossings
 street edges: 136.7 km of setts along curbs; 282 sidewalk pieces paved to the curb
-unmapped campus ground turned to lawn: 63.9 ha
+unmapped campus ground turned to lawn: 53.6 ha; paved from the city's map: 16.4 ha
 Locust dip: 30 cm below its surroundings, beds 2.6 m wide sloping to the curb; 0.92 ha lowered
 placement heart: OSM "Love" (50 m from estimate)
 placement zipper: OSM "Split Button" (41 m from estimate)
@@ -57,7 +58,7 @@ facade ledges: 18 belt courses / cornices from photo facades
 shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground floor
 paths: levelled 3033 roads, paths and walks (smoothed along their length, flat across)
 Locust avenue: 93 trees from the LiDAR canopy, trunks in the beds
-street trees: 1737 soil pits in the setts
+street trees: 1667 soil pits in the setts
 furniture: bench=133, bin=59, bikeRack=108, bollard=12, hydrant=192, bluePhone=4, picnic=2, bikeShare=10, flagpole=3, fountain=1
 barriers: 108 from OSM, 21 green railing runs along Locust (1036 m of its 1238 m of edges)
 stairs: 164 of 171 OSM steps (6 indoor skipped)
@@ -99,13 +100,13 @@ doors: 25 from photos + 147 where a mapped entrance, path, walk or stair meets a
 porches: 9 carved from photos (data/porches.json)
 door paths to Locust Walk: 11
 road markings: 4367 pieces
-props: osmTrees=291, rowTrees=0, parkTrees=939, streetTrees=1893, osmLamps=101, pathLamps=1059, roadLamps=1082
+props: osmTrees=291, rowTrees=0, parkTrees=753, streetTrees=1826, osmLamps=101, pathLamps=1059, roadLamps=1082
 spawn: on the compass, looking down Locust Walk at 279°
 stop signs: 2 all-way junctions, 10 single approaches
 scooters: 344 at 107 racks
-traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 1996 walking lines, 2500 parked cars
+traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 1996 walking lines, 2501 parked cars
 cuts: cleared 2 stairs, 0 doors
 contact shadows: 1942x1144 @ 1 m, 95.3 KB
-puddles: 1942x1144 @ 1 m, 7.00 ha of low paving (+ the bridge's feet), 236.3 KB
+puddles: 1942x1144 @ 1 m, 11.50 ha of low paving (+ the bridge's feet), 313.6 KB
 skyline: 697 tall buildings outside the modelled area, 18861 triangles, 123.1 KB
-chunks: 68 (50 core), total 4.1 MB gzipped; polygon-clipping fallbacks: 1
+chunks: 68 (50 core), total 4.7 MB gzipped; polygon-clipping fallbacks: 1

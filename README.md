@@ -22,6 +22,7 @@ right side to look, ⤒ to jump, and a Ride / Off button shows up next to a scoo
 npm run fetch        # city footprints + OpenStreetMap -> data/raw/   (run locally; needs internet)
 npm run fetch:lidar  # optional: city LiDAR -> data/raw/lidar.bin.gz (several GB streamed; elevation, roof heights, tree heights)
 npm run fetch:skyline # optional: tall buildings around campus (Center City etc.) -> data/raw/skyline.geojson, for the distant skyline
+npm run fetch:paving  # optional: the city's paved surfaces (2015) -> data/raw/paving.geojson.gz; paves campus plazas/patios OSM doesn't map
 npm run build:data   # data/raw -> public/data (chunks, minimap, manifest) + data/build-report.txt
 ```
 

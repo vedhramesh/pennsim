@@ -92,8 +92,9 @@ for (const slug of ['harnwell', 'harrison', 'rodin']) {
   });
 }
 
-// ------------------------------------------------------------------ The Quadrangle (with walk-in gates)
-registerHero('quad', (ctx) => {
+// ------------------------------------------------------------------ The Quadrangle, without data (with walk-in gates)
+/** The old Quad (heuristic gates, one roof all round): only when the build had no OSM for it (see quad.ts). */
+export function quadLegacy(ctx: HeroContext): void {
   const rings = ringsOf(ctx);
   const part = ctx.parts[0]!;
   const eave = 13.5;
@@ -174,7 +175,7 @@ registerHero('quad', (ctx) => {
   if (passages[0]) memorialTower(ctx, outer, passages[0].a, s);
   chimneys(ctx, outer, 18.5, 10, COL.brickDark);
   ctx.extras.push(...facadeMeshes(rings, ctx.facades, eave));
-});
+}
 
 // ------------------------------------------------------------------ Franklin Field (stands around the turf)
 registerHero('franklin-field', (ctx) => {

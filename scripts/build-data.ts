@@ -65,6 +65,7 @@ import { ROOT, fmtBytes } from './lib/io';
 import { buildTerrain, coverage, groundFromTop, loadLidar, rasterize, setRef } from './lib/lidar';
 import { roofTiers } from './lib/roofs';
 import { parseOsm, type OsmData } from './lib/osm';
+import { quadExtract, quadOsmLines, type QuadCfg, type QuadResult } from './lib/quad';
 
 const P = makeProjector(ORIGIN);
 const RAW = join(ROOT, 'data', 'raw');
@@ -114,6 +115,9 @@ const pathsCfg = existsSync(join(ROOT, 'data', 'paths.json')) ? readJson<{ brick
 const brickWays = new Set<string>(pathsCfg.brick ?? []);
 // footpaths OSM doesn't have (from photos), drawn like any other footway
 if (osm) for (const a of pathsCfg.add ?? []) osm.lines.push({ id: a.id, tags: { highway: 'footway', ...(a.width ? { width: String(a.width) } : {}), ...(a.surface ? { surface: a.surface } : {}) }, pts: a.pts, closed: false });
+// the Quad's flights and the Little Quad's fence (data/quad.json), drawn like OSM's
+const quadCfg: QuadCfg | null = existsSync(join(ROOT, 'data', 'quad.json')) ? readJson<QuadCfg>('data/quad.json') : null;
+if (osm && quadCfg) osm.lines.push(...quadOsmLines(quadCfg));
 const facadeCfg = existsSync(join(ROOT, 'data', 'facades.json')) ? readJson<{ facades: Record<string, FacadeSpec> }>('data/facades.json').facades : {};
 const placementsCfg = readJson<{
   items: { slug: string; kind: string; label?: string; lat: number; lon: number; osm?: string; radius?: number; rotDeg?: number; cross?: string[]; fixed?: boolean }[];
@@ -709,7 +713,9 @@ for (const f of city.features) {
   if (ov.noWindows) flags |= BFLAG.noWindows;
   const floorH = ov.floorHeight ?? FLOOR_H[preset];
   const { roof, roofH } = hero || flags & BFLAG.skywalk ? { roof: 0, roofH: 0 } : roofFor(tags, ov, height, largest);
-  buildings.push({ id, name, parts, height, minHeight, floorH, preset, flags, hero, centroid, area, bbox: bboxOf(parts.flatMap((p) => p)), roof, roofH, tint: parseTint(ov.color ?? tags?.['building:colour']), source: 'city', mix: mixFor(ov, tags ?? null, preset, (hashStr(id) % 1000) / 1000) });
+  // the Quad is one city footprint; OSM's name inside it is one of its houses (McClelland)
+  const bName = hero === 'quad' && cityName ? cityName : name;
+  buildings.push({ id, name: bName, parts, height, minHeight, floorH, preset, flags, hero, centroid, area, bbox: bboxOf(parts.flatMap((p) => p)), roof, roofH, tint: parseTint(ov.color ?? tags?.['building:colour']), source: 'city', mix: mixFor(ov, tags ?? null, preset, (hashStr(id) % 1000) / 1000) });
 }
 // ---- OSM reconciliation ----
 if (osm) {
@@ -854,6 +860,50 @@ if (lidar) {
   }
   log(`terrain: LiDAR ${lidar.w}x${lidar.h} @ ${lidar.cell} m, y=0 is NAVD88 ${lidar.ref.toFixed(1)} m; campus spans ${lo.toFixed(1)}..${hi.toFixed(1)} m`);
 } else log('terrain: no data/raw/lidar.bin.gz, world stays flat');
+
+// ---------------------------------------------------------------- the Quad (data/quad.json, scripts/lib/quad.ts)
+let quad: QuadResult | null = null;
+{
+  const qb = buildings.find((b) => b.hero === 'quad');
+  if (qb && osm && quadCfg) {
+    quad = quadExtract({ fp: qb.parts[0]!, osm, lidar, cfg: quadCfg, log });
+    // the Junior Balcony: the ground under it stays below its deck, and in front of it drops
+    // straight to the Lower Quad (a 2 m grid can't hold a 4 m wall, so the drop is hidden under
+    // the deck's last 2 m)
+    const bal = quad.balcony;
+    if (bal && lidar) {
+      const t = terrain;
+      let nUnder = 0;
+      let nFront = 0;
+      for (let j = 0; j < t.h; j++)
+        for (let i = 0; i < t.w; i++) {
+          const p: Pt = [t.x0 + (i + 0.5) * t.cell, t.z0 + (j + 0.5) * t.cell];
+          const k = j * t.w + i;
+          if (pointInRing(p, bal.ring) && t.data[k]! > bal.top - 0.15) {
+            t.data[k] = bal.top - 0.15;
+            nUnder++;
+          }
+          // the long front onto the Lower Quad (its east side): the Lower Quad's level from 2 m
+          // inside the deck to 4 m out
+          for (const [a, b] of bal.front) {
+            const dx = b[0] - a[0];
+            const dz = b[1] - a[1];
+            const L = Math.hypot(dx, dz);
+            if (L < 20) continue;
+            const u = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / L;
+            const o = ((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / L; // outward
+            if (u < 1 || u > L - 1 || o < -2 || o > 4) continue;
+            const g = rawGround([a[0] + (dx / L) * u + (dz / L) * 7, a[1] + (dz / L) * u - (dx / L) * 7], 2);
+            if (Number.isFinite(g)) {
+              t.data[k] = g;
+              nFront++;
+            }
+          }
+        }
+      log(`quad: balcony deck at y ${bal.top}; ground lowered under it (${nUnder} cells) and dropped to the Lower Quad in front (${nFront})`);
+    }
+  }
+}
 
 // ---------------------------------------------------------------- cuts (data/cuts.json)
 // pieces of footprints that a hero / placement draws itself (e.g. the Penn Museum's entrance pavilion)
@@ -2024,7 +2074,7 @@ const blockedForTrees = (p: Pt) => {
   let n = 0;
   const used = new Set<string>();
   for (const b of buildings) {
-    if (b.hero) continue;
+    if (b.hero && b.hero !== 'quad') continue;
     let f = facadeFor(b.name);
     if (!f) continue;
     // upper height tiers can have their own look (e.g. Gutmann's pale spine above red wings)
@@ -2460,6 +2510,14 @@ if (osm) {
     if (l.tags.natural === 'tree_row')
       for (const s of samplePolyline(l.pts, 7)) if (tryTree(s.p, R(), 0.8 + R() * 0.5, new Set([GROUND.base, GROUND.grass, GROUND.sidewalk]))) propCounts.rowTrees++;
 
+  // the Quad's courtyards: their trees where the LiDAR canopy peaks, nothing random
+  if (quad) {
+    let n = 0;
+    for (const p of quad.trees) if (tryTree(p, R(), 1, new Set([GROUND.grass, GROUND.base, GROUND.mulch]))) n++;
+    propCounts.parkTrees += n;
+    log(`quad: ${n} of ${quad.trees.length} courtyard trees planted`);
+  }
+  const inQuadCourt = (p: Pt) => !!quad && quad.courts.some((c) => pointInRing(p, c));
   // scatter in green areas
   for (const a of osm.areas) {
     const t = a.tags;
@@ -2478,7 +2536,7 @@ if (osm) {
       const n = Math.min(4000, Math.round(multiArea([poly]) * dens));
       for (let k = 0; k < n * 3 && k < 12000; k++) {
         const p: Pt = [b.minX + R() * (b.maxX - b.minX), b.minZ + R() * (b.maxZ - b.minZ)];
-        if (!pointInPoly(p, poly)) continue;
+        if (!pointInPoly(p, poly) || inQuadCourt(p)) continue;
         if (tryTree(p, R(), 0.8 + R() * 0.6, new Set([GROUND.grass, GROUND.base]))) propCounts.parkTrees++;
       }
     }
@@ -2641,6 +2699,12 @@ if (osm) {
   log(`barriers: ${nBar} from OSM, ${lowRun} green railing runs along Locust (${Math.round(lowLen)} m of its ${Math.round(locLen)} m of edges)`);
 
   const stairTops: { p: Pt; y: number; half: number }[] = [];
+  // ---- the Quad's landings at the top of the North and South Steps: level (after the paths are,
+  // since the walk along the North Steps would smooth them away; before the stairs ramp their feet)
+  if (quad && quadCfg?.landings?.length) {
+    for (const l of quadCfg.landings) paintCorridor(l.pts, l.w / 2, 1.5, () => l.y);
+    log(`quad: ${quadCfg.landings.length} landings levelled`);
+  }
   // ---- stairs from OSM steps. Rise: the levelled ground, the raw LiDAR (sharper than the
   // smoothed grid), step_count, or the building they lead into. The ground under each flight is
   // then ramped so the walks at the top and bottom meet it.
@@ -2650,7 +2714,8 @@ if (osm) {
     if (l.tags.highway !== 'steps' || l.pts.length < 2) continue;
     const a = l.pts[0]!;
     const b = l.pts[l.pts.length - 1]!;
-    if (bGrid.hit(a, 0) && bGrid.hit(b, 0)) {
+    const fixedY = l.tags['pennsim:y']?.split(',').map(Number);
+    if (!fixedY && bGrid.hit(a, 0) && bGrid.hit(b, 0)) {
       indoor++;
       continue;
     }
@@ -2678,15 +2743,22 @@ if (osm) {
       rise = Math.max(rise, Number.isFinite(count) ? count * 0.165 : Math.min(len * 0.5, 0.9));
     }
     rise = Math.min(rise, Math.max(0.3, len * 0.75)); // never steeper than ~37 degrees
+    if (fixedY) {
+      // [bottom, top] heights from data/quad.json (pts run bottom to top)
+      rise = fixedY[1]! - fixedY[0]!;
+      upAtEnd = true;
+    }
     const pts = upAtEnd ? l.pts : [...l.pts].reverse();
-    const y0 = terrain.at(pts[0]![0], pts[0]![1]);
+    const y0 = fixedY ? fixedY[0]! : terrain.at(pts[0]![0], pts[0]![1]);
     const half = widthOf(l.tags, Math.max(1.6, PATH_W.steps!)) / 2;
     // ground under the flight: a straight ramp from bottom to top
     const total = len;
     paintCorridor(pts, half, 2, (sAlong) => y0 + (rise * sAlong) / total);
-    const rail = l.tags.handrail === 'yes' || l.tags['handrail:left'] === 'yes' || l.tags['handrail:right'] === 'yes' ? 1 : 0;
+    // bit 1: handrails; bit 2: the heights are fixed (data/quad.json), not read off the ground
+    const rail = (l.tags.handrail === 'yes' || l.tags['handrail:left'] === 'yes' || l.tags['handrail:right'] === 'yes' ? 1 : 0) | (fixedY ? 2 : 0);
     const mid = pts[pts.length >> 1]!;
     chunks.get(chunkKey(...chunkOf(mid)))?.stairs.push({ pts, y0, rise, half, rail });
+    if (fixedY) log(`  quad flight ${l.id}: ground ${terrain.at(pts[0]![0], pts[0]![1]).toFixed(2)} -> ${terrain.at(pts[pts.length - 1]![0], pts[pts.length - 1]![1]).toFixed(2)} (wants ${fixedY.join(' -> ')})`);
     stairTops.push({ p: pts[pts.length - 1]!, y: y0 + rise, half });
     nSt++;
   }
@@ -4111,6 +4183,7 @@ const manifest: Manifest = {
   ...(trafficInfo ? { traffic: trafficInfo } : {}),
   ao: aoInfo,
   ...(pudInfo ? { puddles: pudInfo } : {}),
+  ...(quad ? { quad: quad.data } : {}),
   ...(skylineInfo ? { skyline: skylineInfo } : {}),
   signs: signs.map((g) => ({ ...g, px: Math.round(g.px * 100) / 100, pz: Math.round(g.pz * 100) / 100, py: Math.round(g.py * 100) / 100 })),
   facades: { width: FAC_W, rows: facadeRows.length, data: facadeRows.flat().map((v) => Math.round(v * 1000) / 1000), keys: facadeKeys },

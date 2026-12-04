@@ -755,3 +755,43 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      paving, lawns on College Green etc. stay lawn. Caveats: 2015 data; buildings and OSM win
      where things changed since, but a lawn planted on old paving would come out paved. All of it
      uses the `path` paving look; the map doesn't say concrete vs brick vs bluestone.
+127. Round 41 — the Quad. The city has the Quadrangle as one footprint (it was one box all round
+     with guessed gates, and its building took the name "McClelland" from OSM); OSM has its 39
+     houses one by one, and the passages through them as tunnel / building_passage footways.
+     scripts/lib/quad.ts shares the footprint out between the houses (each takes what lies within
+     1.8 m of its OSM outline, first come first served; leftovers go to the nearest), labels every
+     edge outside wall or party wall (with whom), and reads each house's height off the LiDAR's top
+     surface: ridge = 95th percentile, eave = 40th percentile of a strip 0.3-1.5 m inside its
+     outside walls. Flat if the edges are as high as the top; sloped all round up to a flat top
+     where the top 40% sits within 60 cm (Ashhurst, Magee, Warwick, McIlhenney, Butcher, Class of
+     '28); otherwise pitched. The result goes in manifest.quad; src/hero/quad.ts draws it:
+     - Walls on every outside edge from below the ground to the house's own eave, with the photo
+       facade 're:^The Quadrangle$' (red brick, light mullioned windows: spacing a guess). A party
+       wall with a neighbour 2.5 m+ lower is a facade above it (Bodine and Morris over the Junior
+       Balcony, Provost Tower over its wings).
+     - Roofs: a weighted inset of the house's outline simplified to 1 m (outside edges move in,
+       party edges stay, as deep as it stays valid, capped at 7.5 m), slate slopes up to the
+       ridge, a lid at the eave under it. Short square wing ends get a shaped Jacobean gable
+       (three curved tiers, coping, finial, attic window: shape generic, not from a photo).
+       Wall dormers every ~5.4 m on long slopes, a chimney stack on most party walls, a stone
+       cornice. Hero geometry is now told its base (HeroContext.base) so it can stand on the
+       real ground; the old heuristic builder is kept for a build without OSM.
+     - The seven passages OSM maps (Fisher Hassenfeld Gate, Morgan, Speakman/Morris, Ward, Provost
+       Tower, Thomas Penn) plus Foerderer to the Little Quad (data/quad.json: OSM has its steps but
+       no passage): Tudor-arched where the opening fits on its wall, a framed cut where it sits on
+       a jog; stone-lined, flagged, lit, the floor is the ground (so it ramps). All walked through.
+     - The War Memorial Tower (photoLandmarks.ts) scaled to the LiDAR (its parapet ~25.5 m over
+       the gate) and set square to Spruce (on the frontage simplified past the jog the gate sits
+       at). Provost Tower: its share at its LiDAR height, crenellated.
+     - The Junior Balcony is McClelland Hall's flat roof (LiDAR 4.2 m, the Lower Quad 0.25,
+       the Upper Quad ~3.8): a deck you can walk on with a balustrade round its open sides. The
+       terrain under it is held below the deck and dropped to the Lower Quad in front of it
+       (hidden under the deck's last 2 m). The North and South Steps are two flights each
+       (data/quad.json, heights from the LiDAR; their heights are now fixed in the stairs data,
+       flag 2, instead of read off the 2 m ground); the landings at their tops are levelled after
+       the paths (the walk along the North Steps smoothed them away). Where you step up onto the
+       deck from the landings is a guess (gaps in the balustrade, two treads).
+     - Courtyard trees from the LiDAR canopy (peaks 6 m+ over the ground, 5.5 m apart, 2.5 m off
+       the walls), no random ones; the Little Quad's iron fence along Hamilton Walk with a gate.
+     Guesses flagged: window spacing, the gable shape and which ends get one, the balcony gaps,
+     the landing outlines, McClelland's face (generic windows).

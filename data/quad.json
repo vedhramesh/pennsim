@@ -1,0 +1,165 @@
+{
+  "comment": "The Quadrangle (hero 'quad'). The build reads its houses and the passages through them from OSM (building ways inside the footprint, footways tagged tunnel) and every house's eave and ridge from the LiDAR; this file adds what those don't say. passages: extra ones, and arch sizes by name (w x h m). balcony: the OSM building that outlines the Junior Balcony (McClelland Hall is under it) and where its balustrade is open. steps: flights added as OSM steps (top/bottom from the LiDAR; the stairs code ramps the ground under them). landings: the level ground at the top of the North and South Steps, between the passages and the balcony (the 2 m terrain grid blurs it toward the Lower Quad; level from the raw LiDAR, outline a guess). fences: iron fences (Wikipedia: the Little Quad has one along Hamilton Walk). Facts: Wikipedia 'Quadrangle Dormitories (University of Pennsylvania)'.",
+  "passages": [
+    {
+      "name": "Foerderer (Upper Quad to Little Quad)",
+      "note": "OSM has the steps (way 477628441) but no passage; LiDAR: the Upper Quad's tip is ~4.4 m, the Little Quad ~5.3 m, roofed over between",
+      "pts": [
+        [
+          -400.5,
+          123.4
+        ],
+        [
+          -416.0,
+          121.8
+        ]
+      ]
+    }
+  ],
+  "arches": {
+    "Fisher Hassenfeld Gate": {
+      "w": 3.6,
+      "h": 4.6,
+      "tower": "memorial"
+    },
+    "default": {
+      "w": 3.0,
+      "h": 3.7
+    }
+  },
+  "towers": {
+    "Memorial Tower": "memorial",
+    "Provost Tower": "provost"
+  },
+  "balcony": {
+    "osm": "McClelland",
+    "note": "LiDAR: a flat terrace at ~4.2 m, ~4 m over the Lower Quad, balustrade on its north, east and south edges. Where you step up onto it from the landings at the top of the North and South Steps (~3.9 m) isn't visible from above: the openings are a guess.",
+    "gaps": [
+      [
+        -281.0,
+        91.6
+      ],
+      [
+        -284.5,
+        135.4
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "name": "North Steps (upper flight)",
+      "top": [
+        -277.6,
+        87.7
+      ],
+      "bottom": [
+        -273.6,
+        88.3
+      ],
+      "w": 5.0,
+      "yTop": 3.9,
+      "yBottom": 1.9
+    },
+    {
+      "name": "North Steps (lower flight)",
+      "top": [
+        -271.6,
+        88.6
+      ],
+      "bottom": [
+        -268.6,
+        89.0
+      ],
+      "w": 5.0,
+      "yTop": 1.9,
+      "yBottom": 0.35
+    },
+    {
+      "name": "South Steps (upper flight)",
+      "top": [
+        -286.0,
+        140.3
+      ],
+      "bottom": [
+        -282.0,
+        140.9
+      ],
+      "w": 6.0,
+      "yTop": 3.8,
+      "yBottom": 1.9
+    },
+    {
+      "name": "South Steps (lower flight)",
+      "top": [
+        -279.0,
+        141.3
+      ],
+      "bottom": [
+        -275.6,
+        141.8
+      ],
+      "w": 6.0,
+      "yTop": 1.9,
+      "yBottom": 0.4
+    }
+  ],
+  "fences": [
+    {
+      "name": "Little Quad, along Hamilton Walk",
+      "pts": [
+        [
+          -440.2,
+          135.9
+        ],
+        [
+          -414.6,
+          140.1
+        ]
+      ],
+      "gate": [
+        -438.0,
+        136.3
+      ]
+    }
+  ],
+  "landings": [
+    {
+      "name": "North landing (Morgan passage to the top of the North Steps)",
+      "pts": [
+        [
+          -289.5,
+          84.8
+        ],
+        [
+          -283.5,
+          86.6
+        ],
+        [
+          -277.6,
+          87.7
+        ]
+      ],
+      "w": 5.0,
+      "y": 3.9
+    },
+    {
+      "name": "South landing (Speakman passage to the top of the South Steps)",
+      "pts": [
+        [
+          -292.0,
+          138.9
+        ],
+        [
+          -288.5,
+          139.7
+        ],
+        [
+          -286.0,
+          140.3
+        ]
+      ],
+      "w": 5.0,
+      "y": 3.8
+    }
+  ]
+}

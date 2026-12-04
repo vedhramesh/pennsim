@@ -209,6 +209,7 @@ export class ChunkManager {
           lit,
           col,
           seed: seedOf(b.id),
+          base,
           facades: this.facades[b.hero!] ?? [],
           extras,
         });

@@ -234,10 +234,13 @@ export function buildStairs(chunk: ChunkData, lit: LitBuilder, col: ColBuilder):
   const cheek = [0.55, 0.53, 0.5];
   for (let r = 0; r < st.info.length / 4; r++) {
     const pts = seg(st.xz, st.start[r]!, st.start[r + 1]!);
-    const y0 = heightAt(pts[0]![0], pts[0]![1]);
+    // flags: 1 handrails, 2 heights fixed by the data (the Quad's flights); otherwise the flight
+    // starts on the ground at its foot
+    const flags = Math.round(st.info[r * 4 + 3]!);
+    const y0 = flags & 2 ? st.info[r * 4]! : heightAt(pts[0]![0], pts[0]![1]);
     const rise = st.info[r * 4 + 1]!;
     const half = st.info[r * 4 + 2]!;
-    const rail = st.info[r * 4 + 3]! > 0.5;
+    const rail = (flags & 1) === 1;
     let total = 0;
     for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
     const n = Math.max(2, Math.round(rise / 0.16));

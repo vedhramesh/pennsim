@@ -1,1628 +1,1648 @@
 {
- "comment": "Per-building facades, each written from a photo (see 'src'). Keys: 're:' regex or exact building name. bands go bottom->top; 'to' = metres above the local ground (>0), metres below the eave (<0), or 0 = to the roof. win.type: none | punched | arched | ribbon | curtain. frame: light | dark | bronze | recessed. doors: face = compass side the door is on, at = 0..1 along that wall from its left end as you face it from outside. panels: [{h, w, bands}] draws the joints between cladding panels h x w m over the listed bands (indices into bands; up to two sizes). door style: wood | glass | glass-white (light aluminium frames) | rowhouse | gothic | canopy; count / gap: several doors gap m apart (centre to centre).",
- "facades": {
-  "re:^(Claudia )?Cohen Hall$|^Logan Hall$": {
-   "src": "facilities.upenn.edu bi0310 (Claudia Cohen / Logan Hall): green serpentine stone, dark stone base, arched windows with red frames",
-   "preset": "stone",
-   "bands": [
-    {
-     "to": 1.5,
-     "mat": "stone",
-     "color": "#6b6f62",
-     "win": {
-      "type": "none"
-     }
+  "comment": "Per-building facades, each written from a photo (see 'src'). Keys: 're:' regex or exact building name. bands go bottom->top; 'to' = metres above the local ground (>0), metres below the eave (<0), or 0 = to the roof. win.type: none | punched | arched | ribbon | curtain. frame: light | dark | bronze | recessed. doors: face = compass side the door is on, at = 0..1 along that wall from its left end as you face it from outside. panels: [{h, w, bands}] draws the joints between cladding panels h x w m over the listed bands (indices into bands; up to two sizes). door style: wood | glass | glass-white (light aluminium frames) | rowhouse | gothic | canopy; count / gap: several doors gap m apart (centre to centre).",
+  "facades": {
+    "re:^(Claudia )?Cohen Hall$|^Logan Hall$": {
+      "src": "facilities.upenn.edu bi0310 (Claudia Cohen / Logan Hall): green serpentine stone, dark stone base, arched windows with red frames",
+      "preset": "stone",
+      "bands": [
+        {
+          "to": 1.5,
+          "mat": "stone",
+          "color": "#6b6f62",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "stone",
+          "color": "#93997f",
+          "floorH": 4.4,
+          "win": {
+            "type": "arched",
+            "col": 3.3,
+            "w": 0.4,
+            "h": 0.66,
+            "sill": 0.14,
+            "frame": "red",
+            "panes": 2
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 1.5,
+          "h": 0.3,
+          "color": "#b4ac94"
+        }
+      ]
     },
-    {
-     "to": 0,
-     "mat": "stone",
-     "color": "#93997f",
-     "floorH": 4.4,
-     "win": {
-      "type": "arched",
-      "col": 3.3,
-      "w": 0.4,
-      "h": 0.66,
-      "sill": 0.14,
-      "frame": "red",
-      "panes": 2
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 1.5,
-     "h": 0.3,
-     "color": "#b4ac94"
-    }
-   ]
-  },
-  "re:^Meyerson Hall$": {
-   "src": "facilities.upenn.edu bi0340 (south side on the plaza by Fisher Fine Arts); current lettering from Commons 'Stuart Weitzman School of Design - UPenn (53590493544)'",
-   "bands": [
-    {
-     "to": 4.0,
-     "mat": "brick",
-     "color": "#7b4232",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 1.6,
-      "frame": "dark",
-      "span": 0.22
-     }
+    "re:^Meyerson Hall$": {
+      "src": "facilities.upenn.edu bi0340 (south side on the plaza by Fisher Fine Arts); current lettering from Commons 'Stuart Weitzman School of Design - UPenn (53590493544)'",
+      "bands": [
+        {
+          "to": 4.0,
+          "mat": "brick",
+          "color": "#7b4232",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 1.6,
+            "frame": "dark",
+            "span": 0.22
+          }
+        },
+        {
+          "to": -1.2,
+          "mat": "brick",
+          "color": "#7b4232",
+          "floorH": 3.4,
+          "win": {
+            "type": "ribbon",
+            "col": 1.9,
+            "sill": 0.02,
+            "h": 0.86,
+            "frame": "dark",
+            "panes": 2,
+            "span": 0.22
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#7b4232",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 4.0,
+          "h": 0.55,
+          "color": "#cdc7b8"
+        }
+      ],
+      "doors": [
+        {
+          "face": "S",
+          "at": 0.5,
+          "w": 3.0,
+          "style": "glass",
+          "signs": [
+            {
+              "text": "Stuart Weitzman School of Design",
+              "up": 3.3,
+              "size": 0.4,
+              "color": "#eceeec",
+              "font": "serif"
+            },
+            {
+              "text": "MEYERSON\nHALL",
+              "up": 1.7,
+              "x": -6.0,
+              "size": 0.08,
+              "color": "#d8b98c",
+              "font": "serif",
+              "plate": "#6a3a27"
+            }
+          ]
+        }
+      ],
+      "doorStyle": "glass"
     },
-    {
-     "to": -1.2,
-     "mat": "brick",
-     "color": "#7b4232",
-     "floorH": 3.4,
-     "win": {
-      "type": "ribbon",
-      "col": 1.9,
-      "sill": 0.02,
-      "h": 0.86,
-      "frame": "dark",
-      "panes": 2,
-      "span": 0.22
-     }
+    "re:^Fisher[- ]Bennett Hall$": {
+      "src": "facilities.upenn.edu bi0025 (Walnut St front, centre entrance tower)",
+      "bands": [
+        {
+          "to": 3.4,
+          "mat": "brick",
+          "color": "#7a3a2c",
+          "win": {
+            "type": "punched",
+            "col": 4.3,
+            "w": 0.42,
+            "h": 0.55,
+            "sill": 0.22,
+            "frame": "dark",
+            "panes": 3
+          }
+        },
+        {
+          "to": -1.5,
+          "mat": "brick",
+          "color": "#7a3a2c",
+          "floorH": 4.6,
+          "win": {
+            "type": "punched",
+            "col": 4.3,
+            "w": 0.5,
+            "h": 0.66,
+            "sill": 0.14,
+            "frame": "dark",
+            "panes": 4
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#7a3a2c",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 3.4,
+          "h": 0.25,
+          "color": "#cbc2aa"
+        },
+        {
+          "at": -1.7,
+          "h": 0.3,
+          "color": "#cbc2aa"
+        }
+      ],
+      "doors": [
+        {
+          "face": "N",
+          "at": 0.5,
+          "w": 1.9,
+          "style": "gothic"
+        }
+      ],
+      "doorStyle": "gothic"
     },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#7b4232",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 4.0,
-     "h": 0.55,
-     "color": "#cdc7b8"
-    }
-   ],
-   "doors": [
-    {
-     "face": "S",
-     "at": 0.5,
-     "w": 3.0,
-     "style": "glass",
-     "signs": [
-      {
-       "text": "Stuart Weitzman School of Design",
-       "up": 3.3,
-       "size": 0.4,
-       "color": "#eceeec",
-       "font": "serif"
+    "re:^Annenberg School (of|for) Communication$": {
+      "src": "facilities.upenn.edu bi0015 (Walnut St side; glass entry pavilion at the east end)",
+      "bands": [
+        {
+          "to": 4.2,
+          "mat": "stone",
+          "color": "#cdbfa2",
+          "win": {
+            "type": "curtain",
+            "col": 1.5,
+            "frame": "dark",
+            "tint": "green"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "stone",
+          "color": "#cdbfa2",
+          "floorH": 4.0,
+          "win": {
+            "type": "punched",
+            "col": 5.0,
+            "w": 0.6,
+            "h": 0.62,
+            "sill": 0.2,
+            "frame": "dark",
+            "panes": 3,
+            "tint": "green"
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "N",
+          "at": 0.12,
+          "w": 3.0,
+          "style": "glass"
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^Annenberg Center( for the Performing Arts)?$": {
+      "src": "facilities.upenn.edu bi0010 (south entrance on the plaza)",
+      "bands": [
+        {
+          "to": 4.6,
+          "mat": "brick",
+          "color": "#a3896f",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 1.5,
+            "frame": "dark",
+            "span": 0.2
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#a3896f",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 4.6,
+          "h": 1.3,
+          "color": "#cbbfaa"
+        }
+      ],
+      "doors": [
+        {
+          "face": "S",
+          "at": 0.6,
+          "w": 3.4,
+          "style": "glass"
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^The ARCH$|^Christian Association": {
+      "src": "facilities.upenn.edu bi0075 (Collegiate Gothic, brick with limestone trim)",
+      "preset": "brick",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#6d392d",
+          "floorH": 4.3,
+          "win": {
+            "type": "punched",
+            "col": 3.4,
+            "w": 0.42,
+            "h": 0.66,
+            "sill": 0.16,
+            "frame": "light",
+            "panes": 3
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.0,
+          "style": "gothic"
+        }
+      ],
+      "doorStyle": "gothic"
+    },
+    "re:^Class of 1920 Commons$|^1920 Commons$": {
+      "src": "Vedh's photo (the Locust Walk front, from the 38th St bridge), scaled off the doors (two standard 6 ft pairs, ~60 px/m): concrete to 3.75 m above the entrance floor, a glass band to ~6 m, silver metal panels above. The entrance floor is the bridge deck's level, ~1.05 m over the ground under it (build: deck profile), so every height here is that much higher: they count from the ground.",
+      "preset": "stucco",
+      "bands": [
+        {
+          "to": 4.8,
+          "mat": "stucco",
+          "color": "#d9d6cf",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 7.05,
+          "mat": "stucco",
+          "color": "#cfd0ce",
+          "floorH": 2.25,
+          "win": {
+            "type": "curtain",
+            "col": 1.25,
+            "sill": 0,
+            "frame": "light",
+            "tint": "clear"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "stucco",
+          "color": "#cfd0ce",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "panels": [
+        {
+          "h": 1.2,
+          "w": 2.4,
+          "bands": [
+            0
+          ]
+        },
+        {
+          "h": 0.62,
+          "w": 1.5,
+          "bands": [
+            2
+          ]
+        }
+      ],
+      "lines": [],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 1.83,
+          "h": 2.25,
+          "count": 2,
+          "gap": 2.5,
+          "style": "glass-white"
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^Steinberg[- ]Dietrich Hall$|^Steinberg Hall[- ]Dietrich Hall$": {
+      "src": "facilities.upenn.edu Steinberg-Dietrich.jpg (Locust Walk front: centre glass bay, entrance up a few steps); plaque text from Commons 'The Wharton School - UPenn 20240528'; window proportions from Vedh's photo from Locust Walk",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#9a4a38",
+          "floorH": 3.9,
+          "win": {
+            "type": "punched",
+            "col": 2.7,
+            "w": 0.44,
+            "h": 0.5,
+            "sill": 0.28,
+            "frame": "dark",
+            "panes": 2
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 3.0,
+          "style": "glass",
+          "signs": [
+            {
+              "text": "THE WHARTON SCHOOL\nSTEINBERG HALL - DIETRICH HALL",
+              "up": 3.5,
+              "size": 0.2,
+              "scales": [
+                1,
+                0.7
+              ],
+              "color": "#4b4740",
+              "font": "serif",
+              "spacing": 0.12,
+              "plate": "#cfc7b4"
+            }
+          ]
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^(Vance|Dinan) Hall$": {
+      "src": "facilities.upenn.edu 'Dinan Hall' photo (renovated Vance Hall): bronze-framed glass, canopy over the doors, dark brick",
+      "bands": [
+        {
+          "to": 4.4,
+          "mat": "brick",
+          "color": "#3e3a38",
+          "win": {
+            "type": "curtain",
+            "col": 1.5,
+            "frame": "bronze",
+            "tint": "clear",
+            "panes": 1
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#3e3a38",
+          "floorH": 3.8,
+          "win": {
+            "type": "curtain",
+            "col": 1.5,
+            "sill": 0.22,
+            "frame": "bronze",
+            "tint": "clear"
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Spruce Street$",
+          "at": 0.45,
+          "w": 3.6,
+          "style": "canopy",
+          "signs": [
+            {
+              "text": "DINAN HALL",
+              "up": 3.35,
+              "size": 0.34,
+              "color": "#c4bfb3",
+              "font": "sans",
+              "spacing": 0.3
+            }
+          ]
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^McNeil Building$": {
+      "src": "facilities.upenn.edu McNeil Building.jpg: concrete frame, brick infill, recessed glass ground floor",
+      "bands": [
+        {
+          "to": 4.2,
+          "mat": "brick",
+          "color": "#8a4a3a",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 1.8,
+            "frame": "dark"
+          }
+        },
+        {
+          "to": -1.2,
+          "mat": "brick",
+          "color": "#8a4a3a",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 3.6,
+            "w": 0.6,
+            "h": 0.5,
+            "sill": 0.34,
+            "frame": "light",
+            "panes": 2
+          }
+        },
+        {
+          "to": 0,
+          "mat": "concrete",
+          "color": "#c8c1b3",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "pilasters": {
+        "every": 3.6,
+        "width": 0.55,
+        "color": "#c8c1b3"
       },
-      {
-       "text": "MEYERSON\nHALL",
-       "up": 1.7,
-       "x": -6.0,
-       "size": 0.08,
-       "color": "#d8b98c",
-       "font": "serif",
-       "plate": "#6a3a27"
-      }
-     ]
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Fisher[- ]Bennett Hall$": {
-   "src": "facilities.upenn.edu bi0025 (Walnut St front, centre entrance tower)",
-   "bands": [
-    {
-     "to": 3.4,
-     "mat": "brick",
-     "color": "#7a3a2c",
-     "win": {
-      "type": "punched",
-      "col": 4.3,
-      "w": 0.42,
-      "h": 0.55,
-      "sill": 0.22,
-      "frame": "dark",
-      "panes": 3
-     }
+      "lines": [
+        {
+          "at": 4.2,
+          "h": 0.6,
+          "color": "#c8c1b3"
+        }
+      ]
     },
-    {
-     "to": -1.5,
-     "mat": "brick",
-     "color": "#7a3a2c",
-     "floorH": 4.6,
-     "win": {
-      "type": "punched",
-      "col": 4.3,
-      "w": 0.5,
-      "h": 0.66,
-      "sill": 0.14,
-      "frame": "dark",
-      "panes": 4
-     }
+    "re:^Stiteler Hall$": {
+      "src": "facilities.upenn.edu bi-0550 (Locust Walk side): brick with full-height slit windows over a concrete band and a recessed glass ground floor",
+      "bands": [
+        {
+          "to": 4.3,
+          "mat": "brick",
+          "color": "#7c3a2e",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 2.4,
+            "sill": 0.25,
+            "frame": "dark"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#7c3a2e",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 2.2,
+            "w": 0.12,
+            "h": 0.92,
+            "sill": 0.04,
+            "frame": "dark"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 4.3,
+          "h": 1.0,
+          "color": "#cfc8b9"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.35,
+          "w": 2.4,
+          "style": "glass"
+        }
+      ],
+      "doorStyle": "glass"
     },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#7a3a2c",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 3.4,
-     "h": 0.25,
-     "color": "#cbc2aa"
+    "re:^Kelly Writers'? House$": {
+      "src": "facilities.upenn.edu bi0055 (Locust Walk front): cream stucco Gothic-revival cottage, dark green trim and porch",
+      "preset": "stucco",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "stucco",
+          "color": "#e3d9bd",
+          "floorH": 3.4,
+          "win": {
+            "type": "punched",
+            "col": 2.6,
+            "w": 0.34,
+            "h": 0.58,
+            "sill": 0.22,
+            "frame": "dark",
+            "panes": 2
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.45,
+          "w": 1.1,
+          "style": "rowhouse",
+          "signs": [
+            {
+              "text": "THE KELLY\nWRITERS HOUSE",
+              "up": 0.95,
+              "x": -1.6,
+              "size": 0.13,
+              "color": "#e1bf4a",
+              "font": "serif",
+              "spacing": 0.08,
+              "kind": "stand",
+              "dist": 8,
+              "board": "#2c5a3e"
+            }
+          ]
+        }
+      ],
+      "doorStyle": "rowhouse"
     },
-    {
-     "at": -1.7,
-     "h": 0.3,
-     "color": "#cbc2aa"
-    }
-   ],
-   "doors": [
-    {
-     "face": "N",
-     "at": 0.5,
-     "w": 1.9,
-     "style": "gothic"
-    }
-   ],
-   "doorStyle": "gothic"
-  },
-  "re:^Annenberg School (of|for) Communication$": {
-   "src": "facilities.upenn.edu bi0015 (Walnut St side; glass entry pavilion at the east end)",
-   "bands": [
-    {
-     "to": 4.2,
-     "mat": "stone",
-     "color": "#cdbfa2",
-     "win": {
-      "type": "curtain",
-      "col": 1.5,
-      "frame": "dark",
-      "tint": "green"
-     }
+    "re:^Perry World House$": {
+      "src": "facilities.upenn.edu perry_world_house_large_1 (Locust Walk side): pale stone-clad addition, big square windows, glass entry under a long canopy",
+      "preset": "stone",
+      "bands": [
+        {
+          "to": 4.0,
+          "mat": "stone",
+          "color": "#d8cdb7",
+          "win": {
+            "type": "curtain",
+            "col": 1.6,
+            "frame": "dark",
+            "span": 0.3
+          }
+        },
+        {
+          "to": 0,
+          "mat": "stone",
+          "color": "#d8cdb7",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 6.0,
+            "w": 0.42,
+            "h": 0.68,
+            "sill": 0.16,
+            "frame": "dark"
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.6,
+          "style": "canopy",
+          "signs": [
+            {
+              "text": "PERRY WORLD HOUSE",
+              "up": 3.35,
+              "size": 0.24,
+              "color": "#9a9385",
+              "font": "sans",
+              "spacing": 0.35
+            }
+          ]
+        }
+      ],
+      "doorStyle": "glass"
     },
-    {
-     "to": 0,
-     "mat": "stone",
-     "color": "#cdbfa2",
-     "floorH": 4.0,
-     "win": {
-      "type": "punched",
-      "col": 5.0,
-      "w": 0.6,
-      "h": 0.62,
-      "sill": 0.2,
-      "frame": "dark",
-      "panes": 3,
-      "tint": "green"
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "N",
-     "at": 0.12,
-     "w": 3.0,
-     "style": "glass"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Annenberg Center( for the Performing Arts)?$": {
-   "src": "facilities.upenn.edu bi0010 (south entrance on the plaza)",
-   "bands": [
-    {
-     "to": 4.6,
-     "mat": "brick",
-     "color": "#a3896f",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 1.5,
-      "frame": "dark",
-      "span": 0.2
-     }
+    "re:^Lauder[- ]Fischer Hall$": {
+      "src": "facilities.upenn.edu bi0284 (Locust Walk side): red brick, punched windows, glass band under the eaves",
+      "bands": [
+        {
+          "to": -2.6,
+          "mat": "brick",
+          "color": "#984535",
+          "floorH": 3.8,
+          "win": {
+            "type": "punched",
+            "col": 3.0,
+            "w": 0.42,
+            "h": 0.5,
+            "sill": 0.22,
+            "frame": "dark",
+            "panes": 2
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#984535",
+          "win": {
+            "type": "ribbon",
+            "col": 1.6,
+            "sill": 0.12,
+            "h": 0.55,
+            "frame": "dark"
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.4,
+          "style": "glass"
+        }
+      ],
+      "doorStyle": "glass"
     },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#a3896f",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 4.6,
-     "h": 1.3,
-     "color": "#cbbfaa"
-    }
-   ],
-   "doors": [
-    {
-     "face": "S",
-     "at": 0.6,
-     "w": 3.4,
-     "style": "glass"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^The ARCH$|^Christian Association": {
-   "src": "facilities.upenn.edu bi0075 (Collegiate Gothic, brick with limestone trim)",
-   "preset": "brick",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#6d392d",
-     "floorH": 4.3,
-     "win": {
-      "type": "punched",
-      "col": 3.4,
-      "w": 0.42,
-      "h": 0.66,
-      "sill": 0.16,
-      "frame": "light",
-      "panes": 3
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.5,
-     "w": 2.0,
-     "style": "gothic"
-    }
-   ],
-   "doorStyle": "gothic"
-  },
-  "re:^Class of 1920 Commons$|^1920 Commons$": {
-   "src": "Vedh's photo (the Locust Walk front, from the 38th St bridge), scaled off the doors (two standard 6 ft pairs, ~60 px/m): concrete to 3.75 m above the entrance floor, a glass band to ~6 m, silver metal panels above. The entrance floor is the bridge deck's level, ~1.05 m over the ground under it (build: deck profile), so every height here is that much higher: they count from the ground.",
-   "preset": "stucco",
-   "bands": [
-    {
-     "to": 4.8,
-     "mat": "stucco",
-     "color": "#d9d6cf",
-     "win": {
-      "type": "none"
-     }
+    "re:^Williams Hall$": {
+      "src": "facilities.upenn.edu Williams Hall photo: brick, saw-tooth bays with tall narrow windows",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8a4c3c",
+          "floorH": 3.5,
+          "win": {
+            "type": "punched",
+            "col": 3.0,
+            "w": 0.22,
+            "h": 0.72,
+            "sill": 0.12,
+            "frame": "light"
+          }
+        }
+      ]
     },
-    {
-     "to": 7.05,
-     "mat": "stucco",
-     "color": "#cfd0ce",
-     "floorH": 2.25,
-     "win": {
-      "type": "curtain",
-      "col": 1.25,
-      "sill": 0,
-      "frame": "light",
-      "tint": "clear"
-     }
+    "re:^Towne (Building|Hall)$": {
+      "src": "facilities.upenn.edu bi0570 (33rd St front): dark brick, limestone trim and centre pavilion, raised entrance",
+      "bands": [
+        {
+          "to": 1.6,
+          "mat": "brick",
+          "color": "#683629",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": -2.0,
+          "mat": "brick",
+          "color": "#6f3a2d",
+          "floorH": 4.2,
+          "win": {
+            "type": "punched",
+            "col": 3.3,
+            "w": 0.5,
+            "h": 0.62,
+            "sill": 0.18,
+            "frame": "white",
+            "panes": 3
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#6f3a2d",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 1.6,
+          "h": 0.35,
+          "color": "#c9bea6"
+        },
+        {
+          "at": -2.2,
+          "h": 0.5,
+          "color": "#c9bea6"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:33rd Street$",
+          "at": 0.5,
+          "w": 2.2,
+          "h": 3.0,
+          "style": "wood"
+        }
+      ]
     },
-    {
-     "to": 0,
-     "mat": "stucco",
-     "color": "#cfd0ce",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "panels": [
-    {
-     "h": 1.2,
-     "w": 2.4,
-     "bands": [
-      0
-     ]
+    "re:^Moore School( Building)?$": {
+      "src": "facilities.upenn.edu bi0345 (33rd & Walnut): red brick, grouped white-framed windows, stone cornice",
+      "bands": [
+        {
+          "to": 1.2,
+          "mat": "brick",
+          "color": "#984a36",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": -1.4,
+          "mat": "brick",
+          "color": "#9b4b37",
+          "floorH": 3.9,
+          "win": {
+            "type": "punched",
+            "col": 2.6,
+            "w": 0.62,
+            "h": 0.6,
+            "sill": 0.18,
+            "frame": "white",
+            "panes": 3
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#9b4b37",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 1.2,
+          "h": 0.2,
+          "color": "#d8d2c4"
+        },
+        {
+          "at": -1.3,
+          "h": 0.35,
+          "color": "#d8d2c4"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:33rd Street$",
+          "at": 0.2,
+          "w": 1.8,
+          "style": "wood"
+        }
+      ]
     },
-    {
-     "h": 0.62,
-     "w": 1.5,
-     "bands": [
-      2
-     ]
-    }
-   ],
-   "lines": [],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.5,
-     "w": 1.83,
-     "h": 2.25,
-     "count": 2,
-     "gap": 2.5,
-     "style": "glass-white"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Steinberg[- ]Dietrich Hall$|^Steinberg Hall[- ]Dietrich Hall$": {
-   "src": "facilities.upenn.edu Steinberg-Dietrich.jpg (Locust Walk front: centre glass bay, entrance up a few steps); plaque text from Commons 'The Wharton School - UPenn 20240528'; window proportions from Vedh's photo from Locust Walk",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#9a4a38",
-     "floorH": 3.9,
-     "win": {
-      "type": "punched",
-      "col": 2.7,
-      "w": 0.44,
-      "h": 0.5,
-      "sill": 0.28,
-      "frame": "dark",
-      "panes": 2
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.5,
-     "w": 3.0,
-     "style": "glass",
-     "signs": [
-      {
-       "text": "THE WHARTON SCHOOL\nSTEINBERG HALL - DIETRICH HALL",
-       "up": 3.5,
-       "size": 0.2,
-       "scales": [
-        1,
-        0.7
-       ],
-       "color": "#4b4740",
-       "font": "serif",
-       "spacing": 0.12,
-       "plate": "#cfc7b4"
-      }
-     ]
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^(Vance|Dinan) Hall$": {
-   "src": "facilities.upenn.edu 'Dinan Hall' photo (renovated Vance Hall): bronze-framed glass, canopy over the doors, dark brick",
-   "bands": [
-    {
-     "to": 4.4,
-     "mat": "brick",
-     "color": "#3e3a38",
-     "win": {
-      "type": "curtain",
-      "col": 1.5,
-      "frame": "bronze",
-      "tint": "clear",
-      "panes": 1
-     }
+    "re:^Skirkanich Hall$": {
+      "src": "facilities.upenn.edu bi0456 (33rd St): dark glazed brick, projecting glass bay with white fins over a recessed base",
+      "bands": [
+        {
+          "to": 4.5,
+          "mat": "brick",
+          "color": "#34312e",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 2.0,
+            "frame": "dark",
+            "span": 0.3
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#3a3632",
+          "floorH": 4.0,
+          "win": {
+            "type": "curtain",
+            "col": 1.0,
+            "sill": 0.2,
+            "frame": "white",
+            "tint": "clear",
+            "span": 0.25
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:33rd Street$",
+          "at": 0.5,
+          "w": 2.4,
+          "style": "glass"
+        }
+      ],
+      "doorStyle": "glass"
     },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#3e3a38",
-     "floorH": 3.8,
-     "win": {
-      "type": "curtain",
-      "col": 1.5,
-      "sill": 0.22,
-      "frame": "bronze",
-      "tint": "clear"
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Spruce Street$",
-     "at": 0.45,
-     "w": 3.6,
-     "style": "canopy",
-     "signs": [
-      {
-       "text": "DINAN HALL",
-       "up": 3.35,
-       "size": 0.34,
-       "color": "#c4bfb3",
-       "font": "sans",
-       "spacing": 0.3
-      }
-     ]
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^McNeil Building$": {
-   "src": "facilities.upenn.edu McNeil Building.jpg: concrete frame, brick infill, recessed glass ground floor",
-   "bands": [
-    {
-     "to": 4.2,
-     "mat": "brick",
-     "color": "#8a4a3a",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 1.8,
-      "frame": "dark"
-     }
+    "re:^Annenberg Public Policy Center$": {
+      "src": "facilities.upenn.edu bi0045: all-glass curtain wall, silver mullions, wood screens behind, raised plinth",
+      "preset": "glass",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "glass",
+          "floorH": 4.0,
+          "win": {
+            "type": "curtain",
+            "col": 1.3,
+            "frame": "white",
+            "tint": "amber"
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:36th Street$",
+          "at": 0.8,
+          "w": 2.4,
+          "style": "glass"
+        }
+      ],
+      "doorStyle": "glass"
     },
-    {
-     "to": -1.2,
-     "mat": "brick",
-     "color": "#8a4a3a",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 3.6,
-      "w": 0.6,
-      "h": 0.5,
-      "sill": 0.34,
-      "frame": "light",
-      "panes": 2
-     }
-    },
-    {
-     "to": 0,
-     "mat": "concrete",
-     "color": "#c8c1b3",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "pilasters": {
-    "every": 3.6,
-    "width": 0.55,
-    "color": "#c8c1b3"
-   },
-   "lines": [
-    {
-     "at": 4.2,
-     "h": 0.6,
-     "color": "#c8c1b3"
-    }
-   ]
-  },
-  "re:^Stiteler Hall$": {
-   "src": "facilities.upenn.edu bi-0550 (Locust Walk side): brick with full-height slit windows over a concrete band and a recessed glass ground floor",
-   "bands": [
-    {
-     "to": 4.3,
-     "mat": "brick",
-     "color": "#7c3a2e",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 2.4,
-      "sill": 0.25,
-      "frame": "dark"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#7c3a2e",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 2.2,
-      "w": 0.12,
-      "h": 0.92,
-      "sill": 0.04,
-      "frame": "dark"
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 4.3,
-     "h": 1.0,
-     "color": "#cfc8b9"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.35,
-     "w": 2.4,
-     "style": "glass"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Kelly Writers'? House$": {
-   "src": "facilities.upenn.edu bi0055 (Locust Walk front): cream stucco Gothic-revival cottage, dark green trim and porch",
-   "preset": "stucco",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "stucco",
-     "color": "#e3d9bd",
-     "floorH": 3.4,
-     "win": {
-      "type": "punched",
-      "col": 2.6,
-      "w": 0.34,
-      "h": 0.58,
-      "sill": 0.22,
-      "frame": "dark",
-      "panes": 2
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.45,
-     "w": 1.1,
-     "style": "rowhouse",
-     "signs": [
-      {
-       "text": "THE KELLY\nWRITERS HOUSE",
-       "up": 0.95,
-       "x": -1.6,
-       "size": 0.13,
-       "color": "#e1bf4a",
-       "font": "serif",
-       "spacing": 0.08,
-       "kind": "stand",
-       "dist": 8,
-       "board": "#2c5a3e"
-      }
-     ]
-    }
-   ],
-   "doorStyle": "rowhouse"
-  },
-  "re:^Perry World House$": {
-   "src": "facilities.upenn.edu perry_world_house_large_1 (Locust Walk side): pale stone-clad addition, big square windows, glass entry under a long canopy",
-   "preset": "stone",
-   "bands": [
-    {
-     "to": 4.0,
-     "mat": "stone",
-     "color": "#d8cdb7",
-     "win": {
-      "type": "curtain",
-      "col": 1.6,
-      "frame": "dark",
-      "span": 0.3
-     }
-    },
-    {
-     "to": 0,
-     "mat": "stone",
-     "color": "#d8cdb7",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 6.0,
-      "w": 0.42,
-      "h": 0.68,
-      "sill": 0.16,
-      "frame": "dark"
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.5,
-     "w": 2.6,
-     "style": "canopy",
-     "signs": [
-      {
-       "text": "PERRY WORLD HOUSE",
-       "up": 3.35,
-       "size": 0.24,
-       "color": "#9a9385",
-       "font": "sans",
-       "spacing": 0.35
-      }
-     ]
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Lauder[- ]Fischer Hall$": {
-   "src": "facilities.upenn.edu bi0284 (Locust Walk side): red brick, punched windows, glass band under the eaves",
-   "bands": [
-    {
-     "to": -2.6,
-     "mat": "brick",
-     "color": "#984535",
-     "floorH": 3.8,
-     "win": {
-      "type": "punched",
-      "col": 3.0,
-      "w": 0.42,
-      "h": 0.5,
-      "sill": 0.22,
-      "frame": "dark",
-      "panes": 2
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#984535",
-     "win": {
-      "type": "ribbon",
-      "col": 1.6,
-      "sill": 0.12,
-      "h": 0.55,
-      "frame": "dark"
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.5,
-     "w": 2.4,
-     "style": "glass"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Williams Hall$": {
-   "src": "facilities.upenn.edu Williams Hall photo: brick, saw-tooth bays with tall narrow windows",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8a4c3c",
-     "floorH": 3.5,
-     "win": {
-      "type": "punched",
-      "col": 3.0,
-      "w": 0.22,
-      "h": 0.72,
-      "sill": 0.12,
-      "frame": "light"
-     }
-    }
-   ]
-  },
-  "re:^Towne (Building|Hall)$": {
-   "src": "facilities.upenn.edu bi0570 (33rd St front): dark brick, limestone trim and centre pavilion, raised entrance",
-   "bands": [
-    {
-     "to": 1.6,
-     "mat": "brick",
-     "color": "#683629",
-     "win": {
-      "type": "none"
-     }
-    },
-    {
-     "to": -2.0,
-     "mat": "brick",
-     "color": "#6f3a2d",
-     "floorH": 4.2,
-     "win": {
-      "type": "punched",
-      "col": 3.3,
-      "w": 0.5,
-      "h": 0.62,
-      "sill": 0.18,
-      "frame": "white",
-      "panes": 3
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#6f3a2d",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 1.6,
-     "h": 0.35,
-     "color": "#c9bea6"
-    },
-    {
-     "at": -2.2,
-     "h": 0.5,
-     "color": "#c9bea6"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:33rd Street$",
-     "at": 0.5,
-     "w": 2.2,
-     "h": 3.0,
-     "style": "wood"
-    }
-   ]
-  },
-  "re:^Moore School( Building)?$": {
-   "src": "facilities.upenn.edu bi0345 (33rd & Walnut): red brick, grouped white-framed windows, stone cornice",
-   "bands": [
-    {
-     "to": 1.2,
-     "mat": "brick",
-     "color": "#984a36",
-     "win": {
-      "type": "none"
-     }
-    },
-    {
-     "to": -1.4,
-     "mat": "brick",
-     "color": "#9b4b37",
-     "floorH": 3.9,
-     "win": {
-      "type": "punched",
-      "col": 2.6,
-      "w": 0.62,
-      "h": 0.6,
-      "sill": 0.18,
-      "frame": "white",
-      "panes": 3
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#9b4b37",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 1.2,
-     "h": 0.2,
-     "color": "#d8d2c4"
-    },
-    {
-     "at": -1.3,
-     "h": 0.35,
-     "color": "#d8d2c4"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:33rd Street$",
-     "at": 0.2,
-     "w": 1.8,
-     "style": "wood"
-    }
-   ]
-  },
-  "re:^Skirkanich Hall$": {
-   "src": "facilities.upenn.edu bi0456 (33rd St): dark glazed brick, projecting glass bay with white fins over a recessed base",
-   "bands": [
-    {
-     "to": 4.5,
-     "mat": "brick",
-     "color": "#34312e",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 2.0,
-      "frame": "dark",
-      "span": 0.3
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#3a3632",
-     "floorH": 4.0,
-     "win": {
-      "type": "curtain",
-      "col": 1.0,
-      "sill": 0.2,
-      "frame": "white",
-      "tint": "clear",
-      "span": 0.25
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:33rd Street$",
-     "at": 0.5,
-     "w": 2.4,
-     "style": "glass"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Annenberg Public Policy Center$": {
-   "src": "facilities.upenn.edu bi0045: all-glass curtain wall, silver mullions, wood screens behind, raised plinth",
-   "preset": "glass",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "glass",
-     "floorH": 4.0,
-     "win": {
-      "type": "curtain",
-      "col": 1.3,
-      "frame": "white",
-      "tint": "amber"
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:36th Street$",
-     "at": 0.8,
-     "w": 2.4,
-     "style": "glass"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Caster Building$": {
-   "src": "facilities.upenn.edu caster_building_overview (Locust Walk side): brick with pale stone piers, green glass canopy",
-   "bands": [
-    {
-     "to": 1.3,
-     "mat": "brick",
-     "color": "#8a3f30",
-     "win": {
-      "type": "none"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8a3f30",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 2.6,
-      "w": 0.66,
-      "h": 0.6,
-      "sill": 0.3,
-      "frame": "dark"
-     }
-    }
-   ],
-   "pilasters": {
-    "every": 2.6,
-    "width": 0.36,
-    "color": "#d9d4c8"
-   },
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.5,
-     "w": 2.0,
-     "style": "canopy"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Colonial Penn Center$": {
-   "src": "facilities.upenn.edu bi0100 (Locust Walk front): Victorian brick house, arched ground-floor windows, arched oak door up steps at the side",
-   "bands": [
-    {
-     "to": 1.3,
-     "mat": "brick",
-     "color": "#86392d",
-     "win": {
-      "type": "none"
-     }
-    },
-    {
-     "to": 4.6,
-     "mat": "brick",
-     "color": "#8a3a2e",
-     "floorH": 3.3,
-     "win": {
-      "type": "arched",
-      "col": 2.6,
-      "w": 0.55,
-      "h": 0.74,
-      "sill": 0.1,
-      "frame": "dark",
-      "panes": 2
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8a3a2e",
-     "floorH": 3.4,
-     "win": {
-      "type": "punched",
-      "col": 2.6,
-      "w": 0.36,
-      "h": 0.55,
-      "sill": 0.2,
-      "frame": "dark",
-      "panes": 2
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 4.6,
-     "h": 0.3,
-     "color": "#6a3026"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.85,
-     "w": 1.4,
-     "style": "wood"
-    }
-   ]
-  },
-  "re:Huntsman Hall": {
-   "src": "Commons 'UPenn - The Wharton School of Business - Huntsman Hall (53590621660)' (Walnut & 38th): salmon brick, round corner tower, 2x2 dark-framed windows; entrance lettering from Commons 'UPenn - The Wharton School of Business (53589301752)'",
-   "bands": [
-    {
-     "to": 4.4,
-     "mat": "brick",
-     "color": "#a65a46",
-     "win": {
-      "type": "none"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#b56450",
-     "floorH": 3.7,
-     "win": {
-      "type": "punched",
-      "col": 2.6,
-      "w": 0.42,
-      "h": 0.62,
-      "sill": 0.2,
-      "frame": "dark",
-      "panes": 2
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 4.3,
-     "h": 0.35,
-     "color": "#c88c72"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Walnut Street$",
-     "at": 0.35,
-     "w": 3.0,
-     "style": "glass",
-     "signs": [
-      {
-       "text": "The Wharton School\nUniversity of Pennsylvania",
-       "up": 3.05,
-       "x": -4.5,
-       "size": 0.14,
-       "scales": [
-        1,
-        0.75
-       ],
-       "color": "#3a2a1c",
-       "font": "serif"
+    "re:^Caster Building$": {
+      "src": "facilities.upenn.edu caster_building_overview (Locust Walk side): brick with pale stone piers, green glass canopy",
+      "bands": [
+        {
+          "to": 1.3,
+          "mat": "brick",
+          "color": "#8a3f30",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8a3f30",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 2.6,
+            "w": 0.66,
+            "h": 0.6,
+            "sill": 0.3,
+            "frame": "dark"
+          }
+        }
+      ],
+      "pilasters": {
+        "every": 2.6,
+        "width": 0.36,
+        "color": "#d9d4c8"
       },
-      {
-       "text": "JON M HUNTSMAN HALL",
-       "up": 2.6,
-       "x": -4.5,
-       "size": 0.15,
-       "color": "#3a2a1c",
-       "font": "serif",
-       "spacing": 0.45
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.5,
+          "w": 2.0,
+          "style": "canopy"
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^Colonial Penn Center$": {
+      "src": "facilities.upenn.edu bi0100 (Locust Walk front): Victorian brick house, arched ground-floor windows, arched oak door up steps at the side",
+      "bands": [
+        {
+          "to": 1.3,
+          "mat": "brick",
+          "color": "#86392d",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 4.6,
+          "mat": "brick",
+          "color": "#8a3a2e",
+          "floorH": 3.3,
+          "win": {
+            "type": "arched",
+            "col": 2.6,
+            "w": 0.55,
+            "h": 0.74,
+            "sill": 0.1,
+            "frame": "dark",
+            "panes": 2
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8a3a2e",
+          "floorH": 3.4,
+          "win": {
+            "type": "punched",
+            "col": 2.6,
+            "w": 0.36,
+            "h": 0.55,
+            "sill": 0.2,
+            "frame": "dark",
+            "panes": 2
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 4.6,
+          "h": 0.3,
+          "color": "#6a3026"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.85,
+          "w": 1.4,
+          "style": "wood"
+        }
+      ]
+    },
+    "re:Huntsman Hall": {
+      "src": "Commons 'UPenn - The Wharton School of Business - Huntsman Hall (53590621660)' (Walnut & 38th): salmon brick, round corner tower, 2x2 dark-framed windows; entrance lettering from Commons 'UPenn - The Wharton School of Business (53589301752)'",
+      "bands": [
+        {
+          "to": 4.4,
+          "mat": "brick",
+          "color": "#a65a46",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#b56450",
+          "floorH": 3.7,
+          "win": {
+            "type": "punched",
+            "col": 2.6,
+            "w": 0.42,
+            "h": 0.62,
+            "sill": 0.2,
+            "frame": "dark",
+            "panes": 2
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 4.3,
+          "h": 0.35,
+          "color": "#c88c72"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Walnut Street$",
+          "at": 0.35,
+          "w": 3.0,
+          "style": "glass",
+          "signs": [
+            {
+              "text": "The Wharton School\nUniversity of Pennsylvania",
+              "up": 3.05,
+              "x": -4.5,
+              "size": 0.14,
+              "scales": [
+                1,
+                0.75
+              ],
+              "color": "#3a2a1c",
+              "font": "serif"
+            },
+            {
+              "text": "JON M HUNTSMAN HALL",
+              "up": 2.6,
+              "x": -4.5,
+              "size": 0.15,
+              "color": "#3a2a1c",
+              "font": "serif",
+              "spacing": 0.45
+            }
+          ]
+        }
+      ],
+      "doorStyle": "glass",
+      "drum": {
+        "src": "Vedh's sunset photo of the tower from the west, high up: under the eave a plain brick parapet about 3.9 m tall; then the top floor, ~7 m of deep-set openings between broad brick piers (glass in the lower part, a shaded recess above); then floors of ~4.3 m with one window per ~4.5 m bay, lined up with the openings above; and Vedh's photo from Walnut St: the tower comes down to the ground on the same bays: a two-storey base of orange sandstone blocks, then six floors of windows (2x2 panes, light grey frames), then the top floor's openings, each with a grey metal sunshade across its upper third (the hoods are geometry: placement huntsman-hoods)",
+        "bands": [
+          {
+            "to": 7.6,
+            "mat": "stone",
+            "color": "#c47a58",
+            "win": {
+              "type": "none"
+            }
+          },
+          {
+            "to": -11.0,
+            "mat": "brick",
+            "color": "#b56450",
+            "floorH": 4.3,
+            "win": {
+              "type": "punched",
+              "col": 4.5,
+              "w": 0.55,
+              "h": 0.7,
+              "sill": 0.12,
+              "frame": "light",
+              "panes": 2
+            }
+          },
+          {
+            "to": -3.9,
+            "mat": "brick",
+            "color": "#b56450",
+            "floorH": 7.1,
+            "win": {
+              "type": "punched",
+              "col": 4.5,
+              "w": 0.58,
+              "h": 0.94,
+              "sill": 0.03,
+              "frame": "recessed",
+              "panes": 2
+            }
+          },
+          {
+            "to": 0,
+            "mat": "brick",
+            "color": "#b56450",
+            "win": {
+              "type": "none"
+            }
+          }
+        ],
+        "lines": [
+          {
+            "at": 7.6,
+            "h": 0.35,
+            "color": "#d29a7c"
+          },
+          {
+            "at": -11.05,
+            "h": 0.3,
+            "color": "#c07a62"
+          },
+          {
+            "at": -0.35,
+            "h": 0.35,
+            "color": "#c07a62"
+          }
+        ]
       }
-     ]
-    }
-   ],
-   "doorStyle": "glass",
-   "drum": {
-    "src": "Vedh's sunset photo of the tower from the west, high up: under the eave a plain brick parapet about 3.9 m tall; then the top floor, ~7 m of deep-set openings between broad brick piers (glass in the lower part, a shaded recess above); then floors of ~4.3 m with one window per ~4.5 m bay, lined up with the openings above; and Vedh's photo from Walnut St: the tower comes down to the ground on the same bays: a two-storey base of orange sandstone blocks, then six floors of windows (2x2 panes, light grey frames), then the top floor's openings, each with a grey metal sunshade across its upper third (the hoods are geometry: placement huntsman-hoods)",
-    "bands": [
-     {
-      "to": 7.6,
-      "mat": "stone",
-      "color": "#c47a58",
-      "win": {
-       "type": "none"
+    },
+    "re:^Jerome Fisher Program": {
+      "src": "Commons 'Jerome Fisher Program Management & Technology - UPenn (53590621005)' (Locust Walk): limestone front, panelled wood door up five steps",
+      "preset": "stone",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "limestone",
+          "color": "#d4cab4",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 2.8,
+            "w": 0.4,
+            "h": 0.6,
+            "sill": 0.2,
+            "frame": "dark",
+            "panes": 2
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^Locust Walk$",
+          "at": 0.3,
+          "w": 1.6,
+          "style": "wood",
+          "signs": [
+            {
+              "text": "JEROME FISHER\nPROGRAM\nMANAGEMENT & TECHNOLOGY",
+              "up": 2.9,
+              "x": 2.9,
+              "size": 0.2,
+              "scales": [
+                1,
+                1,
+                0.55
+              ],
+              "color": "#f2f2ee",
+              "font": "sans",
+              "spacing": 0.08,
+              "kind": "arch",
+              "dist": 0.4
+            }
+          ]
+        }
+      ]
+    },
+    "re:^Morgan$|^Morgan Building$|^Weitzman Hall$": {
+      "src": "Commons 'Weitzman Hall - UPenn (53589300662)' (34th St front): red brick, deep-eaved hip roof, arched loggia entrance",
+      "bands": [
+        {
+          "to": 1.0,
+          "mat": "brick",
+          "color": "#86392c",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8b3e30",
+          "floorH": 4.0,
+          "win": {
+            "type": "punched",
+            "col": 2.8,
+            "w": 0.36,
+            "h": 0.6,
+            "sill": 0.18,
+            "frame": "white",
+            "panes": 2
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:34th Street$",
+          "at": 0.5,
+          "w": 2.2,
+          "h": 3.0,
+          "style": "wood"
+        }
+      ]
+    },
+    "re:David Rittenhouse": {
+      "src": "Commons 'David Rittenhouse Laboratory - UPenn (53590618895)' (33rd St): orange-red brick, grouped white windows, glass stair bay, canopy entrance",
+      "bands": [
+        {
+          "to": 4.0,
+          "mat": "brick",
+          "color": "#a0523e",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 1.8,
+            "frame": "dark",
+            "span": 0.2
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#a2533f",
+          "floorH": 3.8,
+          "win": {
+            "type": "punched",
+            "col": 4.2,
+            "w": 0.62,
+            "h": 0.55,
+            "sill": 0.22,
+            "frame": "white",
+            "panes": 3,
+            "span": -0.06
+          }
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:33rd Street$",
+          "at": 0.55,
+          "w": 3.0,
+          "style": "canopy",
+          "signs": [
+            {
+              "text": "DAVID RITTENHOUSE\nLABORATORY",
+              "up": 4.7,
+              "x": -7.0,
+              "size": 0.26,
+              "color": "#e6dcc8",
+              "font": "sans",
+              "spacing": 0.12
+            }
+          ]
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:Singh Center": {
+      "src": "Commons 'Singh Center for Nanotechnology - UPenn (53590619770)' (Walnut St): glass with white fins and white panels, cantilevered glass box",
+      "preset": "glass",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "glass",
+          "color": "#e6e6e3",
+          "floorH": 4.5,
+          "win": {
+            "type": "curtain",
+            "col": 0.9,
+            "frame": "white",
+            "tint": "clear"
+          }
+        }
+      ]
+    },
+    "Perelman Center for Political Science and Economics": {
+      "src": "Commons 'Perelman Center for Political Science and Economics - UPenn (53590175871)' (36th & Walnut): cream limestone/terra cotta, piers, tall bronze-framed ground floor",
+      "preset": "stone",
+      "bands": [
+        {
+          "to": 6.0,
+          "mat": "limestone",
+          "color": "#e2dbc7",
+          "win": {
+            "type": "curtain",
+            "col": 3.4,
+            "sill": 0.12,
+            "frame": "bronze",
+            "tint": "green"
+          }
+        },
+        {
+          "to": -2.2,
+          "mat": "limestone",
+          "color": "#e2dbc7",
+          "floorH": 3.5,
+          "win": {
+            "type": "punched",
+            "col": 3.4,
+            "w": 0.42,
+            "h": 0.56,
+            "sill": 0.24,
+            "frame": "dark"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "limestone",
+          "color": "#e2dbc7",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "pilasters": {
+        "every": 3.4,
+        "width": 0.55,
+        "color": "#ece6d4"
+      },
+      "lines": [
+        {
+          "at": 6.0,
+          "h": 0.6,
+          "color": "#ece6d4"
+        }
+      ]
+    },
+    "re:^Penn Museum$|Museum of Archaeology": {
+      "src": "Commons 'Penn Museum - UPenn (53590175396)' (Warden Garden front): brown brick, ornamental tile bands, gabled centre with a big white arched doorway",
+      "preset": "brick",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8a5a45",
+          "floorH": 5.0,
+          "win": {
+            "type": "arched",
+            "col": 4.5,
+            "w": 0.3,
+            "h": 0.45,
+            "sill": 0.38,
+            "frame": "dark",
+            "panes": 2
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": -3.0,
+          "h": 0.45,
+          "color": "#c6ad86"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:^South Street$",
+          "at": 0.5,
+          "w": 2.6,
+          "h": 4.2,
+          "style": "wood"
+        }
+      ]
+    },
+    "re:^Saint Anthony Hall( House)?$|^St\\.? Anthony Hall": {
+      "src": "Commons 'St Anthony House U Penn.JPG': dark brick Tudor, limestone trim, leaded windows with stone mullions, two-storey bay",
+      "preset": "brick",
+      "bands": [
+        {
+          "to": 1.2,
+          "mat": "brick",
+          "color": "#5a382d",
+          "win": {
+            "type": "none"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#5e3b30",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 3.0,
+            "w": 0.5,
+            "h": 0.62,
+            "sill": 0.2,
+            "frame": "light",
+            "panes": 3
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 1.2,
+          "h": 0.25,
+          "color": "#d6cfbd"
+        }
+      ]
+    },
+    "re:^Van Pelt(-Dietrich)? Library( Center)?$": {
+      "src": "Commons 'Van Pelt Library - UPenn (53590176501)' (College Green front): brown brick, full-height concrete piers, slit windows, glass top floor, recessed glass ground floor, canopy entrance; entrance faces the Button's plaza",
+      "bands": [
+        {
+          "to": 5.0,
+          "mat": "brick",
+          "color": "#8b6c5c",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 2.4,
+            "frame": "dark"
+          }
+        },
+        {
+          "to": -4.0,
+          "mat": "brick",
+          "color": "#8d6d5d",
+          "floorH": 3.6,
+          "win": {
+            "type": "punched",
+            "col": 1.6,
+            "w": 0.18,
+            "h": 0.4,
+            "sill": 0.34,
+            "frame": "dark"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8d6d5d",
+          "win": {
+            "type": "ribbon",
+            "col": 2.4,
+            "sill": 0.1,
+            "h": 0.8,
+            "frame": "light",
+            "tint": "clear"
+          }
+        }
+      ],
+      "pilasters": {
+        "every": 11.0,
+        "width": 0.9,
+        "color": "#d8d3c8"
+      },
+      "lines": [
+        {
+          "at": 5.0,
+          "h": 0.6,
+          "color": "#d8d3c8"
+        }
+      ],
+      "doors": [
+        {
+          "face": "toward:@zipper",
+          "at": -1,
+          "w": 4.0,
+          "style": "canopy"
+        }
+      ],
+      "doorStyle": "glass"
+    },
+    "re:^Charles Addams Fine Arts Hall$|^Addams Hall$": {
+      "src": "facilities.upenn.edu bi0525 (Walnut & 36th): red brick ends and base, green-glass strip windows with pale spandrel bands",
+      "bands": [
+        {
+          "to": 3.8,
+          "mat": "brick",
+          "color": "#9c4835",
+          "win": {
+            "type": "punched",
+            "col": 3.6,
+            "w": 0.34,
+            "h": 0.6,
+            "sill": 0.25,
+            "frame": "dark"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "glass",
+          "color": "#a7b9b3",
+          "floorH": 3.6,
+          "win": {
+            "type": "ribbon",
+            "col": 1.5,
+            "sill": 0.38,
+            "h": 0.5,
+            "frame": "white",
+            "tint": "green"
+          }
+        }
+      ]
+    },
+    "re:^Gutmann College House$|^New College House West$": {
+      "src": "facilities.upenn.edu dji_0826 (courtyard): terracotta-red panels with ribbon windows on the wings, glass stair towers, pale grey 13-storey spine, glass ground floor",
+      "bands": [
+        {
+          "to": 4.2,
+          "mat": "glass",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 2.2,
+            "frame": "dark",
+            "tint": "clear"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "concrete",
+          "color": "#b65a43",
+          "floorH": 3.1,
+          "win": {
+            "type": "ribbon",
+            "col": 1.6,
+            "sill": 0.32,
+            "h": 0.5,
+            "frame": "white",
+            "tint": "clear",
+            "panes": 2
+          }
+        }
+      ],
+      "doorStyle": "glass",
+      "upper": [
+        {
+          "to": 0,
+          "mat": "concrete",
+          "color": "#cfcdc8",
+          "floorH": 3.1,
+          "win": {
+            "type": "ribbon",
+            "col": 1.6,
+            "sill": 0.3,
+            "h": 0.5,
+            "frame": "white",
+            "tint": "clear",
+            "panes": 2
+          }
+        }
+      ]
+    },
+    "re:^Hill College House$": {
+      "src": "facilities.upenn.edu hill_college_house_large_10: dark red-brown brick, deep-set square windows scattered floor to floor, sloping metal roof edge",
+      "preset": "brick",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#7b4334",
+          "floorH": 2.8,
+          "win": {
+            "type": "punched",
+            "col": 3.2,
+            "w": 0.3,
+            "h": 0.45,
+            "sill": 0.28,
+            "frame": "dark"
+          }
+        }
+      ]
+    },
+    "re:^Chemistry Laboratories (Cret|1941) Wing$|^Chemistry Laboratories$": {
+      "src": "facilities.upenn.edu ChemLab-CretWing (34th & Spruce): red brick, long grouped steel windows with stone sills",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#8d4434",
+          "floorH": 4.2,
+          "win": {
+            "type": "ribbon",
+            "col": 1.4,
+            "sill": 0.28,
+            "h": 0.48,
+            "frame": "light",
+            "panes": 3,
+            "span": 0.32
+          }
+        }
+      ],
+      "lines": [
+        {
+          "at": 0.9,
+          "h": 0.25,
+          "color": "#cfc6b4"
+        }
+      ]
+    },
+    "re:^Franklin Building$": {
+      "src": "facilities.upenn.edu bi0155 (Walnut St): dark brown brick piers and spandrels, bronze-tinted strip windows, tan panels near the top",
+      "bands": [
+        {
+          "to": 4.0,
+          "mat": "brick",
+          "color": "#5a3328",
+          "recess": true,
+          "win": {
+            "type": "curtain",
+            "col": 2.0,
+            "frame": "dark",
+            "tint": "bronze"
+          }
+        },
+        {
+          "to": -3.6,
+          "mat": "brick",
+          "color": "#5c3429",
+          "floorH": 3.6,
+          "win": {
+            "type": "ribbon",
+            "col": 1.5,
+            "sill": 0.3,
+            "h": 0.55,
+            "frame": "bronze",
+            "tint": "bronze"
+          }
+        },
+        {
+          "to": 0,
+          "mat": "concrete",
+          "color": "#bba795",
+          "win": {
+            "type": "none"
+          }
+        }
+      ],
+      "pilasters": {
+        "every": 7.5,
+        "width": 0.7,
+        "color": "#5a3328"
       }
-     },
-     {
-      "to": -11.0,
-      "mat": "brick",
-      "color": "#b56450",
-      "floorH": 4.3,
-      "win": {
-       "type": "punched",
-       "col": 4.5,
-       "w": 0.55,
-       "h": 0.7,
-       "sill": 0.12,
-       "frame": "light",
-       "panes": 2
-      }
-     },
-     {
-      "to": -3.9,
-      "mat": "brick",
-      "color": "#b56450",
-      "floorH": 7.1,
-      "win": {
-       "type": "punched",
-       "col": 4.5,
-       "w": 0.58,
-       "h": 0.94,
-       "sill": 0.03,
-       "frame": "recessed",
-       "panes": 2
-      }
-     },
-     {
-      "to": 0,
-      "mat": "brick",
-      "color": "#b56450",
-      "win": {
-       "type": "none"
-      }
-     }
-    ],
-    "lines": [
-     {
-      "at": 7.6,
-      "h": 0.35,
-      "color": "#d29a7c"
-     },
-     {
-      "at": -11.05,
-      "h": 0.3,
-      "color": "#c07a62"
-     },
-     {
-      "at": -0.35,
-      "h": 0.35,
-      "color": "#c07a62"
-     }
-    ]
-   }
-  },
-  "re:^Jerome Fisher Program": {
-   "src": "Commons 'Jerome Fisher Program Management & Technology - UPenn (53590621005)' (Locust Walk): limestone front, panelled wood door up five steps",
-   "preset": "stone",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "limestone",
-     "color": "#d4cab4",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 2.8,
-      "w": 0.4,
-      "h": 0.6,
-      "sill": 0.2,
-      "frame": "dark",
-      "panes": 2
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^Locust Walk$",
-     "at": 0.3,
-     "w": 1.6,
-     "style": "wood",
-     "signs": [
-      {
-       "text": "JEROME FISHER\nPROGRAM\nMANAGEMENT & TECHNOLOGY",
-       "up": 2.9,
-       "x": 2.9,
-       "size": 0.2,
-       "scales": [
-        1,
-        1,
-        0.55
-       ],
-       "color": "#f2f2ee",
-       "font": "sans",
-       "spacing": 0.08,
-       "kind": "arch",
-       "dist": 0.4
-      }
-     ]
-    }
-   ]
-  },
-  "re:^Morgan$|^Morgan Building$|^Weitzman Hall$": {
-   "src": "Commons 'Weitzman Hall - UPenn (53589300662)' (34th St front): red brick, deep-eaved hip roof, arched loggia entrance",
-   "bands": [
-    {
-     "to": 1.0,
-     "mat": "brick",
-     "color": "#86392c",
-     "win": {
-      "type": "none"
-     }
     },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8b3e30",
-     "floorH": 4.0,
-     "win": {
-      "type": "punched",
-      "col": 2.8,
-      "w": 0.36,
-      "h": 0.6,
-      "sill": 0.18,
-      "frame": "white",
-      "panes": 2
-     }
+    "re:^The Quadrangle$": {
+      "src": "Cope & Stewardson's Jacobean revival (Wikipedia, 'Quadrangle Dormitories (University of Pennsylvania)'): red brick, limestone trim, stone-mullioned windows. Window size and spacing are a guess, not measured off a photo.",
+      "bands": [
+        {
+          "to": 0,
+          "mat": "brick",
+          "color": "#86412f",
+          "floorH": 3.2,
+          "win": {
+            "type": "punched",
+            "col": 3.3,
+            "w": 0.46,
+            "h": 0.5,
+            "sill": 0.26,
+            "frame": "light",
+            "panes": 3
+          }
+        }
+      ]
     }
-   ],
-   "doors": [
-    {
-     "face": "toward:34th Street$",
-     "at": 0.5,
-     "w": 2.2,
-     "h": 3.0,
-     "style": "wood"
-    }
-   ]
-  },
-  "re:David Rittenhouse": {
-   "src": "Commons 'David Rittenhouse Laboratory - UPenn (53590618895)' (33rd St): orange-red brick, grouped white windows, glass stair bay, canopy entrance",
-   "bands": [
-    {
-     "to": 4.0,
-     "mat": "brick",
-     "color": "#a0523e",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 1.8,
-      "frame": "dark",
-      "span": 0.2
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#a2533f",
-     "floorH": 3.8,
-     "win": {
-      "type": "punched",
-      "col": 4.2,
-      "w": 0.62,
-      "h": 0.55,
-      "sill": 0.22,
-      "frame": "white",
-      "panes": 3,
-      "span": -0.06
-     }
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:33rd Street$",
-     "at": 0.55,
-     "w": 3.0,
-     "style": "canopy",
-     "signs": [
-      {
-       "text": "DAVID RITTENHOUSE\nLABORATORY",
-       "up": 4.7,
-       "x": -7.0,
-       "size": 0.26,
-       "color": "#e6dcc8",
-       "font": "sans",
-       "spacing": 0.12
-      }
-     ]
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:Singh Center": {
-   "src": "Commons 'Singh Center for Nanotechnology - UPenn (53590619770)' (Walnut St): glass with white fins and white panels, cantilevered glass box",
-   "preset": "glass",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "glass",
-     "color": "#e6e6e3",
-     "floorH": 4.5,
-     "win": {
-      "type": "curtain",
-      "col": 0.9,
-      "frame": "white",
-      "tint": "clear"
-     }
-    }
-   ]
-  },
-  "Perelman Center for Political Science and Economics": {
-   "src": "Commons 'Perelman Center for Political Science and Economics - UPenn (53590175871)' (36th & Walnut): cream limestone/terra cotta, piers, tall bronze-framed ground floor",
-   "preset": "stone",
-   "bands": [
-    {
-     "to": 6.0,
-     "mat": "limestone",
-     "color": "#e2dbc7",
-     "win": {
-      "type": "curtain",
-      "col": 3.4,
-      "sill": 0.12,
-      "frame": "bronze",
-      "tint": "green"
-     }
-    },
-    {
-     "to": -2.2,
-     "mat": "limestone",
-     "color": "#e2dbc7",
-     "floorH": 3.5,
-     "win": {
-      "type": "punched",
-      "col": 3.4,
-      "w": 0.42,
-      "h": 0.56,
-      "sill": 0.24,
-      "frame": "dark"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "limestone",
-     "color": "#e2dbc7",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "pilasters": {
-    "every": 3.4,
-    "width": 0.55,
-    "color": "#ece6d4"
-   },
-   "lines": [
-    {
-     "at": 6.0,
-     "h": 0.6,
-     "color": "#ece6d4"
-    }
-   ]
-  },
-  "re:^Penn Museum$|Museum of Archaeology": {
-   "src": "Commons 'Penn Museum - UPenn (53590175396)' (Warden Garden front): brown brick, ornamental tile bands, gabled centre with a big white arched doorway",
-   "preset": "brick",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8a5a45",
-     "floorH": 5.0,
-     "win": {
-      "type": "arched",
-      "col": 4.5,
-      "w": 0.3,
-      "h": 0.45,
-      "sill": 0.38,
-      "frame": "dark",
-      "panes": 2
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": -3.0,
-     "h": 0.45,
-     "color": "#c6ad86"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:^South Street$",
-     "at": 0.5,
-     "w": 2.6,
-     "h": 4.2,
-     "style": "wood"
-    }
-   ]
-  },
-  "re:^Saint Anthony Hall( House)?$|^St\\.? Anthony Hall": {
-   "src": "Commons 'St Anthony House U Penn.JPG': dark brick Tudor, limestone trim, leaded windows with stone mullions, two-storey bay",
-   "preset": "brick",
-   "bands": [
-    {
-     "to": 1.2,
-     "mat": "brick",
-     "color": "#5a382d",
-     "win": {
-      "type": "none"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#5e3b30",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 3.0,
-      "w": 0.5,
-      "h": 0.62,
-      "sill": 0.2,
-      "frame": "light",
-      "panes": 3
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 1.2,
-     "h": 0.25,
-     "color": "#d6cfbd"
-    }
-   ]
-  },
-  "re:^Van Pelt(-Dietrich)? Library( Center)?$": {
-   "src": "Commons 'Van Pelt Library - UPenn (53590176501)' (College Green front): brown brick, full-height concrete piers, slit windows, glass top floor, recessed glass ground floor, canopy entrance; entrance faces the Button's plaza",
-   "bands": [
-    {
-     "to": 5.0,
-     "mat": "brick",
-     "color": "#8b6c5c",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 2.4,
-      "frame": "dark"
-     }
-    },
-    {
-     "to": -4.0,
-     "mat": "brick",
-     "color": "#8d6d5d",
-     "floorH": 3.6,
-     "win": {
-      "type": "punched",
-      "col": 1.6,
-      "w": 0.18,
-      "h": 0.4,
-      "sill": 0.34,
-      "frame": "dark"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8d6d5d",
-     "win": {
-      "type": "ribbon",
-      "col": 2.4,
-      "sill": 0.1,
-      "h": 0.8,
-      "frame": "light",
-      "tint": "clear"
-     }
-    }
-   ],
-   "pilasters": {
-    "every": 11.0,
-    "width": 0.9,
-    "color": "#d8d3c8"
-   },
-   "lines": [
-    {
-     "at": 5.0,
-     "h": 0.6,
-     "color": "#d8d3c8"
-    }
-   ],
-   "doors": [
-    {
-     "face": "toward:@zipper",
-     "at": -1,
-     "w": 4.0,
-     "style": "canopy"
-    }
-   ],
-   "doorStyle": "glass"
-  },
-  "re:^Charles Addams Fine Arts Hall$|^Addams Hall$": {
-   "src": "facilities.upenn.edu bi0525 (Walnut & 36th): red brick ends and base, green-glass strip windows with pale spandrel bands",
-   "bands": [
-    {
-     "to": 3.8,
-     "mat": "brick",
-     "color": "#9c4835",
-     "win": {
-      "type": "punched",
-      "col": 3.6,
-      "w": 0.34,
-      "h": 0.6,
-      "sill": 0.25,
-      "frame": "dark"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "glass",
-     "color": "#a7b9b3",
-     "floorH": 3.6,
-     "win": {
-      "type": "ribbon",
-      "col": 1.5,
-      "sill": 0.38,
-      "h": 0.5,
-      "frame": "white",
-      "tint": "green"
-     }
-    }
-   ]
-  },
-  "re:^Gutmann College House$|^New College House West$": {
-   "src": "facilities.upenn.edu dji_0826 (courtyard): terracotta-red panels with ribbon windows on the wings, glass stair towers, pale grey 13-storey spine, glass ground floor",
-   "bands": [
-    {
-     "to": 4.2,
-     "mat": "glass",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 2.2,
-      "frame": "dark",
-      "tint": "clear"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "concrete",
-     "color": "#b65a43",
-     "floorH": 3.1,
-     "win": {
-      "type": "ribbon",
-      "col": 1.6,
-      "sill": 0.32,
-      "h": 0.5,
-      "frame": "white",
-      "tint": "clear",
-      "panes": 2
-     }
-    }
-   ],
-   "doorStyle": "glass",
-   "upper": [
-    {
-     "to": 0,
-     "mat": "concrete",
-     "color": "#cfcdc8",
-     "floorH": 3.1,
-     "win": {
-      "type": "ribbon",
-      "col": 1.6,
-      "sill": 0.3,
-      "h": 0.5,
-      "frame": "white",
-      "tint": "clear",
-      "panes": 2
-     }
-    }
-   ]
-  },
-  "re:^Hill College House$": {
-   "src": "facilities.upenn.edu hill_college_house_large_10: dark red-brown brick, deep-set square windows scattered floor to floor, sloping metal roof edge",
-   "preset": "brick",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#7b4334",
-     "floorH": 2.8,
-     "win": {
-      "type": "punched",
-      "col": 3.2,
-      "w": 0.3,
-      "h": 0.45,
-      "sill": 0.28,
-      "frame": "dark"
-     }
-    }
-   ]
-  },
-  "re:^Chemistry Laboratories (Cret|1941) Wing$|^Chemistry Laboratories$": {
-   "src": "facilities.upenn.edu ChemLab-CretWing (34th & Spruce): red brick, long grouped steel windows with stone sills",
-   "bands": [
-    {
-     "to": 0,
-     "mat": "brick",
-     "color": "#8d4434",
-     "floorH": 4.2,
-     "win": {
-      "type": "ribbon",
-      "col": 1.4,
-      "sill": 0.28,
-      "h": 0.48,
-      "frame": "light",
-      "panes": 3,
-      "span": 0.32
-     }
-    }
-   ],
-   "lines": [
-    {
-     "at": 0.9,
-     "h": 0.25,
-     "color": "#cfc6b4"
-    }
-   ]
-  },
-  "re:^Franklin Building$": {
-   "src": "facilities.upenn.edu bi0155 (Walnut St): dark brown brick piers and spandrels, bronze-tinted strip windows, tan panels near the top",
-   "bands": [
-    {
-     "to": 4.0,
-     "mat": "brick",
-     "color": "#5a3328",
-     "recess": true,
-     "win": {
-      "type": "curtain",
-      "col": 2.0,
-      "frame": "dark",
-      "tint": "bronze"
-     }
-    },
-    {
-     "to": -3.6,
-     "mat": "brick",
-     "color": "#5c3429",
-     "floorH": 3.6,
-     "win": {
-      "type": "ribbon",
-      "col": 1.5,
-      "sill": 0.3,
-      "h": 0.55,
-      "frame": "bronze",
-      "tint": "bronze"
-     }
-    },
-    {
-     "to": 0,
-     "mat": "concrete",
-     "color": "#bba795",
-     "win": {
-      "type": "none"
-     }
-    }
-   ],
-   "pilasters": {
-    "every": 7.5,
-    "width": 0.7,
-    "color": "#5a3328"
-   }
   }
- }
 }

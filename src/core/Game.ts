@@ -105,6 +105,7 @@ export class Game {
     this.character = new Character(playerOutfit(params.get('outfit') ?? settings.outfit), params.has('skin') ? Number(params.get('skin')) : settings.skin, this.style());
     this.configureShadows();
     this.collision.setBoundary(manifest.playable);
+    if (manifest.quad) heroHints.quad = manifest.quad;
     this.chunks = new ChunkManager(manifest, this.collision);
     this.scene.add(this.chunks.root);
     const mobile = matchMedia('(pointer: coarse)').matches;

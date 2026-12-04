@@ -15,6 +15,8 @@ export interface HeroContext {
   /** collision triangles */
   col: ColBuilder;
   seed: number;
+  /** world y of local y = 0 (everything the builder makes is lifted by this): the lowest ground under the footprint */
+  base: number;
   /** facade textures, if the asset pipeline produced any for this slug */
   facades: FacadeInfo[];
   /** extra objects (textured facade meshes etc.) added to the chunk */

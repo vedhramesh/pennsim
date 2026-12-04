@@ -242,6 +242,8 @@ export interface Manifest {
   ao?: { url: string; bytes: number };
   /** where water stands in the rain: low spots on paving, 0..255 on a 1 m raster (puddles.bin) */
   puddles?: { url: string; bytes: number };
+  /** the Quadrangle's houses, passages and terrace (hero 'quad'; build-data + data/quad.json) */
+  quad?: QuadData;
   /** distant tall buildings (Center City etc.) drawn as a backdrop */
   skyline?: { url: string; bytes: number; buildings: number };
   /** lettering from photos: position (px, pz, ground py), facing angle a, and how it looks */
@@ -250,3 +252,39 @@ export interface Manifest {
   facades?: { width: number; rows: number; data: number[]; keys: string[] };
   attribution: string[];
 }
+
+/**
+ * The Quadrangle, read off OSM (its named houses, the passages through them) and the LiDAR
+ * (each house's eave and ridge, the Junior Balcony). Heights are world y; xz is the game's.
+ */
+export interface QuadData {
+  houses: QuadHouse[];
+  passages: QuadPassage[];
+  /** the Junior Balcony: McClelland Hall's flat roof, a terrace over the Lower Quad (index into houses, balustrade gaps) */
+  balcony?: { house: number; gaps: [number, number][] };
+}
+export interface QuadHouse {
+  name: string;
+  /** its share of the Quad's footprint: outer rings (x->z positive area), one per piece */
+  rings: [number, number][][];
+  /** per ring, per edge: -1 on the Quad's outside (street or courtyard), else the neighbouring house's index */
+  nb: number[][];
+  /** world y (LiDAR): eave line on the outside walls, ridge (or flat roof) */
+  eave: number;
+  ridge: number;
+  /** 0 flat, 1 pitched to a ridge, 2 sloped all round up to a flat top */
+  roof: number;
+  /** 'memorial' | 'provost' for the two gate towers; top = the LiDAR's top there */
+  tower?: string;
+  top?: number;
+}
+export interface QuadPassage {
+  name: string;
+  /** where it crosses the outside walls (a = first along the OSM way) */
+  a: [number, number];
+  b: [number, number];
+  w: number;
+  h: number;
+  tower?: string;
+}
+

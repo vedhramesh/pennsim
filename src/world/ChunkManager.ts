@@ -15,7 +15,7 @@ import { LitBuilder } from './LitBuilder';
 import { fetchBundle } from './loader';
 import { buildProps } from './props';
 import { castShadows } from '../render/shadows';
-import { buildBarriers, buildCurbs, buildDoors, buildMarkings, buildStairs, groundMask, layerHeights } from './streetBits';
+import { buildBarriers, buildCurbs, buildDoors, buildMarkings, buildSkirts, buildStairs, groundMask, layerHeights } from './streetBits';
 import { drape } from './drape';
 import { baseUnder, dipAt, dropGroundMask, groundAt, liftRange, terrainIsFlat } from './terrain';
 import { buildWalks } from './walks';
@@ -290,6 +290,7 @@ export class ChunkManager {
       const street = new LitBuilder();
       try {
         buildCurbs(data, street, size);
+        buildSkirts(data, street, size, LAYER_Y);
         buildBarriers(data, street, col);
         buildStairs(data, street, col);
         buildMarkings(data, street, LAYER_Y[GROUND.road] ?? -0.15);

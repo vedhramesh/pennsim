@@ -828,3 +828,36 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
        out) split by an iron handrail, set 1.25 m over the pavement (HeroContext.base, so it sits on
        the real ground); dormers over the recessed bays. Guesses: the terrace's depth and height,
        the bays' size, the flag's design.
+
+129. Round 43 — intersections (Vedh: "a lot of them r glitchy"). Surveyed the 50 core junctions
+     from above and 44 corners at eye level; what was wrong and what changed:
+     - Slits and ledges between paving: sidewalk, path, setts and tree pits each sat at their own
+       height (1.2 cm apart by priority), so every seam between two kinds of paving was a slit you
+       could see the dirt through, or a lip. All paving is now one level (6 cm), with mulch, sports
+       fields and lawn a little lower; where a raised region ends against lower ground it gets a
+       little vertical face (buildSkirts) so there's no gap under its edge.
+     - Feet at curbs: where you are on the ground was looked up on a 1 m grid, so the curb's step
+       could come up to 70 cm before or after the drawn curb (floating over the asphalt or sunk in
+       the kerb at corners). Cells where the ground steps are now looked up exactly, against the
+       ground triangles that touch them.
+     - Slivers: where mapped sidewalks, road buffers and corners don't quite meet, the region
+       clipping left strips of sidewalk, lawn or plain ground under 1.2 m across (or under 1.5 m²)
+       between bits of asphalt, curbed both sides; some grew a street tree in the road. A strip
+       with asphalt on 70% of its edge, and real road on at least 25%, is now road (189 of them,
+       720 m²). Embedded trolley track counts as asphalt; parking doesn't (a planted strip between
+       a road and a lot is real), and lawn between the Amtrak tracks by Penn Park stays lawn.
+     - Medians: 38th St / University Ave are mapped as two one-way carriageways, which leaves a
+       narrow raised strip between them, and you stepped up a curb in the middle of the zebra.
+       Kept the strip (OSM maps a dual carriageway where there's a physical divider; its width
+       here is a guess from the buffers), but a crossing over a raised run under 6 m between
+       asphalt now gets a 3.4 m cut through it at road level, like a real median cut-through
+       (12 crossings). Whether each of those medians has a cut in real life is a guess.
+     - Zebras: bars were laid every 0.9 m from the crossing way's start, so one end could leave up
+       to a metre of bare asphalt before the curb. Now spaced evenly over each stretch of asphalt
+       with the first and last 0.3 m off the curbs, and across trolley track.
+     - A door stood on the pavement at 39th & Chestnut (Hamilton Court's corner): crossings'
+       ends counted as "a path meets a wall here" for doors. They don't any more (21 doors fewer,
+       all at crossing ends).
+     - Checked and left alone: the "boxes in the road" over some crosswalks are signal heads on
+       their mast arms seen from above; the tan planks in the air are falling leaves close to the
+       camera. Quad gates re-probed (87/87); walks across the median cuts both ways.

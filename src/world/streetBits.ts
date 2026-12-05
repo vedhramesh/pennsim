@@ -14,6 +14,7 @@ const isSunk = (t: number) => t === GROUND.road || t === GROUND.parking || t ===
 /** Ground layer heights: asphalt a curb (15 cm) below everything; brick plazas and the bed under
  *  Locust 5.5 cm down (Locust's paving sits ~4 cm down, a couple of inches below the grass). */
 export const LOCUST_Y = -0.04;
+const PAVE_Y = 0.06;
 export function layerHeights(priority: number[]): number[] {
   const y = new Array(16).fill(0);
   priority.forEach((layer, i) => (y[layer] = (priority.length - i) * 0.012));
@@ -23,8 +24,95 @@ export function layerHeights(priority: number[]): number[] {
   y[GROUND.parking] = -CURB + 0.012;
   y[GROUND.brick] = -0.055;
   y[GROUND.water] = -0.45;
-  setSurfaceOffsets({ [GROUND.road]: -CURB, [GROUND.rail]: -CURB, [GROUND.parking]: -CURB + 0.012, [GROUND.brick]: LOCUST_Y });
+  // the paving is all one level: sidewalk, the city's paths and plazas, the setts along the curb and
+  // the tree pits in them used to sit 1-4 cm apart, which left open slits and ledges wherever two
+  // met (the corners of every intersection). The regions don't overlap, so they needn't step apart.
+  for (const t of [GROUND.sidewalk, GROUND.path, GROUND.setts, GROUND.pit]) y[t] = PAVE_Y;
+  y[GROUND.pitch] = 0.036;
+  y[GROUND.mulch] = 0.024;
+  y[GROUND.grass] = 0.012;
+  // and feet stand on what's drawn
+  setSurfaceOffsets({
+    [GROUND.road]: -CURB,
+    [GROUND.rail]: -CURB,
+    [GROUND.parking]: -CURB + 0.012,
+    [GROUND.brick]: LOCUST_Y,
+    [GROUND.sidewalk]: PAVE_Y,
+    [GROUND.path]: PAVE_Y,
+    [GROUND.setts]: PAVE_Y,
+    [GROUND.pit]: PAVE_Y,
+    [GROUND.pitch]: 0.036,
+    [GROUND.mulch]: 0.024,
+  });
   return y;
+}
+
+/**
+ * The edges of the raised ground (paving, beds, pitches): a face from the ground's base up to the
+ * layer's height, facing out, all round every region of that layer. Where the neighbour is as high
+ * the face is hidden under it; where it's lower (lawn) it closes what was an open slit.
+ */
+export function buildSkirts(chunk: ChunkData, lit: LitBuilder, size: number, layerY: number[]): void {
+  const g = chunk.ground;
+  const key = (a: number, b: number, t: number) => {
+    const ax = Math.round(g.xz[a * 2]! * 100);
+    const az = Math.round(g.xz[a * 2 + 1]! * 100);
+    const bx = Math.round(g.xz[b * 2]! * 100);
+    const bz = Math.round(g.xz[b * 2 + 1]! * 100);
+    return (ax < bx || (ax === bx && az < bz) ? `${ax},${az},${bx},${bz}` : `${bx},${bz},${ax},${az}`) + `:${t}`;
+  };
+  const count = new Map<string, number>();
+  const edges: [number, number, number, number][] = [];
+  for (let k = 0; k < g.idx.length; k += 3) {
+    const t = g.type[g.idx[k]!]!;
+    if (isSunk(t) || (layerY[t] ?? 0) < 0.02) continue;
+    for (let e = 0; e < 3; e++) {
+      const a = g.idx[k + e]!;
+      const b = g.idx[k + ((e + 1) % 3)]!;
+      const c = g.idx[k + ((e + 2) % 3)]!;
+      const kk = key(a, b, t);
+      count.set(kk, (count.get(kk) ?? 0) + 1);
+      edges.push([a, b, c, t]);
+    }
+  }
+  const x0 = chunk.meta.i * size;
+  const z0 = chunk.meta.j * size;
+  const onBorder = (x: number, z: number) => Math.abs(x - x0) < 0.02 || Math.abs(x - x0 - size) < 0.02 || Math.abs(z - z0) < 0.02 || Math.abs(z - z0 - size) < 0.02;
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  for (const [a, b, c, t] of edges) {
+    if (count.get(key(a, b, t)) !== 1) continue;
+    const ax = g.xz[a * 2]!;
+    const az = g.xz[a * 2 + 1]!;
+    const bx = g.xz[b * 2]!;
+    const bz = g.xz[b * 2 + 1]!;
+    if (onBorder(ax, az) && onBorder(bx, bz)) continue;
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.02) continue;
+    // outward: away from the triangle's third vertex
+    let nx = -(bz - az) / len;
+    let nz = (bx - ax) / len;
+    if (nx * (g.xz[c * 2]! - ax) + nz * (g.xz[c * 2 + 1]! - az) > 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    const ly = layerY[t]!;
+    const col = t === GROUND.mulch ? [0.27, 0.2, 0.15] : t === GROUND.pitch ? [0.24, 0.36, 0.2] : [0.5, 0.49, 0.46];
+    const steps = Math.max(1, Math.ceil(len / 4));
+    for (let s = 0; s < steps; s++) {
+      const p0x = ax + ((bx - ax) * s) / steps;
+      const p0z = az + ((bz - az) * s) / steps;
+      const p1x = ax + ((bx - ax) * (s + 1)) / steps;
+      const p1z = az + ((bz - az) * (s + 1)) / steps;
+      const h0 = heightAt(p0x, p0z);
+      const h1 = heightAt(p1x, p1z);
+      const q = [V(p0x, h0 - 0.02, p0z), V(p1x, h1 - 0.02, p1z), V(p1x, h1 + ly, p1z), V(p0x, h0 + ly, p0z)];
+      // face outward (toward n): in this order the quad's normal is (-uz, ux)
+      const ux = p1x - p0x;
+      const uz = p1z - p0z;
+      if (-uz * nx + ux * nz > 0) lit.quad(q[0]!, q[1]!, q[2]!, q[3]!, col);
+      else lit.quad(q[1]!, q[0]!, q[3]!, q[2]!, col);
+    }
+  }
 }
 
 /** 1 m raster of ground types (255 = nothing), so feet land on asphalt / sunken brick correctly. */
@@ -56,8 +144,45 @@ export function groundMask(chunk: ChunkData, size: number): void {
       for (let i = Math.max(0, Math.round(lo)); i <= Math.min(size - 1, Math.round(hi) - 1); i++) m[j * size + i] = t;
     }
   }
+  // Cells where the ground steps (a curb, the edge of Locust's sunken brick) are looked up exactly,
+  // against the triangles that touch them: the 1 m raster put the step up to 70 cm off the curb,
+  // so feet floated over the asphalt or sank into the curb at corners.
+  const sunk = (v: number) => v !== 255 && isSunk(v);
+  const edge = new Uint8Array(size * size);
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const v = sunk(m[j * size + i]!);
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          const ii = i + di;
+          const jj = j + dj;
+          if (ii < 0 || jj < 0 || ii >= size || jj >= size) continue;
+          if (sunk(m[jj * size + ii]!) !== v) {
+            edge[j * size + i] = 1;
+            dj = 2;
+            break;
+          }
+        }
+    }
+  const cells = new Map<number, number[]>();
+  for (let k = 0; k < g.idx.length; k += 3) {
+    const xs = [0, 1, 2].map((e) => g.xz[g.idx[k + e]! * 2]! - x0);
+    const zs = [0, 1, 2].map((e) => g.xz[g.idx[k + e]! * 2 + 1]! - z0);
+    const i0 = Math.max(0, Math.floor(Math.min(...xs)));
+    const i1 = Math.min(size - 1, Math.floor(Math.max(...xs)));
+    const j0 = Math.max(0, Math.floor(Math.min(...zs)));
+    const j1 = Math.min(size - 1, Math.floor(Math.max(...zs)));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const c = j * size + i;
+        if (!edge[c]) continue;
+        const l = cells.get(c);
+        if (l) l.push(k);
+        else cells.set(c, [k]);
+      }
+  }
   setMaskSize(size);
-  registerGroundMask(chunk.meta.i, chunk.meta.j, size, m);
+  registerGroundMask(chunk.meta.i, chunk.meta.j, size, m, { cells, xz: g.xz, idx: g.idx, type: g.type });
 }
 
 /** Curb faces + a granite top strip along every asphalt boundary edge (not along chunk borders). */

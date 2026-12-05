@@ -15,15 +15,46 @@ interface Grid {
 let grid: Grid | null = null;
 let minY = 0;
 const decks: ((x: number, z: number) => number | null)[] = [];
-const masks = new Map<string, { size: number; m: Uint8Array }>();
+const masks = new Map<string, { size: number; m: Uint8Array; fine?: FineMask }>();
 /** walkable-surface offset per ground type (255 = none): asphalt sits a curb down, Locust a couple of inches */
 const OFFSET = new Float32Array(256);
 
 export function setSurfaceOffsets(table: Record<number, number>): void {
   for (const [k, v] of Object.entries(table)) OFFSET[+k] = v;
 }
-export function registerGroundMask(i: number, j: number, size: number, m: Uint8Array): void {
-  masks.set(`${i}_${j}`, { size, m });
+/** the triangles touching the cells where the ground steps, for an exact lookup there */
+export interface FineMask {
+  cells: Map<number, number[]>;
+  xz: Float32Array;
+  idx: Uint32Array;
+  type: Uint8Array;
+}
+export function registerGroundMask(i: number, j: number, size: number, m: Uint8Array, fine?: FineMask): void {
+  masks.set(`${i}_${j}`, { size, m, fine });
+}
+/** The raster's type at a cell, or where the ground steps, the type of the triangle under (x, z). */
+function cellType(e: { size: number; m: Uint8Array; fine?: FineMask }, li: number, lj: number, x: number, z: number): number {
+  const c = lj * e.size + li;
+  const tris = e.fine?.cells.get(c);
+  if (tris) {
+    const { xz, idx, type } = e.fine!;
+    for (const k of tris) {
+      const a = idx[k]!;
+      const b = idx[k + 1]!;
+      const d = idx[k + 2]!;
+      const ax = xz[a * 2]!;
+      const az = xz[a * 2 + 1]!;
+      const bx = xz[b * 2]!;
+      const bz = xz[b * 2 + 1]!;
+      const dx = xz[d * 2]!;
+      const dz = xz[d * 2 + 1]!;
+      const s1 = (bx - ax) * (z - az) - (bz - az) * (x - ax);
+      const s2 = (dx - bx) * (z - bz) - (dz - bz) * (x - bx);
+      const s3 = (ax - dx) * (z - dz) - (az - dz) * (x - dx);
+      if ((s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0)) return type[a]!;
+    }
+  }
+  return e.m[c]!;
 }
 export function dropGroundMask(i: number, j: number): void {
   masks.delete(`${i}_${j}`);
@@ -40,7 +71,7 @@ export function groundTypeAt(x: number, z: number): number {
   if (!e) return 255;
   const li = Math.min(e.size - 1, Math.floor(x - i * e.size));
   const lj = Math.min(e.size - 1, Math.floor(z - j * e.size));
-  return e.m[lj * e.size + li]!;
+  return cellType(e, li, lj, x, z);
 }
 // ---------------- lawn unevenness: gentle lumps (about ±4 cm) that fade out 1-2 m from any paving
 const GRASS = 1;
@@ -98,7 +129,7 @@ function surfaceOffset(x: number, z: number): number {
   if (!e) return 0;
   const li = Math.min(e.size - 1, Math.floor(x - i * e.size));
   const lj = Math.min(e.size - 1, Math.floor(z - j * e.size));
-  const t = e.m[lj * e.size + li]!;
+  const t = cellType(e, li, lj, x, z);
   return t === GRASS ? OFFSET[t]! + grassBumpAt(x, z) : OFFSET[t]!;
 }
 

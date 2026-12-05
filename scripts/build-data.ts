@@ -1190,7 +1190,7 @@ function parkingSide(t: Record<string, string>, side: 'left' | 'right'): boolean
   return /^(lane|street_side|parallel|on_street|half_on_kerb|on_kerb|yes)$/.test(v);
 }
 const roadLines: RoadLine[] = [];
-const pathLines: { pts: Pt[]; half: number; brick: boolean; name?: string; bridge: boolean }[] = [];
+const pathLines: { pts: Pt[]; half: number; brick: boolean; name?: string; bridge: boolean; crossing?: boolean }[] = [];
 /** Penn's brick walks, kept as centerlines so the client can lay path-aligned paving on them. style 1 = Locust Walk */
 const walkLines: { pts: Pt[]; half: number; style: number }[] = [];
 /** Locust Walk sits this far below the doors and lawns beside it (m)... */
@@ -1276,7 +1276,7 @@ if (osm) {
       }
       const def = /Locust Walk/i.test(t.name ?? '') ? 10 : /Walk$/i.test(t.name ?? '') ? 6 : PATH_W[t.highway]!;
       const half = widthOf(t, def) / 2;
-      pathLines.push({ pts: l.pts, half, brick, name: t.name, bridge: !!t.bridge && t.bridge !== 'no' });
+      pathLines.push({ pts: l.pts, half, brick, name: t.name, bridge: !!t.bridge && t.bridge !== 'no', crossing: t.footway === 'crossing' });
       if (!isBridge) for (const pc of bufferPolylinePieces(l.pts, half)) addSrc(brick ? GROUND.brick : GROUND.path, pc);
     } else if (t.railway && /^(rail|light_rail|tram|narrow_gauge)$/.test(t.railway)) {
       for (const pc of bufferPolylinePieces(l.pts, widthOf(t, 3.4) / 2)) addSrc(GROUND.rail, pc);
@@ -1907,6 +1907,113 @@ if (osm) {
   }
   process.stdout.write('\n');
   log(`unmapped campus ground turned to lawn: ${(lawnFill / 1e4).toFixed(1)} ha; paved from the city's map: ${(plazaFill / 1e4).toFixed(1)} ha`);
+}
+
+// ---- intersections. Two kinds of junk the region clipping leaves where streets meet: slivers of
+// sidewalk, lawn or plain ground a hand's width across between two bits of asphalt (the mapped
+// sidewalks, road buffers and corners don't quite meet), which stood up as curbed fins and ledges
+// and grew street trees in the road; and crossings that run over a raised median, where you stepped
+// up a curb in the middle of the zebra. Slivers go to road; a crossing over a short raised run gets
+// a cut through it at road level, as real median cut-throughs are.
+if (osm) {
+  // (embedded trolley track counts as asphalt, as 38th St's carriageways have it between them, but
+  // a strip has to touch actual road too: lawn between the Amtrak tracks by Penn Park stays lawn;
+  // and a planted strip between a road and a parking lot is real, so parking doesn't count)
+  let nSliver = 0;
+  let aSliver = 0;
+  const slivers = () => {
+    for (const ch of chunks.values()) {
+      const regs = ch.ground?.regions;
+      const road = regs?.get(GROUND.road);
+      if (!regs || !road) continue;
+      const x0 = ch.i * C;
+      const z0 = ch.j * C;
+      const onBorder = (p: Pt) => Math.min(p[0] - x0, x0 + C - p[0], p[1] - z0, z0 + C - p[1]) < 0.05;
+      const rail = regs.get(GROUND.rail);
+      const sunkAt = (p: Pt) => (pointInMulti(p, road) ? 2 : rail && pointInMulti(p, rail) ? 1 : 0);
+      const moved: Poly[] = [];
+      for (const [layer, region] of [...regs]) {
+        if ([GROUND.road, GROUND.rail, GROUND.parking, GROUND.water, GROUND.brick].includes(layer as never)) continue;
+        const keep: Poly[] = [];
+        for (const poly of region) {
+          const a = multiArea([poly]);
+          let per = 0;
+          for (const ring of poly) for (let k = 0; k < ring.length; k++) per += Math.hypot(ring[(k + 1) % ring.length]![0] - ring[k]![0], ring[(k + 1) % ring.length]![1] - ring[k]![1]);
+          // tiny, or under 1.2 m across (2·area/perimeter)
+          if (!(a < 1.5 || (2 * a) / (per || 1) < 1.2)) {
+            keep.push(poly);
+            continue;
+          }
+          // how much of its edge has asphalt on the far side (the chunk's own edges don't count)
+          let n = 0;
+          let on = 0;
+          let onRoad = 0;
+          for (const ring of poly)
+            for (let k = 0; k < ring.length; k++) {
+              const A = ring[k]!;
+              const B = ring[(k + 1) % ring.length]!;
+              const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+              if (L < 1e-3) continue;
+              const nx = -(B[1] - A[1]) / L;
+              const nz = (B[0] - A[0]) / L;
+              for (let t = 0.25; t < L; t += 0.5) {
+                const m: Pt = [A[0] + ((B[0] - A[0]) * t) / L, A[1] + ((B[1] - A[1]) * t) / L];
+                if (onBorder(m)) continue;
+                let q: Pt = [m[0] + nx * 0.2, m[1] + nz * 0.2];
+                if (pointInMulti(q, [poly])) q = [m[0] - nx * 0.2, m[1] - nz * 0.2];
+                n++;
+                const sk = sunkAt(q);
+                if (sk) on++;
+                if (sk === 2) onRoad++;
+              }
+            }
+          if (n >= 2 && on / n >= 0.7 && onRoad / n >= 0.25) {
+            moved.push(poly);
+            nSliver++;
+            aSliver += a;
+          } else keep.push(poly);
+        }
+        if (keep.length !== region.length) {
+          if (keep.length) regs.set(layer, keep);
+          else regs.delete(layer);
+        }
+      }
+      if (moved.length) regs.set(GROUND.road, union([...road, ...moved]));
+    }
+  };
+  slivers();
+  // crossings over a short raised run between asphalt: cut it down to the road
+  let nCut = 0;
+  const raised = new Set<number>([GROUND.sidewalk, GROUND.path, GROUND.setts, GROUND.pit, GROUND.grass, GROUND.mulch, GROUND.base]);
+  for (const l of osm.lines) {
+    if (l.tags.footway !== 'crossing' && l.tags.highway !== 'crossing') continue;
+    const sp = samplePolyline(l.pts, 0.2, 0.1);
+    const t = sp.map((q) => layerAt(q.p));
+    const tar = (k: number) => t[k] === GROUND.road || t[k] === GROUND.rail;
+    for (let i = 1; i < sp.length; i++) {
+      if (!tar(i - 1) || tar(i)) continue;
+      let j = i;
+      while (j < sp.length && !tar(j) && raised.has(t[j]!)) j++;
+      if (j >= sp.length || !tar(j) || (j - i) * 0.2 > 6) continue;
+      const a = sp[i - 1]!.p;
+      const b = sp[j]!.p;
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const ux = (b[0] - a[0]) / L;
+      const uz = (b[1] - a[1]) / L;
+      // 0.3 m past each side, 3.4 m wide (the zebra's bars are 3.2)
+      const A: Pt = [a[0] - ux * 0.3, a[1] - uz * 0.3];
+      const B: Pt = [b[0] + ux * 0.3, b[1] + uz * 0.3];
+      const nx = -uz * 1.7;
+      const nz = ux * 1.7;
+      stampGround(GROUND.road, [[[A[0] + nx, A[1] + nz], [B[0] + nx, B[1] + nz], [B[0] - nx, B[1] - nz], [A[0] - nx, A[1] - nz]]]);
+      nCut++;
+      for (let k = i; k < j; k++) t[k] = GROUND.road;
+      i = j;
+    }
+  }
+  // and the scraps a cut leaves
+  if (nCut) slivers();
+  log(`intersections: ${nSliver} slivers between asphalt turned to road (${aSliver.toFixed(0)} m²); ${nCut} crossings cut through raised medians`);
 }
 
 function layerAt(p: Pt): number {
@@ -3036,7 +3143,8 @@ if (osm) {
   {
     const cands: { p: Pt; half: number; y?: number }[] = [];
     for (const pt of osm.points) if (pt.tags.entrance || pt.tags.door) cands.push({ p: pt.p, half: 0.8 });
-    for (const pl of pathLines) if (!pl.bridge) for (const e of [pl.pts[0]!, pl.pts[pl.pts.length - 1]!]) cands.push({ p: e, half: pl.half });
+    // (not a crossing's ends: they meet the sidewalk, and one ending by Hamilton Court's corner stood a door on the pavement)
+    for (const pl of pathLines) if (!pl.bridge && !pl.crossing) for (const e of [pl.pts[0]!, pl.pts[pl.pts.length - 1]!]) cands.push({ p: e, half: pl.half });
     for (const w of walkLines) for (const e of [w.pts[0]!, w.pts[w.pts.length - 1]!]) cands.push({ p: e, half: Math.min(w.half, 2) });
     for (const st of stairTops) cands.push({ p: st.p, half: st.half, y: st.y });
     const placed = new Map<string, Pt[]>();
@@ -3479,13 +3587,38 @@ if (osm) {
   let nMk = 0;
   for (const l of osm.lines) {
     if (l.tags.footway !== 'crossing' && l.tags.highway !== 'crossing') continue;
-    // stripes run along the road: lay bars across the crossing way every 0.9 m, only on asphalt
-    for (const sp of samplePolyline(l.pts, 0.9, 0.45)) {
-      if (layerAt(sp.p) !== GROUND.road) continue;
-      const ux = Math.cos(sp.dir);
-      const uz = Math.sin(sp.dir);
-      pushQuad([sp.p[0] - ux * 0.22, sp.p[1] - uz * 0.22], [sp.p[0] + ux * 0.22, sp.p[1] + uz * 0.22], 1.6, MARK.white);
-      nMk++;
+    // stripes run along the road: bars 0.45 m wide laid across the crossing way, spaced evenly over
+    // each stretch of asphalt (or trolley track) so the first and last sit 0.3 m off the curbs.
+    // (Sampling every 0.9 m from the way's start left up to a metre of bare asphalt at one end.)
+    const st = 0.1;
+    const sp = samplePolyline(l.pts, st, st / 2);
+    const on = sp.map((q) => {
+      const t = layerAt(q.p);
+      return t === GROUND.road || t === GROUND.rail;
+    });
+    for (let i = 0; i < sp.length; i++) {
+      if (!on[i]) continue;
+      let j = i;
+      while (j + 1 < sp.length && on[j + 1]) j++;
+      // in sample units: the run spans [i - 0.5, j + 0.5]
+      const lo = i - 0.5;
+      const span = j - i + 1;
+      const inset = (0.3 + 0.225) / st;
+      const room = span - 2 * inset;
+      const n = room < 0 ? (span * st > 0.6 ? 1 : 0) : Math.round((room * st) / 0.9) + 1;
+      for (let k = 0; k < n; k++) {
+        const f = n === 1 ? lo + span / 2 : lo + inset + (room * k) / (n - 1);
+        const k0 = Math.max(i, Math.min(j, Math.floor(f)));
+        const k1 = Math.min(j, k0 + 1);
+        const w = Math.max(0, Math.min(1, f - k0));
+        const p: Pt = [sp[k0]!.p[0] * (1 - w) + sp[k1]!.p[0] * w, sp[k0]!.p[1] * (1 - w) + sp[k1]!.p[1] * w];
+        const dir = sp[Math.round(Math.max(i, Math.min(j, f)))]!.dir;
+        const ux = Math.cos(dir);
+        const uz = Math.sin(dir);
+        pushQuad([p[0] - ux * 0.225, p[1] - uz * 0.225], [p[0] + ux * 0.225, p[1] + uz * 0.225], 1.6, MARK.white);
+        nMk++;
+      }
+      i = j;
     }
   }
   for (const r of roadLines) {

@@ -795,3 +795,36 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
        the walls), no random ones; the Little Quad's iron fence along Hamilton Walk with a gate.
      Guesses flagged: window spacing, the gable shape and which ends get one, the balcony gaps,
      the landing outlines, McClelland's face (generic windows).
+128. Round 42 — Quad gates, the Quad's walks, Locust's bench pockets, Houston Hall's Spruce front.
+     - Gates: you could slip past the edge of a passage's opening into the hollow building, and
+       snag on corners. Probed with 87 approaches (every passage end, seven angles each way, starts
+       clear of the buildings): the fixes are (1) each passage cuts every outside wall in its
+       strip within 1.6 m of either end, not just the edge its OSM point is on (they sit on jogs
+       and where two houses meet); (2) the passage's sides are solid 0.5 m slabs run out to where
+       each side line crosses the outermost wall; (3) ColBuilder.quad drops walls of no length (a
+       zero-length wall is a pole you stop dead on; one stood in the Memorial Gate's inner mouth).
+       Also OSM steps inside the Quad's footprint are skipped (Foerderer's sat in its passage).
+       All 87 pass, plus the balcony route and both flights of steps.
+     - The Quad's walks (Vedh's photo): every OSM footway in its courtyards is paved with dark grey
+       pavers edged with light granite (walk style 4; OSM tags the Lower Quad's as brick: overridden,
+       on Vedh's "every main walk"). Where a range is within 6.5 m on one side, that side gets a
+       ground-cover bed up to the wall with small multi-stemmed trees (new prop), the other a 2.4 m
+       strip of granite setts with tall trees every 6 m and a backless slatted bench (new prop)
+       square to the walk between each pair; the city's ragged paving outline is kept off the lawn
+       beyond. Not over the steps and landings, no trees or benches within 4.5 m of a passage. Each
+       house got a round-headed oak door in a stone surround with lanterns, on its longest
+       courtyard wall (which wall is a guess). LiDAR courtyard trees within 4.5 m of a row tree go.
+     - Locust's bench pockets: each OSM bench / waste basket within reach of Locust's edge stands in
+       a pocket cut into the bed (2.3 x 0.95 m for a bench, 1.2 x 0.85 for a can), paved like the
+       walk (the ribbon carried out), sunk to the walk's level, the curb run round it, the thing
+       flush with the walk and facing it. OSM has only 3 benches and 10 cans along Locust; 7
+       pockets came out (the rest overlap, sit at a walk's end or on a crossing path).
+     - Houston Hall (Vedh's photo of the Spruce front): the entrance was on the wrong wall (the
+       longest south wall, the west wing); now the footprint's little canted bay. Tudor-arched oak
+       double door, lanterns, four-light window over it, curved parapet gable with a window, ball
+       finials and a red-and-blue flag (no arms on it); quoins up the front's corners; two-storey
+       canted bays on the wings' inner faces; a terrace on a rubble wall between the wings with a
+       balustrade of turned balusters and ball-finialed piers, seven steps (the lowest splaying
+       out) split by an iron handrail, set 1.25 m over the pavement (HeroContext.base, so it sits on
+       the real ground); dormers over the recessed bays. Guesses: the terrace's depth and height,
+       the bays' size, the flag's design.

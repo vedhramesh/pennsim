@@ -22,7 +22,7 @@ export class ChunkData {
   readonly parts: BuildingPart[] = [];
   readonly ground: { xz: Float32Array; type: Uint8Array; idx: Uint32Array };
   readonly props: { xz: Float32Array; kind: Uint8Array; scale: Uint8Array; rot: Uint8Array };
-  readonly walks: { start: Uint32Array; xz: Float32Array; u: Float32Array; half: Float32Array; style: Uint8Array; coff: Float32Array | null } | null;
+  readonly walks: { start: Uint32Array; xz: Float32Array; u: Float32Array; half: Float32Array; style: Uint8Array; coff: Float32Array | null; pock: Float32Array | null } | null;
   readonly barriers: { start: Uint32Array; xz: Float32Array; kind: Uint8Array; h: Float32Array } | null;
   readonly stairs: { start: Uint32Array; xz: Float32Array; info: Float32Array } | null;
   readonly marks: { q: Float32Array; kind: Uint8Array } | null;
@@ -62,7 +62,7 @@ export class ChunkData {
     }
     this.ground = { xz: a.g_xz, type: a.g_type, idx: a.g_idx };
     this.props = { xz: a.pr_xz, kind: a.pr_kind, scale: a.pr_scale, rot: a.pr_rot };
-    this.walks = a.wk_start ? { start: a.wk_start, xz: a.wk_xz, u: a.wk_u, half: a.wk_half, style: a.wk_style, coff: a.wk_coff ?? null } : null;
+    this.walks = a.wk_start ? { start: a.wk_start, xz: a.wk_xz, u: a.wk_u, half: a.wk_half, style: a.wk_style, coff: a.wk_coff ?? null, pock: a.wk_pock ?? null } : null;
     this.barriers = a.bl_start ? { start: a.bl_start, xz: a.bl_xz, kind: a.bl_kind, h: a.bl_h } : null;
     this.stairs = a.st_start ? { start: a.st_start, xz: a.st_xz, info: a.st_info } : null;
     this.marks = a.mk_q ? { q: a.mk_q, kind: a.mk_kind } : null;

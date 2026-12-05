@@ -34,6 +34,7 @@ import {
   type Shape,
   type UV,
 } from './arch';
+import { rawHeightAt } from '../world/terrain';
 import { registerHero } from './index';
 import { COL, centroid, closestOnRing, insetRing, pointInRing, ringsOf, roofBand, simplifyRing, style, stringCourse, type Ring } from './kit';
 import type { HeroContext } from './types';
@@ -306,8 +307,15 @@ registerHero('cohen-hall', (ctx) => {
 
 // ------------------------------------------------------------------ Houston Hall (1896)
 // Photos: grey schist with limestone trim, Tudor Gothic: mullioned and transomed square windows in
-// stone surrounds, a steep slate roof, two steep cross gables on the Spruce Street front, a centre
-// entrance bay with a curved parapet gable over a round-arched door, a broad flight of steps.
+// stone surrounds, a steep slate roof, two steep cross gables on the Spruce Street front, a broad
+// flight of steps. Vedh's photo of the Spruce Street front (round 42): the entrance bay in the
+// middle (the footprint's little canted bay) with a Tudor-arched oak double door with leaded
+// lights and a lantern either side, a four-light window over it, and a curved parapet gable with
+// a small window, ball finials and the Penn flag on a pole; the gabled wings either side with
+// quoined corners and a two-storey canted bay window on their inner faces; between the wings a
+// terrace on a rubble stone wall with a balustrade of fat turned balusters, and the steps up to it
+// split by an iron handrail; slate dormers and two stone chimneys. Not measured: the terrace's
+// depth and height, the bays' size.
 registerHero('houston-hall', (ctx) => {
   const rings = ringsOf(ctx);
   const outer = rings[0]!;
@@ -315,25 +323,31 @@ registerHero('houston-hall', (ctx) => {
   const eave = 9.6;
   const s: WallStyle = { ...solid(style(ctx, part, 'stone', 4.2, eave)), tint: 0x8c8a82 };
   const grey: C3 = [0.55, 0.54, 0.5];
+  const rubble: C3 = [0.45, 0.44, 0.41];
   const lime: C3 = [0.8, 0.78, 0.71];
-  const dress: Dress = { reveal: [0.47, 0.46, 0.43], trim: lime, frame: [0.85, 0.84, 0.8], door: [0.35, 0.22, 0.13] };
-  const fr = frontEdge(outer, 0, 1);
+  const pave: C3 = [0.63, 0.62, 0.59];
+  const dress: Dress = { reveal: [0.47, 0.46, 0.43], trim: lime, frame: [0.85, 0.84, 0.8], door: [0.47, 0.27, 0.12] };
+  // the entrance bay: the south-facing edge nearest the middle of the Spruce front
+  const fr = frontEdge(outer, 0, 1, entranceBay(outer) ?? centreFront(outer));
+  const f = fr.f;
+  const uC = f.len / 2;
+  // the terrace (and the door sill) stands 1.25 m over the pavement at the foot of the steps
+  const foot = xz(f, uC, 2.4 + 7 * 0.34 + 0.5);
+  const G = rawHeightAt(foot[0], foot[1]) - ctx.base;
+  const T = G + 1.25;
   const rows: Row[] = [
-    { y: 1.5, h: 2.5, w: 2.3, shape: 'rect', lights: 3, transom: 0.64, surround: true, sill: true },
-    { y: 5.7, h: 2.3, w: 2.3, shape: 'rect', lights: 3, transom: 0.64, surround: true, sill: true },
+    { y: T + 0.8, h: 2.5, w: 2.3, shape: 'rect', lights: 4, transom: 0.64, surround: true, sill: true },
+    { y: 6.0, h: 2.2, w: 2.3, shape: 'rect', lights: 4, transom: 0.7, surround: true, sill: true },
   ];
+  const door: Opening = { u: uC, y: T, w: 2.0, h: 3.0, shape: 'tudor', kind: 'door', depth: 0.45, surround: true, hood: true, lights: 2 };
+  const over: Opening = { u: uC, y: 5.4, w: Math.min(2.8, f.len - 0.6), h: 2.4, shape: 'rect', lights: 4, transom: 0.62, surround: true, sill: true };
   facadeRings(
     ctx,
     rings,
     0,
     eave,
     s,
-    (f, ri, ei) => {
-      const isFront = ri === 0 && ei === fr.edge;
-      const ops = rowsFor(f, 4.6, rows, (u) => isFront && Math.abs(u - fr.u) < 3.8);
-      if (isFront) ops.push({ u: fr.u, y: 1.0, w: 1.9, h: 3.1, shape: 'round', kind: 'door', depth: 0.5, surround: true });
-      return ops;
-    },
+    (g, ri, ei) => (ri === 0 && ei === fr.edge ? [door, over] : rowsFor(g, 4.6, rows)),
     dress,
   );
   ctx.col.cap(rings, eave);
@@ -342,10 +356,19 @@ registerHero('houston-hall', (ctx) => {
     const r = clean(r0);
     band(ctx.lit, r, edgeNormals(r), -0.02, 0.14, eave - 0.35, eave, lime, lime, grey);
   }
-  const f = fr.f;
-  // cross gables over the two end wings that stand forward either side of the entrance (old photo):
-  // the nearest south-facing wall on each side of the centre, 9 m or more long
-  const fc = xz(f, fr.u);
+  // quoins: long and short stones up the corners of the front's walls
+  for (let i = 0; i < outer.length; i++) {
+    const g = frame(outer[i]!, outer[(i + 1) % outer.length]!);
+    if (g.nz < 0.5 || g.len < 2) continue;
+    for (let k = 0; (k + 1) * 0.34 < eave; k++) {
+      const L = k % 2 ? 0.32 : 0.6;
+      const y = k * 0.34;
+      ledge(ctx.lit, g.ax, g.az, g.tx, g.tz, g.nx, g.nz, 0, Math.min(L, g.len / 2), y + 0.02, y + 0.32, 0.04, lime, 5);
+      ledge(ctx.lit, g.ax, g.az, g.tx, g.tz, g.nx, g.nz, g.len - Math.min(L, g.len / 2), g.len, y + 0.02, y + 0.32, 0.04, lime, 5);
+    }
+  }
+  // the wings: the nearest long south-facing wall each side of the entrance, with their gables
+  const fc = xz(f, uC);
   for (const s2 of [-1, 1]) {
     let best: { g: Frame; d: number } | null = null;
     for (let i = 0; i < outer.length; i++) {
@@ -354,36 +377,243 @@ registerHero('houston-hall', (ctx) => {
       if (g.len < 9 || g.nz < 0.8) continue;
       const m = xz(g, g.len / 2);
       const along = (m[0] - fc[0]) * f.tx + (m[1] - fc[1]) * f.tz;
-      if (along * s2 < 8 || Math.abs(along) > 40) continue;
+      if (along * s2 < 6 || Math.abs(along) > 40) continue;
       if (!best || Math.abs(along) < best.d) best = { g, d: Math.abs(along) };
     }
     if (best) crossGable(ctx, best.g, best.g.len / 2, Math.min(12, best.g.len - 1), eave, 6.6, 10, grey, COL.slate, dress, lime);
   }
-  // centre bay: curved parapet gable, door, window
-  const cb = shifted(f, 0.45);
+  // the wings' inner faces: the first wall square to the entrance either way along the front
+  const innerFace = (dir: 1 | -1): { g: Frame; u: number } | null => {
+    for (let k = 1; k < 8; k++) {
+      const i = (((dir > 0 ? fr.edge - k : fr.edge + k) % outer.length) + outer.length) % outer.length;
+      const g = frame(outer[i]!, outer[(i + 1) % outer.length]!);
+      if (g.len < 1.8) continue;
+      // faces along the front, toward the entrance
+      if ((g.nx * f.tx + g.nz * f.tz) * dir > 0.8) {
+        const m = xz(g, g.len / 2);
+        return { g, u: (m[0] - f.ax) * f.tx + (m[1] - f.az) * f.tz };
+      }
+    }
+    return null;
+  };
+  const faceL = innerFace(-1);
+  const faceR = innerFace(1);
+  // (u runs along the entrance bay's wall, which way round depends on the ring)
+  const uL = Math.min(faceL?.u ?? uC - 6, faceR?.u ?? uC + 6) + 0.05;
+  const uR = Math.max(faceL?.u ?? uC - 6, faceR?.u ?? uC + 6) - 0.05;
+  // two-storey canted bay windows on the wings' inner faces
+  for (const fcw of [faceL, faceR]) {
+    if (!fcw) continue;
+    const g = fcw.g;
+    const w = Math.min(2.4, g.len - 0.4);
+    const u0 = g.len / 2 - w / 2;
+    const u1 = g.len / 2 + w / 2;
+    const p = 0.75;
+    const q = 0.45;
+    const P = (u: number, o: number): [number, number] => xz(g, u, o);
+    const facets: [[number, number], [number, number]][] = [
+      [P(u0, 0), P(u0 + q, p)],
+      [P(u0 + q, p), P(u1 - q, p)],
+      [P(u1 - q, p), P(u1, 0)],
+    ];
+    for (const [a2, b2] of facets) {
+      const h = frame(a2, b2);
+      const glassW = Math.max(0.3, h.len - 0.34);
+      const wins: Opening[] = [T + 0.8, 6.0].map((y) => ({ u: h.len / 2, y, w: glassW, h: 2.2, shape: 'rect' as Shape, lights: h.len > 1.2 ? 2 : 1, transom: 0.65, surround: false, sill: false }));
+      litFace(ctx.lit, h, 0, [[0, T], [h.len, T], [h.len, eave - 0.7], [0, eave - 0.7]], wins.map(outline), grey);
+      for (const o of wins) dressOpening(ctx.lit, h, o, dress);
+      // stone mullion posts at the angles, a string course between the storeys
+      ledge(ctx.lit, h.ax, h.az, h.tx, h.tz, h.nx, h.nz, -0.06, 0.12, T, eave - 0.7, 0.05, lime);
+      ledge(ctx.lit, h.ax, h.az, h.tx, h.tz, h.nx, h.nz, -0.02, h.len + 0.02, 4.9, 5.25, 0.06, lime);
+    }
+    // its roof: a stone cap
+    ctx.lit.prism([P(u0, 0), P(u0 + q, p + 0.08), P(u1 - q, p + 0.08), P(u1, 0)], eave - 0.7, eave - 0.45, lime);
+    ctx.col.quad(...P(u0, 0), ...P(u0 + q, p), T, eave - 0.7);
+    ctx.col.quad(...P(u0 + q, p), ...P(u1 - q, p), T, eave - 0.7);
+    ctx.col.quad(...P(u1 - q, p), ...P(u1, 0), T, eave - 0.7);
+  }
+  // the terrace between the wings, 2.4 m out past the entrance, on a rubble wall
+  const D = 2.4;
+  const back = -3.5;
+  const corner = (u: number, o: number) => xz(f, u, o);
+  const ter: [number, number][] = [corner(uL, back), corner(uR, back), corner(uR, D), corner(uL, D)];
+  ctx.lit.cap(ter, T, pave);
+  ctx.col.cap([ter], T);
+  const front = shifted(f, D);
+  const ws = 4.4; // the steps' width
+  litFace(ctx.lit, front, 0, [[uL, G - 0.6], [uR, G - 0.6], [uR, T], [uL, T]], [], rubble);
+  ctx.col.quad(...corner(uL, D), ...corner(uR, D), G - 0.6, T);
+  for (const u of [uL, uR]) {
+    // the terrace's ends, where they stand out past the wings (drawn both ways round)
+    const a2 = corner(u, D);
+    const b2 = corner(u, back);
+    for (const g of [frame(b2, a2), frame(a2, b2)]) litFace(ctx.lit, g, 0, [[0, G - 0.6], [g.len, G - 0.6], [g.len, T], [0, T]], [], rubble);
+    ctx.col.quad(a2[0], a2[1], b2[0], b2[1], G - 0.6, T);
+  }
+  // the balustrade along the front (a gap for the steps), with piers and ball finials
+  const runs: [number, number][] = [
+    [uL + 0.3, uC - ws / 2 - 0.3],
+    [uC + ws / 2 + 0.3, uR - 0.3],
+  ];
+  // (the balustrade's centre line 0.25 m in from the terrace's edge: nowhere to stand outside it)
+  const bal = shifted(f, D - 0.25);
+  const plinth = shifted(f, D - 0.43);
+  const coping = shifted(f, D - 0.46);
+  for (const [u0, u1] of runs) {
+    if (u1 - u0 < 0.6) continue;
+    ledge(ctx.lit, plinth.ax, plinth.az, f.tx, f.tz, f.nx, f.nz, u0, u1, T, T + 0.2, 0.36, lime);
+    const n = Math.max(1, Math.floor((u1 - u0) / 0.32));
+    for (let k = 0; k < n; k++) {
+      const u = u0 + ((u1 - u0) * (k + 0.5)) / n;
+      const c = xz(bal, u, 0);
+      lathe(ctx.lit, c[0], c[1], [[0.07, T + 0.2], [0.11, T + 0.3], [0.13, T + 0.45], [0.09, T + 0.62], [0.06, T + 0.72], [0.09, T + 0.8], [0.09, T + 0.82]], 6, lime);
+    }
+    ledge(ctx.lit, coping.ax, coping.az, f.tx, f.tz, f.nx, f.nz, u0 - 0.02, u1 + 0.02, T + 0.82, T + 0.98, 0.42, lime);
+    const a2 = xz(bal, u0, 0);
+    const b2 = xz(bal, u1, 0);
+    ctx.col.quad(a2[0], a2[1], b2[0], b2[1], T, T + 1.0);
+  }
+  for (const u of [uL + 0.05, uC - ws / 2 - 0.3, uC + ws / 2 + 0.3, uR - 0.05]) {
+    const c = xz(bal, u, 0);
+    ctx.lit.box(c[0] - 0.27, T, c[1] - 0.27, c[0] + 0.27, T + 1.1, c[1] + 0.27, lime, 0, -Math.atan2(f.tz, f.tx), c[0], c[1]);
+    ctx.lit.box(c[0] - 0.32, T + 1.1, c[1] - 0.32, c[0] + 0.32, T + 1.2, c[1] + 0.32, lime, 0, -Math.atan2(f.tz, f.tx), c[0], c[1]);
+    lathe(ctx.lit, c[0], c[1], [[0.12, T + 1.2], [0.22, T + 1.34], [0.27, T + 1.52], [0.22, T + 1.7], [0.1, T + 1.8], [0.01, T + 1.82]], 8, lime);
+    ctx.col.post(c[0], c[1], 0.3, T + 1.2, 4, 0);
+  }
+  // the steps down to the street, and the iron handrail up their middle
+  const nSt = 7;
+  const rise = (T - G) / nSt;
+  for (let k = 0; k < nSt; k++) {
+    const top = T - k * rise;
+    const g = shifted(front, k * 0.34);
+    // the lowest steps splay out a little wider
+    const w = ws + Math.max(0, k - 3) * 0.5;
+    ledge(ctx.lit, g.ax, g.az, f.tx, f.tz, f.nx, f.nz, uC - w / 2, uC + w / 2, k === nSt - 1 ? G - 0.4 : top - rise, top, 0.34, pave);
+    const p = [xz(front, uC - w / 2, k * 0.34), xz(front, uC + w / 2, k * 0.34), xz(front, uC + w / 2, (k + 1) * 0.34), xz(front, uC - w / 2, (k + 1) * 0.34)];
+    for (let i = 0; i < 4; i++) ctx.col.quad(p[i]![0], p[i]![1], p[(i + 1) % 4]![0], p[(i + 1) % 4]![1], G - 0.4, top);
+    ctx.col.cap([p], top);
+  }
+  const run = nSt * 0.34;
+  const railA = at(f, uC, T + 0.95, D - 0.3);
+  const railB = at(f, uC, G + rise + 0.95, D + run - 0.2);
+  bar(ctx, railA, railB, 0.03, COL.iron);
+  for (const [o, y] of [[D - 0.3, T], [D + run - 0.2, G + rise], [D + run / 2 - 0.25, (T + G) / 2]] as const) bar(ctx, at(f, uC, y, o), at(f, uC, y + 0.97, o), 0.025, COL.iron);
+  // lanterns either side of the door
+  for (const s2 of [-1, 1]) {
+    const p = xz(f, uC + s2 * 1.65, 0.2);
+    ctx.lit.box(p[0] - 0.14, T + 2.25, p[1] - 0.14, p[0] + 0.14, T + 2.75, p[1] + 0.14, [1, 0.82, 0.5], 1);
+    ctx.lit.box(p[0] - 0.17, T + 2.75, p[1] - 0.17, p[0] + 0.17, T + 2.85, p[1] + 0.17, COL.iron);
+    ctx.lit.box(p[0] - 0.05, T + 2.1, p[1] - 0.05, p[0] + 0.05, T + 2.25, p[1] + 0.05, COL.iron);
+  }
+  // the curved parapet gable over the entrance bay: a small window, ball finials, the flag
+  const cb = shifted(f, 0.02);
   const top: UV[] = [];
-  for (let k = 0; k <= 8; k++) {
-    const a = (Math.PI * k) / 8;
-    top.push([fr.u + 3.4 * Math.cos(a), eave + 0.4 + 2.3 * Math.sin(a)]);
+  const hw = f.len / 2 + 0.3;
+  for (let k = 0; k <= 10; k++) {
+    const a = (Math.PI * k) / 10;
+    top.push([uC + hw * Math.cos(a), eave + 0.9 + 1.9 * Math.sin(a)]);
   }
-  const win: Opening = { u: fr.u, y: 5.7, w: 2.6, h: 2.3, shape: 'rect', lights: 3, transom: 0.64, surround: true, sill: true };
-  const door: Opening = { u: fr.u, y: 1.0, w: 1.9, h: 3.1, shape: 'round', kind: 'void', depth: 0.45 };
-  const small: Opening = { u: fr.u, y: eave + 0.7, w: 1.3, h: 0.9, shape: 'rect', lights: 2, surround: true };
-  litFace(ctx.lit, cb, 0, [[fr.u - 3.6, 0], [fr.u + 3.6, 0], [fr.u + 3.6, eave + 0.4], ...top.slice(1, -1), [fr.u - 3.6, eave + 0.4]], [outline(win), outline(door), outline(small)], grey);
-  for (const op of [win, small]) dressOpening(ctx.lit, cb, op, dress);
-  dressOpening(ctx.lit, cb, door, dress);
+  const small: Opening = { u: uC, y: eave + 0.9, w: 1.2, h: 0.9, shape: 'rect', lights: 2, surround: true };
+  litFace(ctx.lit, cb, 0, [[uC - hw, eave - 0.4], [uC + hw, eave - 0.4], [uC + hw, eave + 0.9], ...top.slice(1, -1), [uC - hw, eave + 0.9]], [outline(small)], grey);
+  dressOpening(ctx.lit, cb, small, dress);
+  // its shoulders: battlemented, a ball on each corner and on top
   for (const s2 of [-1, 1]) {
-    ledge(ctx.lit, cb.ax, cb.az, f.tx, f.tz, f.nx, f.nz, fr.u + s2 * 3.6 - 0.3, fr.u + s2 * 3.6 + 0.3, 0, eave + 0.9, 0.15, lime);
-    ledge(ctx.lit, f.ax, f.az, f.tx, f.tz, f.nx, f.nz, fr.u + s2 * 3.6 - 0.03, fr.u + s2 * 3.6 + 0.03, 0, eave + 0.4, 0.46, grey);
+    const u = uC + s2 * (hw + 0.25);
+    ledge(ctx.lit, f.ax, f.az, f.tx, f.tz, f.nx, f.nz, u - 0.3, u + 0.3, eave - 0.4, eave + 0.95, 0.5, grey);
+    const c = xz(f, u, 0.25);
+    lathe(ctx.lit, c[0], c[1], [[0.08, eave + 0.95], [0.2, eave + 1.08], [0.24, eave + 1.25], [0.2, eave + 1.42], [0.08, eave + 1.52], [0.01, eave + 1.53]], 8, lime);
   }
-  for (const s2 of [-1, 1]) {
-    const p = xz(f, fr.u + s2 * 3.6, 0.6);
-    pinnacle(ctx.lit, p[0], p[1], eave + 0.9, 0.22, 0.5, 0.5, lime);
+  const ct = xz(f, uC, 0.25);
+  const yt = eave + 2.8;
+  lathe(ctx.lit, ct[0], ct[1], [[0.1, yt], [0.22, yt + 0.12], [0.26, yt + 0.3], [0.22, yt + 0.48], [0.1, yt + 0.58], [0.01, yt + 0.6]], 8, lime);
+  // the flagpole behind it and the flag (red and blue)
+  const fp = xz(f, uC, -1.2);
+  ctx.lit.cylinder(fp[0], fp[1], 0.05, 0.035, eave + 1.5, eave + 8.5, 6, [0.85, 0.85, 0.85]);
+  const fl = [fp[0] + f.tx * 0.05, fp[1] + f.tz * 0.05];
+  const fy = eave + 7.1;
+  const fx = (k: number, y: number) => new THREE.Vector3(fl[0]! + f.tx * k, y, fl[1]! + f.tz * k);
+  const nrm = new THREE.Vector3(f.nx, 0, f.nz);
+  face2(ctx, fx(0, fy + 0.7), fx(1.8, fy + 0.7), fx(1.8, fy + 1.35), fx(0, fy + 1.35), nrm, [0.62, 0.1, 0.14]);
+  face2(ctx, fx(0, fy + 0.05), fx(1.8, fy + 0.05), fx(1.8, fy + 0.7), fx(0, fy + 0.7), nrm, [0.08, 0.16, 0.42]);
+  // slate dormers over the recessed bays either side of the entrance
+  for (const fcw of [faceL, faceR]) {
+    if (!fcw) continue;
+    const uD = (fcw.u + uC) / 2;
+    const p = xz(f, uD);
+    // the wall behind: the nearest south-facing edge at that point
+    let best: { g: Frame; d: number; u: number } | null = null;
+    for (let i = 0; i < outer.length; i++) {
+      const g = frame(outer[i]!, outer[(i + 1) % outer.length]!);
+      if (g.nz < 0.8 || g.len < 1.6) continue;
+      const u = (p[0] - g.ax) * g.tx + (p[1] - g.az) * g.tz;
+      if (u < 0.6 || u > g.len - 0.6) continue;
+      const d = Math.abs((p[0] - g.ax) * g.nx + (p[1] - g.az) * g.nz);
+      if (!best || d < best.d) best = { g, d, u };
+    }
+    if (!best) continue;
+    dormer(ctx, best.g, best.u, eave - 0.15, 1.6, 1.8, 0.7, 0.15, 2.4, { u: best.u, y: eave - 0.15, w: 1.1, h: 1.2, shape: 'rect', lights: 2, transom: 0.6, surround: true, sill: true }, grey, COL.slate, dress);
   }
-  // terrace steps
-  steps(ctx, shifted(f, 0.6), fr.u, 8, 1.0, 6, 0.36, [0.64, 0.63, 0.6]);
   chimneyStacks(ctx, outer, eave, eave + 8.6, 2, grey, lime);
 });
+
+/** A front face (two-sided: a flag) as two triangles each way. */
+function face2(ctx: HeroContext, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, n: THREE.Vector3, color: C3): void {
+  ctx.lit.quad(a, b, c, d, color);
+  ctx.lit.quad(a, d, c, b, color);
+  void n;
+}
+
+/** A thin square iron bar from a to b. */
+function bar(ctx: HeroContext, a: THREE.Vector3, b: THREE.Vector3, r: number, color: C3): void {
+  const d = new THREE.Vector3().subVectors(b, a).normalize();
+  const side = Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const u = new THREE.Vector3().crossVectors(d, side).normalize().multiplyScalar(r);
+  const v = new THREE.Vector3().crossVectors(d, u).normalize().multiplyScalar(r);
+  const c = [u.clone().add(v), u.clone().sub(v), u.clone().negate().sub(v), u.clone().negate().add(v)];
+  for (let k = 0; k < 4; k++) {
+    const p = c[k]!;
+    const q = c[(k + 1) % 4]!;
+    ctx.lit.quad(a.clone().add(p), b.clone().add(p), b.clone().add(q), a.clone().add(q), color);
+  }
+}
+
+/** The entrance bay: a short south-facing wall between two canted ones (the footprint's little bay). */
+function entranceBay(outer: Ring): [number, number] | null {
+  const n = outer.length;
+  const F = (i: number) => frame(outer[((i % n) + n) % n]!, outer[(((i + 1) % n) + n) % n]!);
+  for (let i = 0; i < n; i++) {
+    const g = F(i);
+    if (g.nz < 0.8 || g.len < 2.5 || g.len > 6.5) continue;
+    let p = F(i - 1);
+    if (p.len < 0.3) p = F(i - 2);
+    let q = F(i + 1);
+    if (q.len < 0.3) q = F(i + 2);
+    const dp = p.tx * g.tx + p.tz * g.tz;
+    const dq = q.tx * g.tx + q.tz * g.tz;
+    if (dp > 0.3 && dp < 0.9 && dq > 0.3 && dq < 0.9 && p.len < 2.5 && q.len < 2.5) return xz(g, g.len / 2);
+  }
+  return null;
+}
+
+/** The middle of the Spruce front: the midpoint of the south-facing walls' span along the front. */
+function centreFront(outer: Ring): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  let z = 0;
+  let n = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const g = frame(outer[i]!, outer[(i + 1) % outer.length]!);
+    if (g.nz < 0.8) continue;
+    for (const k of [0, g.len]) {
+      const p = xz(g, k);
+      lo = Math.min(lo, p[0]);
+      hi = Math.max(hi, p[0]);
+      z += p[1];
+      n++;
+    }
+  }
+  return [(lo + hi) / 2, n ? z / n : 0];
+}
 
 /** Steep gable standing out of a roof over wall frame f at u: gable wall with windows + roof. */
 function crossGable(ctx: HeroContext, f: Frame, u: number, w: number, eave: number, rise: number, depth: number, wall: C3, roof: C3, d: Dress, trim: C3): void {

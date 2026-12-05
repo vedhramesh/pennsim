@@ -1078,6 +1078,25 @@ export function getWalkMaterial(): THREE.ShaderMaterial {
             col = mix(col, vec3(0.45, 0.44, 0.42), b.z * 0.7 * (1.0 - far));
             if (dEdge < 0.08) col = vec3(0.85, 0.85, 0.82);                    // painted edge line
           }
+        } else if (style == 4) {
+          // the Quad's walks (Vedh's photo): dark grey pavers in running bond along the walk, edged
+          // with a band of light granite slabs
+          if (dEdge < 0.45) {
+            float blk = floor(u / 0.9);
+            float hb = hash12(vec2(blk, sign(across) * 5.0 + 1.0));
+            col = vec3(0.72, 0.71, 0.68) * (0.9 + 0.12 * hb * (1.0 - far));
+            col = mix(col, vec3(0.5, 0.5, 0.48), step(fract(u / 0.9), 0.025) * (1.0 - smoothstep(0.01, 0.03, px)));
+            col *= 0.93 + 0.1 * vn(wp * 4.0);
+          } else {
+            vec2 bp = vec2(u / 0.3, across / 0.15);
+            float row = floor(bp.y);
+            bp.x += mod(row, 2.0) * 0.5;
+            vec2 f = fract(bp);
+            float h = hash12(floor(bp) + vec2(0.0, row * 7.0) + 3.0);
+            col = vec3(0.3, 0.3, 0.31) * (0.84 + 0.26 * h) * (0.92 + 0.12 * vn(wp * 0.9));
+            col = mix(col, vec3(0.19, 0.19, 0.2), max(step(f.x, 0.04), step(f.y, 0.08)) * (1.0 - far));
+            col = mix(col, vec3(0.29, 0.29, 0.3), far);
+          }
         } else {
           vec3 b = running(vec2(u, across), id);
           col = redBrick(b, id, wp);

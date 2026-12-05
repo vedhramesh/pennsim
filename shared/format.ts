@@ -157,6 +157,8 @@ export const PROP = {
   flagpole: 12,
   fountain: 13,
   avenue: 14, // Locust Walk's tall trees (from LiDAR): clear trunk, high crown; scale = height / 20 m
+  benchFlat: 15, // backless slatted bench (the Quad's walks)
+  smallTree: 16, // a small multi-stemmed tree (the Quad's beds); scale = height / 6 m
 } as const;
 export const BARRIER = { fence: 0, wall: 1, hedge: 2, guardRail: 3, lowRail: 4 } as const;
 export const MARK = { white: 0, yellow: 1 } as const;

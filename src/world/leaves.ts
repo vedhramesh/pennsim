@@ -27,7 +27,7 @@ const COLS = [
   [0.8, 0.58, 0.16],
 ];
 const MAX = 900;
-const TREE_H: Record<number, number> = { [PROP.tree]: 8, [PROP.treeTall]: 10.5, [PROP.avenue]: 20 };
+const TREE_H: Record<number, number> = { [PROP.tree]: 8, [PROP.treeTall]: 10.5, [PROP.avenue]: 20, [PROP.smallTree]: 6 };
 
 export class Leaves {
   readonly mesh: THREE.InstancedMesh;

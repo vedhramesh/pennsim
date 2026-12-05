@@ -863,9 +863,11 @@ if (lidar) {
 
 // ---------------------------------------------------------------- the Quad (data/quad.json, scripts/lib/quad.ts)
 let quad: QuadResult | null = null;
+let quadFp: Poly | null = null;
 {
   const qb = buildings.find((b) => b.hero === 'quad');
   if (qb && osm && quadCfg) {
+    quadFp = qb.parts[0]!;
     quad = quadExtract({ fp: qb.parts[0]!, osm, lidar, cfg: quadCfg, log });
     // the Junior Balcony: the ground under it stays below its deck, and in front of it drops
     // straight to the Lower Quad (a 2 m grid can't hold a 4 m wall, so the drop is hidden under
@@ -1269,7 +1271,8 @@ if (osm) {
       if (brickWalk && !isBridge && t.highway !== 'steps' && t.highway !== 'cycleway') {
         const locust = /Locust Walk/i.test(t.name ?? '');
         const w = widthOf(t, locust ? 10 : t.highway === 'pedestrian' ? 7 : /Walk$/i.test(t.name ?? '') ? 6 : 3.2);
-        walkLines.push({ pts: l.pts, half: w / 2, style: locust ? 1 : 0 });
+        // in the Quad's courtyards its walks are paved their own way (quadWalks): only the rest here
+        for (const pts of outsideQuadCourts(l.pts)) walkLines.push({ pts, half: w / 2, style: locust ? 1 : 0 });
       }
       const def = /Locust Walk/i.test(t.name ?? '') ? 10 : /Walk$/i.test(t.name ?? '') ? 6 : PATH_W[t.highway]!;
       const half = widthOf(t, def) / 2;
@@ -1282,7 +1285,208 @@ if (osm) {
   // Locust Walk's beds: one continuous mulch strip behind each curb (ferns and flowers in it).
   // Anything mapped on top (paths, plazas, streets, sidewalks) wins; it replaces the lawn.
   for (const w of walkLines) if (w.style === 1) for (const pc of bufferPolylinePieces(w.pts, w.half + BED_W)) addSrc(GROUND.mulch, pc);
+  // its benches and trash cans stand in paved pockets cut into the beds, flush with the walk
+  for (const pk of locustPockets()) addSrc(GROUND.brick, [pk.ring]);
+  // the Quad's walks (see quadWalks): their paving, the setts strips and the beds beside them
+  for (const qw of quadWalks()) {
+    walkLines.push({ pts: qw.pts, half: qw.half, style: 4 });
+    for (const sd of qw.sides) {
+      const off = offsetPolyline(qw.pts, sd.side * (qw.half + sd.width / 2));
+      for (const pc of bufferPolylinePieces(off, sd.width / 2)) addSrc(sd.kind === 'bed' ? GROUND.mulch : GROUND.setts, pc);
+    }
+  }
   log(`ground sources: ${[...sources].map(([k, v]) => `${Object.keys(GROUND).find((n) => (GROUND as any)[n] === k)}=${v.length}`).join(', ')}`);
+}
+
+// ---------------------------------------------------------------- Locust's bench pockets
+// On Locust Walk the benches and trash cans don't stand in the beds: the curb steps back round each
+// one into a little paved pocket, so it sits flush with the walk's edge and the walk keeps its
+// width. One per OSM bench / waste basket within reach of Locust's edge.
+interface Pocket {
+  wi: number;
+  side: number;
+  u0: number;
+  u1: number;
+  depth: number;
+  ring: Ring;
+  /** where the bench / can goes, and the way it faces (toward the walk) */
+  at: Pt;
+  face: number;
+}
+// (var and function declarations: the ground layers ask for these before this point in the file)
+// eslint-disable-next-line no-var
+var pocketCache: { list: Pocket[]; byPoint: Map<string, Pocket> } | undefined;
+function pointKey(p: Pt): string {
+  return `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
+}
+function locustPocketsAll(): { list: Pocket[]; byPoint: Map<string, Pocket> } {
+  if (pocketCache) return pocketCache;
+  const list: Pocket[] = [];
+  const byPoint = new Map<string, Pocket>();
+  pocketCache = { list, byPoint };
+  if (!osm) return pocketCache;
+  for (const pt of osm.points) {
+    const t = pt.tags;
+    const bench = t.amenity === 'bench';
+    if (!bench && t.amenity !== 'waste_basket' && t.amenity !== 'recycling') continue;
+    let best: { wi: number; u: number; lat: number; t: Pt; c: Pt; total: number; dist: number } | null = null;
+    for (const [wi, w] of walkLines.entries()) {
+      if (w.style !== 1) continue;
+      let u = 0;
+      let total = 0;
+      for (let k = 1; k < w.pts.length; k++) total += Math.hypot(w.pts[k]![0] - w.pts[k - 1]![0], w.pts[k]![1] - w.pts[k - 1]![1]);
+      for (let k = 1; k < w.pts.length; k++) {
+        const a = w.pts[k - 1]!;
+        const b = w.pts[k]!;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 1e-6) continue;
+        const tt: Pt = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+        const d = Math.max(0, Math.min(len, (pt.p[0] - a[0]) * tt[0] + (pt.p[1] - a[1]) * tt[1]));
+        const c: Pt = [a[0] + tt[0] * d, a[1] + tt[1] * d];
+        const lat = (pt.p[0] - c[0]) * -tt[1] + (pt.p[1] - c[1]) * tt[0];
+        const dist = Math.hypot(pt.p[0] - c[0], pt.p[1] - c[1]);
+        if (!best || dist < best.dist) best = { wi, u: u + d, lat, t: tt, c, total, dist };
+        u += len;
+      }
+    }
+    if (!best) continue;
+    const w = walkLines[best.wi]!;
+    if (Math.abs(best.lat) > w.half + BED_W + 1) continue;
+    const along = bench ? 2.3 : 1.2;
+    const depth = bench ? 0.95 : 0.85;
+    if (best.u - along / 2 < 2 || best.u + along / 2 > best.total - 2) continue;
+    const side = best.lat >= 0 ? 1 : -1;
+    const n: Pt = [-best.t[1] * side, best.t[0] * side];
+    const P = (du: number, l: number): Pt => [best!.c[0] + best!.t[0] * du + n[0] * l, best!.c[1] + best!.t[1] * du + n[1] * l];
+    // not where another walk meets Locust, and not on top of another pocket
+    const onOther = (q: Pt) =>
+      walkLines.some((o, oi) => oi !== best!.wi && o.pts.some((_, k) => k > 0 && distToSeg(q, o.pts[k - 1]!, o.pts[k]!) < o.half + 0.3)) ||
+      pathLines.some((o) => !/Locust Walk/i.test(o.name ?? '') && o.pts.some((_, k) => k > 0 && distToSeg(q, o.pts[k - 1]!, o.pts[k]!) < o.half + 0.3));
+    if (onOther(P(0, w.half + depth / 2)) || onOther(P(-along / 2, w.half + 0.3)) || onOther(P(along / 2, w.half + 0.3))) continue;
+    const u0 = best.u - along / 2;
+    const u1 = best.u + along / 2;
+    if (list.some((q) => q.wi === best!.wi && q.side === side && q.u0 < u1 + 0.5 && q.u1 > u0 - 0.5)) continue;
+    const pk: Pocket = {
+      wi: best.wi,
+      side,
+      u0,
+      u1,
+      depth,
+      ring: [P(-along / 2, w.half - 0.05), P(along / 2, w.half - 0.05), P(along / 2, w.half + depth), P(-along / 2, w.half + depth)],
+      at: P(0, w.half + (bench ? 0.45 : 0.42)),
+      face: Math.atan2(-n[0], -n[1]),
+    };
+    list.push(pk);
+    byPoint.set(pointKey(pt.p), pk);
+  }
+  return pocketCache;
+}
+function locustPockets(): Pocket[] {
+  return locustPocketsAll().list;
+}
+
+// ---------------------------------------------------------------- the Quad's walks
+// Vedh's photo of a walk inside the Quad: dark grey pavers edged with light granite; on the lawn
+// side a strip of granite setts with a row of tall trees in it and backless benches between them,
+// square to the walk; on the building side a curbed bed of ground cover with small multi-stemmed
+// trees. Every OSM footway in the Quad's courtyards gets the paving; the ones running along a range
+// (a wall within 6.5 m on one side) get the setts, trees and bed too.
+interface QuadWalk {
+  pts: Pt[];
+  half: number;
+  /** per side (+1 left, -1 right): 'bed' (a wall that close, width to it), 'lawn', or null */
+  sides: { side: number; kind: 'bed' | 'lawn'; width: number }[];
+}
+/** The parts of a line outside the Quad's courtyards (resampled every metre where it enters one). */
+function outsideQuadCourts(pts: Pt[]): Pt[][] {
+  if (!quad || !pts.some((p) => quad!.courts.some((c) => pointInRing(p, c)))) return [pts];
+  const out: Pt[][] = [];
+  let cur: Pt[] = [];
+  for (const q of samplePolyline(pts, 1, 0)) {
+    if (!quad.courts.some((c) => pointInRing(q.p, c))) cur.push(q.p);
+    else if (cur.length) {
+      out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) out.push(cur);
+  return out.filter((r) => r.length >= 3).map((r) => r.filter((_, k) => k % 3 === 0 || k === r.length - 1));
+}
+// eslint-disable-next-line no-var
+var quadWalkCache: QuadWalk[] | undefined;
+function quadWalks(): QuadWalk[] {
+  if (quadWalkCache) return quadWalkCache;
+  quadWalkCache = [];
+  if (!quad || !osm) return quadWalkCache;
+  const courts = quad.courts;
+  // not over the steps and landings (the paving would sit on the treads, the trees in the way)
+  const segD = (p: Pt, a: Pt, b: Pt) => {
+    const q = closestOnSegment(p, a, b);
+    return Math.hypot(p[0] - q[0], p[1] - q[1]);
+  };
+  const lineD = (p: Pt, pts: Pt[]) => pts.reduce((m, _, k) => (k ? Math.min(m, segD(p, pts[k - 1]!, pts[k]!)) : m), Infinity);
+  const stepLines = osm.lines.filter((l) => l.tags.highway === 'steps');
+  const keepOut = (p: Pt) => stepLines.some((l) => lineD(p, l.pts) < widthOf(l.tags, 2) / 2 + 2) || (quadCfg?.landings ?? []).some((l) => lineD(p, l.pts) < l.w / 2 + 1.5);
+  const inCourt = (p: Pt) => courts.some((c) => pointInRing(p, c)) && !keepOut(p);
+  // how far from p along direction n to a courtyard wall (Infinity if none within 9 m)
+  const wallDist = (p: Pt, n: Pt): number => {
+    let best = Infinity;
+    for (const c of courts)
+      for (let i = 0; i < c.length; i++) {
+        const a = c[i]!;
+        const b = c[(i + 1) % c.length]!;
+        const ex = b[0] - a[0];
+        const ez = b[1] - a[1];
+        const den = n[0] * ez - n[1] * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const s = ((a[0] - p[0]) * ez - (a[1] - p[1]) * ex) / den;
+        const k = ((a[0] - p[0]) * n[1] - (a[1] - p[1]) * n[0]) / den;
+        if (k >= 0 && k <= 1 && s > 0 && s < best) best = s;
+      }
+    return best < 9 ? best : Infinity;
+  };
+  for (const l of osm.lines) {
+    const t = l.tags;
+    if (!/^(footway|path|pedestrian)$/.test(t.highway ?? '') || t.tunnel || t.covered === 'yes' || t.area === 'yes' || t.footway === 'sidewalk') continue;
+    if (!l.pts.some(inCourt)) continue;
+    const half = widthOf(t, 3.2) / 2;
+    // the runs of it inside the courtyards, resampled every metre
+    const sp = samplePolyline(l.pts, 1, 0);
+    const runs: Pt[][] = [];
+    let cur: Pt[] = [];
+    for (const q of sp) {
+      if (inCourt(q.p)) cur.push(q.p);
+      else if (cur.length) {
+        runs.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length) runs.push(cur);
+    for (const run0 of runs) {
+      if (run0.length < 12) continue;
+      // keep every 3rd point and the last (it's a straight walk mostly)
+      const pts = run0.filter((_, k) => k % 3 === 0 || k === run0.length - 1);
+      const sides: QuadWalk['sides'] = [];
+      for (const side of [1, -1]) {
+        const ds: number[] = [];
+        for (let k = 0; k < run0.length; k += 3) {
+          const a = run0[Math.max(0, k - 1)]!;
+          const b = run0[Math.min(run0.length - 1, k + 1)]!;
+          const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          const n: Pt = [(-(b[1] - a[1]) / L) * side, ((b[0] - a[0]) / L) * side];
+          ds.push(wallDist(run0[k]!, n) - half);
+        }
+        ds.sort((x, y) => x - y);
+        const med = ds[Math.floor(ds.length / 2)]!;
+        if (med < 6.5) sides.push({ side, kind: 'bed', width: Math.max(0.8, Math.min(4, med - 0.3)) });
+        else sides.push({ side, kind: 'lawn', width: 2.4 });
+      }
+      // the setts and trees only where there's a range on the other side
+      const hasBed = sides.some((x) => x.kind === 'bed');
+      quadWalkCache.push({ pts, half, sides: hasBed ? sides : [] });
+    }
+  }
+  return quadWalkCache;
 }
 
 // ---------------------------------------------------------------- paving the city traced
@@ -1300,6 +1504,12 @@ const noPave: Src[] = [];
 {
   for (const a of osm?.areas ?? [])
     if (/^(stadium|track|sports_centre|pitch)$/.test(a.tags.leisure ?? '')) for (const poly of a.poly) noPave.push({ poly, bbox: bboxOf(poly) });
+  // nor the lawn just past the setts along the Quad's walks (the city's outline of that paving is
+  // ragged; the setts strip is the paving there)
+  for (const qw of quadWalks())
+    for (const sd of qw.sides)
+      if (sd.kind === 'lawn')
+        for (const poly of bufferPolylinePieces(offsetPolyline(qw.pts, sd.side * (qw.half + sd.width + 2)), 2)) noPave.push({ poly, bbox: bboxOf(poly) });
   const text = readMaybeGz(join(RAW, 'paving.geojson'));
   if (!text) log('paving: data/raw/paving.geojson missing (npm run fetch:paving); unmapped campus ground stays lawn');
   else {
@@ -1346,7 +1556,7 @@ interface ChunkBuild {
   buildings: Bldg[];
   ground?: { regions: Map<number, MultiPoly> };
   props: { x: number; z: number; kind: number; scale: number; rot: number }[];
-  walks: { pts: Pt[]; u: number[]; half: number; style: number; curbOff?: [number, number, number][] }[];
+  walks: { pts: Pt[]; u: number[]; half: number; style: number; curbOff?: [number, number, number][]; pockets?: [number, number, number, number][] }[];
   barriers: { pts: Pt[]; kind: number; h: number }[];
   stairs: { pts: Pt[]; y0: number; rise: number; half: number; rail: number }[];
   doors: { x: number; z: number; a: number; w: number; y: number; style: number; h: number; rise: number; sw?: number }[];
@@ -1399,10 +1609,10 @@ log(`Locust serpentine paving: from its west end (40th St) to x ${x36.toFixed(0)
 const walkCorridors: { pts: Pt[]; half: number }[] = walkLines.map((w) => ({ pts: w.pts, half: w.half }));
 // bridge decks (the Locust Walk bridge over 38th) count as walks here
 for (const pl of pathLines) if (pl.bridge) walkCorridors.push({ pts: pl.pts, half: Math.max(pl.half, 4) });
-const distToSeg = (p: Pt, a: Pt, b: Pt) => {
+function distToSeg(p: Pt, a: Pt, b: Pt): number {
   const q = closestOnSegment(p, a, b);
   return Math.hypot(p[0] - q[0], p[1] - q[1]);
-};
+}
 const corrGrid = new Map<string, [number, number][]>();
 {
   const G = 6;
@@ -1529,15 +1739,23 @@ for (const [wi, w] of walkLines.entries()) {
       const key = chunkKey(ci, cj);
       const st = segStyle(w, a, b);
       if (!cur || cur.key !== key || cur.style !== st) {
-        if (cur && cur.pts.length > 1) chunks.get(cur.key)?.walks.push({ pts: cur.pts, u: cur.u, half: w.half, style: cur.style, curbOff: curbOffFor(wi, cur.pts, cur.u, w.half) });
+        if (cur && cur.pts.length > 1) chunks.get(cur.key)?.walks.push({ pts: cur.pts, u: cur.u, half: w.half, style: cur.style, curbOff: curbOffFor(wi, cur.pts, cur.u, w.half), pockets: pocketsOn(wi, cur.u) });
         cur = { key, pts: [a], u: [run.u[i - 1]!], style: st };
       }
       cur.pts.push(b);
       cur.u.push(run.u[i]!);
     }
-    if (cur && cur.pts.length > 1) chunks.get(cur.key)?.walks.push({ pts: cur.pts, u: cur.u, half: w.half, style: cur.style, curbOff: curbOffFor(wi, cur.pts, cur.u, w.half) });
+    if (cur && cur.pts.length > 1) chunks.get(cur.key)?.walks.push({ pts: cur.pts, u: cur.u, half: w.half, style: cur.style, curbOff: curbOffFor(wi, cur.pts, cur.u, w.half), pockets: pocketsOn(wi, cur.u) });
   }
 }
+function pocketsOn(wi: number, us: number[]): [number, number, number, number][] {
+  const lo = us[0]!;
+  const hi = us[us.length - 1]!;
+  return locustPockets()
+    .filter((pk) => pk.wi === wi && pk.u1 > lo && pk.u0 < hi)
+    .map((pk) => [pk.side, pk.u0, pk.u1, pk.depth]);
+}
+log(`Locust bench pockets: ${locustPockets().length} (${locustPockets().map((pk) => pk.at.map((v) => v.toFixed(0)).join(',')).join('; ')})`);
 log(`walk paving stops at car roads: ${walkCuts} crossings`);
 
 // ---- street edges (Vedh's photo of a Penn sidewalk): no lawn between the curb and the sidewalk.
@@ -1765,6 +1983,11 @@ const dipGrid = (() => {
         const v = e <= 0 ? 1 : e < BED_W ? 1 - e / BED_W : 0;
         if (v > f[c]!) f[c] = v;
       });
+  // the bench pockets are at the walk's level
+  for (const pk of locustPockets())
+    cellsNear(pk.ring[0]!, pk.ring[2]!, 2, (c, p) => {
+      if (pointInRing(p, pk.ring)) f[c] = 1;
+    });
   // blockers, and the distance (m) from every cell to the nearest one (two-pass chamfer)
   const distTo = (mark: (set: (c: number) => void) => void) => {
     const d = new Float32Array(w * h).fill(1e6);
@@ -2510,10 +2733,45 @@ if (osm) {
     if (l.tags.natural === 'tree_row')
       for (const s of samplePolyline(l.pts, 7)) if (tryTree(s.p, R(), 0.8 + R() * 0.5, new Set([GROUND.base, GROUND.grass, GROUND.sidewalk]))) propCounts.rowTrees++;
 
-  // the Quad's courtyards: their trees where the LiDAR canopy peaks, nothing random
+  // the Quad's walks: a row of tall trees in the setts with a backless bench between each pair,
+  // small multi-stemmed trees down the middle of the beds
+  const rowTrees: Pt[] = [];
+  const nearGate = (p: Pt) => !!quad && quad.data.passages.some((ps) => Math.hypot(p[0] - ps.a[0], p[1] - ps.a[1]) < 4.5 || Math.hypot(p[0] - ps.b[0], p[1] - ps.b[1]) < 4.5);
+  if (quad) {
+    let nb = 0;
+    let ns = 0;
+    for (const qw of quadWalks())
+      for (const sd of qw.sides) {
+        const line = offsetPolyline(qw.pts, sd.side * (qw.half + sd.width / 2));
+        if (sd.kind === 'lawn') {
+          samplePolyline(line, 3, 2).forEach((q, k) => {
+            if (layerAt(q.p) !== GROUND.setts || nearGate(q.p)) return;
+            if (k % 2 === 0) {
+              if (treeGrid.has(treeCellKey(q.p)) || bGrid.hit(q.p, 2.5)) return;
+              const h = treeHeight(q.p);
+              if (addProp(q.p, PROP.avenue, Math.max(0.55, Math.min(1.05, (h ?? 15) / 20)), R() * Math.PI * 2)) {
+                treeGrid.add(treeCellKey(q.p));
+                rowTrees.push(q.p);
+              }
+            } else {
+              const n: Pt = [-Math.sin(q.dir), Math.cos(q.dir)];
+              if (!bGrid.hit(q.p, 1.2) && addProp(q.p, PROP.benchFlat, 1, Math.atan2(-n[1], n[0]))) nb++;
+            }
+          });
+        } else
+          for (const q of samplePolyline(line, 7, 3.5))
+            if (layerAt(q.p) === GROUND.mulch && !nearGate(q.p) && !bGrid.hit(q.p, 0.9) && addProp(q.p, PROP.smallTree, 0.85 + R() * 0.3, R() * Math.PI * 2)) ns++;
+      }
+    log(`quad walks: ${quadWalks().length} (${quadWalks().filter((w) => w.sides.length).length} along a range): ${rowTrees.length} row trees, ${nb} benches, ${ns} small trees`);
+  }
+  // the Quad's courtyards: their trees where the LiDAR canopy peaks, nothing random (and none
+  // crowding the walks' tree rows)
   if (quad) {
     let n = 0;
-    for (const p of quad.trees) if (tryTree(p, R(), 1, new Set([GROUND.grass, GROUND.base, GROUND.mulch]))) n++;
+    for (const p of quad.trees) {
+      if (rowTrees.some((r) => Math.hypot(r[0] - p[0], r[1] - p[1]) < 4.5)) continue;
+      if (tryTree(p, R(), 1, new Set([GROUND.grass, GROUND.base, GROUND.mulch]))) n++;
+    }
     propCounts.parkTrees += n;
     log(`quad: ${n} of ${quad.trees.length} courtyard trees planted`);
   }
@@ -2612,6 +2870,11 @@ if (osm) {
     else if (t.man_made === 'flagpole') kind = PROP.flagpole;
     else if (t.amenity === 'drinking_water') kind = PROP.fountain;
     else if (t.emergency === 'phone') kind = PROP.bluePhone;
+    const pk = kind === PROP.bench || kind === PROP.bin ? locustPocketsAll().byPoint.get(pointKey(pt.p)) : undefined;
+    if (pk) {
+      if (addProp(pk.at, kind, 1, pk.face)) furn[kind] = (furn[kind] ?? 0) + 1;
+      continue;
+    }
     if (kind < 0 || blockedForTrees(pt.p) || bGrid.hit(pt.p, 0.2)) continue;
     const q = kind === PROP.bollard ? pt.p : clearOfPaths(pt.p) ?? pt.p;
     if (addProp(q, kind, 1, kind === PROP.bollard ? 0 : faceNearest(q))) furn[kind] = (furn[kind] ?? 0) + 1;
@@ -2715,7 +2978,9 @@ if (osm) {
     const a = l.pts[0]!;
     const b = l.pts[l.pts.length - 1]!;
     const fixedY = l.tags['pennsim:y']?.split(',').map(Number);
-    if (!fixedY && bGrid.hit(a, 0) && bGrid.hit(b, 0)) {
+    // steps inside the Quad are in its passages, whose floor is the ground (Foerderer's ramp)
+    const inQuad = !!quadFp && pointInPoly([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], quadFp);
+    if (!fixedY && ((bGrid.hit(a, 0) && bGrid.hit(b, 0)) || inQuad)) {
       indoor++;
       continue;
     }
@@ -3746,8 +4011,10 @@ for (const ch of chunks.values()) {
   const wkHalf: number[] = [];
   const wkStyle: number[] = [];
   const wkCoff: number[] = [];
+  const wkPock: number[] = [];
   for (const [wk, w] of ch.walks.entries()) {
     for (const [sd, u0, u1] of w.curbOff ?? []) wkCoff.push(wk, sd, u0, u1);
+    for (const [sd, u0, u1, dp] of w.pockets ?? []) wkPock.push(wk, sd, u0, u1, dp);
     w.pts.forEach((p, k) => {
       wkXZ.push(p[0], p[1]);
       wkU.push(w.u[k]!);
@@ -3786,6 +4053,7 @@ for (const ch of chunks.values()) {
     wk_half: new Float32Array(wkHalf),
     wk_style: new Uint8Array(wkStyle),
     wk_coff: new Float32Array(wkCoff),
+    ...(wkPock.length ? { wk_pock: new Float32Array(wkPock) } : {}),
     ...encodeExtras(ch),
   });
   const gz = gzipSync(bytes, { level: 9 });

@@ -188,6 +188,8 @@ export class ColBuilder {
   idx: number[] = [];
 
   quad(ax: number, az: number, bx: number, bz: number, y0: number, y1: number) {
+    // a wall of no length is a pole the player snags on (a corner of the Quad's gates did this)
+    if (Math.abs(bx - ax) + Math.abs(bz - az) < 0.02 || y1 - y0 < 0.01) return;
     const i = this.pos.length / 3;
     this.pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az);
     this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);

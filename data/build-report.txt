@@ -32,12 +32,13 @@ quad: balcony deck at y 4.2; ground lowered under it (75 cells) and dropped to t
 cut: ^Penn Museum$: 1 building(s)
 roofs: LiDAR re-measured 250 building heights; 194 buildings split into height tiers (+434 tier parts)
 roof: John M. Huntsman Hall: 38th St wing: eave 24.4 m, ridge 32.8 m, pier at the gable end to 37.0 m; Locust Walk wing: eave 16.7 m, ridge 23.4 m, pier at the gable end to 27.4 m; drum tiers: 44.9-47.3 m, 47.7-52.0 m, 52.4-54.6 m; drum: walls 0.0-44.9 m, crown 54.6 m at r 13 m, centre 51.0 m inside r 11 m
-ground sources: water=4, grass=193, parking=112, path=9004, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=38, mulch=38
+ground sources: water=4, grass=193, parking=112, path=9004, pitch=50, rail=5753, road=11555, sidewalk=11673, brick=45, mulch=410, setts=372
 paving (city impervious surfaces 2015): 2200=37.7 ha, 2210=72.5 ha, 2220=21.8 ha, 2230=14.6 ha, 2240=0.3 ha
 Locust serpentine paving: from its west end (40th St) to x -112 (36th St)
+Locust bench pockets: 7 (-132,-58; -202,-69; -118,-56; -191,-78; -129,-57; -199,-80; -197,-79)
 walk paving stops at car roads: 0 crossings
 street edges: 136.7 km of setts along curbs; 282 sidewalk pieces paved to the curb
-unmapped campus ground turned to lawn: 53.6 ha; paved from the city's map: 16.4 ha
+unmapped campus ground turned to lawn: 53.6 ha; paved from the city's map: 16.2 ha
 Locust dip: 30 cm below its surroundings, beds 2.6 m wide sloping to the curb; 0.92 ha lowered
 placement heart: OSM "Love" (50 m from estimate)
 placement zipper: OSM "Split Button" (41 m from estimate)
@@ -58,18 +59,19 @@ placement franklin-field-turf: 16091 m² inside the horseshoe
 photo facades: 35 buildings; no building matched: re:^(Claudia )?Cohen Hall$|^Logan Hall$
 facade ledges: 18 belt courses / cornices from photo facades
 shopfronts: 43 buildings with shops or restaurants inside get a shopfront ground floor
-paths: levelled 3037 roads, paths and walks (smoothed along their length, flat across)
+paths: levelled 3043 roads, paths and walks (smoothed along their length, flat across)
 Locust avenue: 93 trees from the LiDAR canopy, trunks in the beds
-quad: 75 of 133 courtyard trees planted
-street trees: 1724 soil pits in the setts
+quad walks: 17 (10 along a range): 78 row trees, 69 benches, 66 small trees
+quad: 34 of 133 courtyard trees planted
+street trees: 1705 soil pits in the setts
 furniture: bench=133, bin=59, bikeRack=108, bollard=12, hydrant=189, bluePhone=4, picnic=2, bikeShare=10, flagpole=3, fountain=1
-barriers: 110 from OSM, 21 green railing runs along Locust (1036 m of its 1238 m of edges)
+barriers: 110 from OSM, 23 green railing runs along Locust (1020 m of its 1238 m of edges)
 quad: 2 landings levelled
   quad flight quad-steps-0: ground 2.11 -> 3.69 (wants 1.9 -> 3.9)
   quad flight quad-steps-1: ground 0.51 -> 1.69 (wants 0.35 -> 1.9)
   quad flight quad-steps-2: ground 2.13 -> 3.57 (wants 1.9 -> 3.8)
   quad flight quad-steps-3: ground 0.58 -> 1.88 (wants 0.4 -> 1.9)
-stairs: 168 of 175 OSM steps (6 indoor skipped)
+stairs: 167 of 175 OSM steps (7 indoor skipped)
   photo door: John M. Huntsman Hall @ -396.8,-222.0 facing 9°
   photo door: Caster Building @ -329.1,-108.9 facing 189°
   photo door: Colonial Penn Center @ -243.5,-93.1 facing 189°
@@ -108,13 +110,13 @@ doors: 25 from photos + 147 where a mapped entrance, path, walk or stair meets a
 porches: 9 carved from photos (data/porches.json)
 door paths to Locust Walk: 11
 road markings: 4367 pieces
-props: osmTrees=291, rowTrees=0, parkTrees=819, streetTrees=1893, osmLamps=101, pathLamps=1059, roadLamps=1082
+props: osmTrees=291, rowTrees=0, parkTrees=760, streetTrees=1873, osmLamps=101, pathLamps=1059, roadLamps=1082
 spawn: on the compass, looking down Locust Walk at 279°
 stop signs: 2 all-way junctions, 10 single approaches
 scooters: 344 at 107 racks
 traffic: 218 junction/end nodes, 259 street pieces, 48 signals, 2 stop signs, 2000 walking lines, 2499 parked cars
 cuts: cleared 2 stairs, 0 doors
 contact shadows: 1942x1144 @ 1 m, 95.3 KB
-puddles: 1942x1144 @ 1 m, 11.50 ha of low paving (+ the bridge's feet), 313.5 KB
+puddles: 1942x1144 @ 1 m, 11.51 ha of low paving (+ the bridge's feet), 313.5 KB
 skyline: 697 tall buildings outside the modelled area, 18861 triangles, 123.1 KB
 chunks: 68 (50 core), total 4.7 MB gzipped; polygon-clipping fallbacks: 1

@@ -168,6 +168,51 @@ function deciduous(H: number, crownR: number, crownY: number, cards: number, see
   return toGeom(s);
 }
 
+/**
+ * A small multi-stemmed tree ~6 m (the understory trees in the Quad's beds): three or four thin
+ * stems from one root, leaning out, a light open crown.
+ */
+function multiStem(seed: number): THREE.BufferGeometry {
+  const s = spec();
+  const r = rng(seed);
+  const bark = [0.33, 0.3, 0.27];
+  const stems = 3 + Math.floor(r() * 2);
+  const tips: THREE.Vector3[] = [];
+  for (let k = 0; k < stems; k++) {
+    const a = (k / stems) * Math.PI * 2 + r() * 0.9;
+    const lean = 0.5 + r() * 0.7;
+    const top = new THREE.Vector3(Math.cos(a) * lean, 3.4 + r() * 1.2, Math.sin(a) * lean);
+    const foot = new THREE.Vector3(Math.cos(a) * 0.08, -0.1, Math.sin(a) * 0.08);
+    addTube(s, foot, top, 0.07, 0.035, 5, bark);
+    for (let q = 0; q < 2; q++) {
+      const m = foot.clone().lerp(top, 0.6 + q * 0.25);
+      addTube(s, m, m.clone().add(new THREE.Vector3((r() - 0.5) * 1.6, 0.6 + r() * 0.8, (r() - 0.5) * 1.6)), 0.03, 0.012, 4, bark);
+    }
+    tips.push(top);
+  }
+  // leaf clusters round the stems' tops: a light, open crown
+  const cards = 16;
+  for (let k = 0; k < cards; k++) {
+    const t = tips[k % tips.length]!;
+    const p = t.clone().add(new THREE.Vector3((r() - 0.5) * 2.4, (r() - 0.2) * 1.6, (r() - 0.5) * 2.4));
+    const size = 1.1 + r() * 0.6;
+    const yaw = r() * Math.PI;
+    const tilt = (r() - 0.5) * 1.1;
+    const ax = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
+    const up = new THREE.Vector3(-Math.sin(yaw) * Math.sin(tilt), Math.cos(tilt), Math.cos(yaw) * Math.sin(tilt));
+    const outN = p.clone().sub(new THREE.Vector3(0, 4.2, 0)).normalize();
+    const c = [
+      p.clone().addScaledVector(ax, -size / 2).addScaledVector(up, -size / 2),
+      p.clone().addScaledVector(ax, size / 2).addScaledVector(up, -size / 2),
+      p.clone().addScaledVector(ax, size / 2).addScaledVector(up, size / 2),
+      p.clone().addScaledVector(ax, -size / 2).addScaledVector(up, size / 2),
+    ];
+    const v = (r() * 4) | 0;
+    addQuad(s, c.map((q) => [q.x, q.y, q.z]), [outN.x, outN.y, outN.z], [r(), k / cards, 0], 1, 0, [v * 0.25, 0, v * 0.25 + 0.25, 0, v * 0.25 + 0.25, 1, v * 0.25, 1]);
+  }
+  return toGeom(s);
+}
+
 function conifer(H: number, seed: number): THREE.BufferGeometry {
   const s = spec();
   const r = rng(seed);
@@ -236,6 +281,20 @@ function benchGeometry(): THREE.BufferGeometry {
   }
   for (let k = 0; k < 4; k++) addBox(s, -0.9, 0.44, -0.22 + k * 0.12, 0.9, 0.48, -0.13 + k * 0.12, wood);
   for (let k = 0; k < 3; k++) addBox(s, -0.9, 0.54 + k * 0.12, -0.28, 0.9, 0.63 + k * 0.12, -0.24, wood);
+  return toGeom(s);
+}
+
+/** The Quad's walks: a backless bench of dark wooden slats on two black steel legs, 1.8 m long. */
+function benchFlatGeometry(): THREE.BufferGeometry {
+  const s = spec();
+  const wood = [0.3, 0.21, 0.15];
+  const iron = [0.07, 0.07, 0.07];
+  for (const x of [-0.62, 0.62]) {
+    addBox(s, x - 0.035, 0, -0.2, x + 0.035, 0.42, -0.15, iron);
+    addBox(s, x - 0.035, 0, 0.15, x + 0.035, 0.42, 0.2, iron);
+    addBox(s, x - 0.035, 0.38, -0.22, x + 0.035, 0.42, 0.22, iron);
+  }
+  for (let k = 0; k < 6; k++) addBox(s, -0.9, 0.42, -0.24 + k * 0.08, 0.9, 0.46, -0.18 + k * 0.08, wood);
   return toGeom(s);
 }
 
@@ -387,12 +446,15 @@ function getShared(): Shared {
       [deciduous(10.5, 3.6, 7.6, 24, 21), deciduous(10.5, 3.2, 7.9, 22, 22)],
       // Locust Walk's avenue (20 m nominal): clear trunk to ~10 m, a broad high crown
       [deciduous(20, 6.4, 14.6, 40, 31), deciduous(20, 5.8, 15.2, 36, 32), deciduous(20, 7.0, 14.2, 44, 33)],
+      // the Quad's beds: small multi-stemmed trees (6 m nominal)
+      [multiStem(41), multiStem(42), multiStem(43)],
     ],
     conifers: [conifer(9, 31), conifer(9, 32)],
     lantern: lanternGeometry(),
     cobra: cobraGeometry(),
     furniture: {
       [PROP.bench]: { g: benchGeometry(), col: boxCol(0.9, 0.3, 0.5) },
+      [PROP.benchFlat]: { g: benchFlatGeometry(), col: boxCol(0.9, 0.25, 0.46) },
       [PROP.bin]: { g: binGeometry(), col: boxCol(0.35, 0.35, 1.3) },
       [PROP.bikeRack]: { g: bikeRackGeometry(), col: boxCol(1.25, 0.36, 0.85) },
       [PROP.bollard]: { g: bollardGeometry(), col: postCol(0.11, 0.95) },
@@ -441,14 +503,14 @@ export function buildProps(chunk: ChunkData, col: ColBuilder): THREE.Object3D[] 
     const a = (rot[i]! / 255) * Math.PI * 2;
     p.set(x, y, z);
     q.setFromAxisAngle(up, a);
-    if (k === PROP.tree || k === PROP.treeTall || k === PROP.conifer || k === PROP.avenue) {
-      const set = k === PROP.conifer ? S.conifers : S.trees[k === PROP.avenue ? 2 : k === PROP.treeTall ? 1 : 0]!;
+    if (k === PROP.tree || k === PROP.treeTall || k === PROP.conifer || k === PROP.avenue || k === PROP.smallTree) {
+      const set = k === PROP.conifer ? S.conifers : S.trees[k === PROP.smallTree ? 3 : k === PROP.avenue ? 2 : k === PROP.treeTall ? 1 : 0]!;
       const g = set[Math.abs(i * 7 + (x | 0)) % set.length]!;
       sc.set(s, s * (0.92 + ((i * 37) % 10) / 50), s);
       push(g, S.treeMat, m.compose(p, q, sc));
-      col.post(x, z, 0.28 * s, 2.5, 6, y);
+      col.post(x, z, (k === PROP.smallTree ? 0.18 : 0.28) * s, 2.5, 6, y);
       if (k !== PROP.conifer) {
-        const r = (k === PROP.avenue ? 9 : k === PROP.treeTall ? 8.5 : 7.5) * s;
+        const r = (k === PROP.smallTree ? 3 : k === PROP.avenue ? 9 : k === PROP.treeTall ? 8.5 : 7.5) * s;
         litterList.push(m.compose(p, q, sc.set(r, 1, r)).clone());
       }
     } else if (k === PROP.lamp) {

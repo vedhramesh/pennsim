@@ -822,6 +822,12 @@ export function makeGroundMaterial(): THREE.ShaderMaterial {
       varying vec3 vLight;
       varying vec3 vSun;
       varying float vType;
+      float vn(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
       void main() {
         int t = int(vType + 0.5);
         int ti = t > 9 ? 4 : t;   // mulch (10), setts (11), tree pits (12): drawn procedurally below
@@ -884,6 +890,64 @@ export function makeGroundMaterial(): THREE.ShaderMaterial {
           col = vec3(0.17, 0.14, 0.12) * (0.8 + 0.4 * h1) * (0.9 + 0.2 * big);
           float leaf = hash12(cell + 5.0);
           if (leaf > 0.97 && near > 0.2) col = mix(col, vec3(0.7, 0.45, 0.15), near * 0.8);
+        } else if (t == 4 || t == 5) {
+          // city concrete isn't clean (sidewalks; the paths' 1 m slabs get it lighter): every slab
+          // weathered its own way and a few are pale newer pours, dirt worked into and along the
+          // joints, dark blotches where water sits and feet go, the odd rust or oil stain, hairline
+          // cracks, and flattened chewing gum. All in world space, so none of it repeats.
+          float k = t == 4 ? 1.0 : 0.6;
+          float sw = t == 4 ? 1.5 : 0.984375;            // slab size, matching the texture's joints
+          vec2 sid = floor(vWorld.xz / sw);
+          vec2 sf = fract(vWorld.xz / sw);
+          vec3 grime = vec3(0.35, 0.33, 0.29);
+          float fresh = step(0.93, hash12(sid + 17.0));
+          col *= 1.0 - k * (0.1 - 0.14 * hash12(sid + 3.0));
+          col = mix(col, grime, k * (1.0 - fresh) * (0.12 + 0.18 * hash12(sid + 5.0)));
+          col = mix(col, vec3(0.73, 0.72, 0.69) * (0.94 + 0.12 * big), fresh * 0.6);
+          // blotches at two sizes, brown-grey, more on some stretches than others
+          float b1 = vn(vWorld.xz / 3.3 + 11.0);
+          float b2 = vn(vWorld.xz / 0.7 + 4.0);
+          float wear = vn(vWorld.xz / 17.0 + 2.0);
+          float blot = smoothstep(0.5, 0.86, b1 * 0.62 + b2 * 0.38) * (0.55 + 0.6 * wear);
+          col = mix(col, grime * 0.7, k * (1.0 - 0.7 * fresh) * blot * 0.5);
+          // dirt packed into the joints, and a dirty margin along them
+          vec2 je = min(sf, 1.0 - sf) * sw;
+          float jd = min(je.x, je.y);
+          col = mix(col, grime * 0.45, k * (1.0 - smoothstep(0.0, 0.025 + px * 0.5, jd)) * 0.45 * near);
+          col = mix(col, grime * 0.6, k * (1.0 - smoothstep(0.0, 0.07, jd)) * (0.1 + 0.25 * b2));
+          // the concrete's own grain, close up
+          float fine = 1.0 - smoothstep(0.008, 0.03, px);
+          col *= 1.0 + (vn(vWorld.xz * 45.0) - 0.5) * 0.12 * fine;
+          // a stain on about one slab in twelve: rust (orange-brown, round) or oil (dark, blotchy)
+          float hst = hash12(sid + 9.0);
+          if (hst > 0.92 && fresh < 0.5) {
+            vec2 sc = vec2(0.25 + 0.5 * hash12(sid + 21.0), 0.25 + 0.5 * hash12(sid + 22.0));
+            float r = (0.12 + 0.22 * hash12(sid + 23.0)) / sw;
+            float d = length(sf - sc) / r + (vn(vWorld.xz * 6.0) - 0.5) * 0.6;
+            float a = 1.0 - smoothstep(0.55, 1.0, d);
+            vec3 sc_ = hst > 0.965 ? vec3(0.46, 0.3, 0.18) : vec3(0.2, 0.19, 0.18);
+            col = mix(col, sc_, k * a * 0.38);
+          }
+          // a hairline crack across about one slab in five
+          if (hash12(sid + 31.0) > 0.8 && near > 0.0) {
+            vec2 a = vec2(hash12(sid + 32.0), 0.0);
+            vec2 b = vec2(hash12(sid + 33.0), 1.0);
+            if (hash12(sid + 34.0) > 0.5) { a = a.yx; b = b.yx; }
+            vec2 pa = sf - a, ba = b - a;
+            float wig = (vn(vWorld.xz * 7.0) - 0.5) * 0.06 + (vn(vWorld.xz * 31.0) - 0.5) * 0.012;
+            float d = (pa.x * ba.y - pa.y * ba.x) / length(ba) * sw + wig;   // signed, across the crack
+            col = mix(col, grime * 0.45, k * near * (1.0 - smoothstep(0.0015, 0.004 + px * 0.7, abs(d))) * 0.5);
+          }
+          // chewing gum: flat dark grey dots, a couple of cm across, thicker on some stretches
+          vec2 gc = floor(vWorld.xz / 0.3);
+          float hg = hash12(gc + 41.0);
+          if (hg > 0.955 - 0.05 * wear && near > 0.0) {
+            vec2 gp = (gc + 0.2 + 0.6 * vec2(hash12(gc + 42.0), hash12(gc + 43.0))) * 0.3;
+            float gr = 0.01 + 0.014 * hash12(gc + 44.0);
+            float d = length(vWorld.xz - gp);
+            float a = 1.0 - smoothstep(gr - px * 0.5, gr + px * 0.5, d);
+            col = mix(col, vec3(0.24, 0.23, 0.23) * (0.85 + 0.4 * hash12(gc + 45.0)), k * near * a * 0.8);
+          }
         } else if (t == 3) {
           // asphalt: tar-sealed cracks and the odd patch
           float patchy = texture(uGroundTex, vec3(vWorld.xz / 31.0 + 9.1, 0.0)).r;

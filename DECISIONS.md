@@ -861,3 +861,12 @@ Everything here was a judgment call made while you were asleep. Most are one-lin
      - Checked and left alone: the "boxes in the road" over some crosswalks are signal heads on
        their mast arms seen from above; the tan planks in the air are falling leaves close to the
        camera. Quad gates re-probed (87/87); walks across the median cuts both ways.
+
+130. Round 44 — grime on the sidewalks (Vedh asked for "some grime/dirt"). Done in the ground
+     shader, in world space so nothing repeats, on sidewalks and (at 60%) the concrete paths:
+     each slab weathers its own shade, about 1 in 14 is a pale newer pour; dirt packed into the
+     joints with a dirty margin along them; brown-grey blotches at two sizes, heavier on some
+     stretches than others; a rust or oil stain on about 1 slab in 12; a wandering hairline crack
+     on about 1 in 5; flattened chewing gum, a couple of cm across, about 0.6 per m² (more on the
+     grubbier stretches); and the concrete's grain up close. Gum, cracks and grain fade out with
+     distance so they don't shimmer. The rates are my guesses, not counted off a real street.
